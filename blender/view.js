@@ -1,1 +1,3 @@
 const vw=(la,lo,y,tla,tlo,ty)=>{const a=L(la,lo,y),b=L(tla,tlo,ty);exitWalk();tw=null;cam.position.copy(a);ctl.target.copy(b);cam.lookAt(b);ctl.enabled=false;ctl.update=()=>{};document.querySelector('#hud').style.display='none'};
+const vx=(x,z,y,tx,tz,ty,f)=>{exitWalk();tw=null;cam.position.set(x,y,z);const b=new THREE.Vector3(tx,ty,tz);ctl.target.copy(b);cam.lookAt(b);ctl.enabled=false;ctl.update=()=>{};cam.fov=f||cam.fov;cam.updateProjectionMatrix();document.querySelector("#hud").style.display="none"};
+const sv=(n,d)=>{const a=SHOPSET.find(q=>q[0].toLowerCase().includes(n));if(!a)throw "no "+n;const k=(d||14)/8,x=a[2][0]+(a[1][0]-a[2][0])*k,z=a[2][2]+(a[1][2]-a[2][2])*k;vx(x+3,z+3,a[1][1]+1.2,a[2][0],a[2][2],a[2][1]+1.6,55)};

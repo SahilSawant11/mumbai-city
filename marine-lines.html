@@ -1327,7 +1327,7 @@ const build=(C,img)=>{
    RW.forEach(([k])=>(C.roads[k]||[]).forEach((l,_i,_a,w=l.w)=>along(l,8,(x,z,dx,dz)=>{if(!inC(x,z)||nearX(x,z))return;for(const s of[1,-1]){const of=w/2+1.5,px=x+s*dz*of,pz=z-s*dx*of,a=Math.atan2(-s*dz,s*dx),al=Math.atan2(dx,dz);if(!free(px,pz)||!free(px+s*dz*.8,pz-s*dx*.8))continue;const r=rnd();
      let med=false;for(let q=2;q<=10;q+=2)if(onRoad(x+s*dz*(w/2+q),z-s*dx*(w/2+q),.2,l)){med=true;break}
      if(med&&r<.62)continue;
-     if(r<.20){const m=2+(rnd()*4|0);for(let i=0;i<m;i++){const e=(i-m/2)*.95,qx=x+s*dz*(w/2-.9)+dx*e,qz=z-s*dx*(w/2-.9)+dz*e;if(!onRoad(qx,qz,.6,l))It.Scooter.push({x:qx,y:hgt(qx,qz)+.59,z:qz,a:a+.25+rnd()*.12,c:PV[rnd()*PV.length|0],s:1})}}
+     if(r<.20){const m=2+(rnd()*4|0);for(let i=0;i<m;i++){const e=(i-m/2)*.95,so=w>=8?w/2+1.25:w/2-.9,qx=x+s*dz*so+dx*e,qz=z-s*dx*so+dz*e;if(!onRoad(qx,qz,.6,l)&&!inB(qx,qz))It.Scooter.push({x:qx,y:hgt(qx,qz)+(w>=8?.54:.59),z:qz,a:a+.25+rnd()*.12,c:PV[rnd()*PV.length|0],s:1})}}
      else if(r<.40&&k!=='primary'){if(!onRoad(x+s*dz*(w/2-1),z-s*dx*(w/2-1),1.2,l))parked.push({x:x+s*dz*(w/2-1),y:hgt(x,z)+.59,z:z-s*dx*(w/2-1),a:al+(s>0?Math.PI:0),c:PV[rnd()*PV.length|0],s:1})}
      else if(r<.47)put('Cart',x+s*dz*(w/2+1.9),z-s*dx*(w/2+1.9),al,AW[rnd()*AW.length|0]);else if(r<.51)put('Tea',px,pz,a,AW[rnd()*AW.length|0]);else if(r<.57)put('Bench',px,pz,a);else if(r<.62)put('Bin',px,pz,a);
      else if(r<.80&&k!=='tertiary')for(let i=0;i<3;i++){const e=(i-1)*2.42;put('Rail',x+s*dz*(w/2+.4)+dx*e,z-s*dx*(w/2+.4)+dz*e,al+Math.PI/2)}}})));

@@ -97,4 +97,7 @@ R("gh.computeVertexNormals()}","""gh.computeVertexNormals();
 R("leafM=(()=>{const m=new THREE.MeshLambertMaterial({color:0xffffff})","leafM=(()=>{const m=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide})")
 R("tmp.setHSL(.27+(i%5)*.008,.36,.17+(i%7)*.010)","tmp.setHSL(.25+(i%5)*.008,.34,.21+(i%7)*.010)")
 R("a=vn(mod(u,40.)*17.),b=vn(mod(u,40.)*31.+4.)","a=vn(mod(u,40.)*8.),b=vn(mod(u,40.)*15.+4.)")
+
+# ---- Fourth pass. On wide roads scooters park up on the footpath, not in the traffic lane
+R("qx=x+s*dz*(w/2-.9)+dx*e,qz=z-s*dx*(w/2-.9)+dz*e;if(!onRoad(qx,qz,.6,l))It.Scooter.push({x:qx,y:hgt(qx,qz)+.59,","so=w>=8?w/2+1.25:w/2-.9,qx=x+s*dz*so+dx*e,qz=z-s*dx*so+dz*e;if(!onRoad(qx,qz,.6,l)&&!inB(qx,qz))It.Scooter.push({x:qx,y:hgt(qx,qz)+(w>=8?.54:.59),")
 open(P,'w').write(s)
