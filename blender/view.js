@@ -1,0 +1,1 @@
+const vw=(la,lo,y,tla,tlo,ty)=>{const a=L(la,lo,y),b=L(tla,tlo,ty);exitWalk();tw=null;cam.position.copy(a);ctl.target.copy(b);cam.lookAt(b);ctl.enabled=false;ctl.update=()=>{};document.querySelector('#hud').style.display='none'};

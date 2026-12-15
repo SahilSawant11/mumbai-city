@@ -1,0 +1,11 @@
+const bot=(mode,N,secs)=>{const pts=[];const ways=carLines.filter(c=>c.len>120);let sd=5;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ while(pts.length<N){const c=ways[R()*ways.length|0],l=c.l,i=(R()*(l.length/2-1)|0)*2,x=(l[i]+l[i+2])/2,z=(l[i+1]+l[i+3])/2;const M=[-2630,220,5370,9060];if(x<-2000||x>2700||z<300||z>7500||world.blocked(x,z))continue;pts.push([x,z,Math.atan2(l[i+2]-l[i],l[i+3]-l[i+1])])}
+ const rows=pts.map(([x,z,a])=>{hero.position.set(x,hgt(x,z)+.6,z);walk.v.set(0,0,0);walk.swing=null;walk.onG=true;walk.yaw=a;walk.keys={KeyW:1,ShiftLeft:1};walk.sw=false;look.yaw=a+Math.PI;look.pitch=.15;look.dist=7;look.last=-1e9;look.drag=null;cam.position.set(x-Math.sin(a)*7,hero.position.y+3,z-Math.cos(a)*7);
+  let sw=0,gr=0,dist=0,top=0,stuck=0,jerk=0,land=0,jw=0,og=true,idle=0,maxIdle=0,wall=0,camIn=0,hold=0,rel=0,reg=0,hi=0,bad=0;const p=hero.position;let ox=p.x,oz=p.z,pv=0,was=false;
+  for(let f=0;f<secs*60;f++){const t=f/60;if(t<.5)walk.sw=false;else if(mode==='hold')walk.sw=true;else{const A=walk.swing&&walk.swing.A;if(walk.swing){hold++;if(walk.v.y>3&&walk.v.x*(A.x-p.x)+walk.v.z*(A.z-p.z)<0&&hold>20){walk.sw=false;rel=f}}else if(f-rel>22||!rel)walk.sw=true}
+   const px=p.x,pz=p.z,py=p.y;stepWalk(1/60);const s=walk.v.length();if(!isFinite(p.x+p.y+s)){bad=1;break}
+   if(walk.swing&&!was){reg++;hold=0}was=!!walk.swing;if(walk.swing){sw++;idle=0}else{idle++;maxIdle=Math.max(maxIdle,idle)}if(walk.onG)gr++;if(walk.climb>0)wall++;dist+=Math.hypot(p.x-px,p.z-pz);top=Math.max(top,s);hi=Math.max(hi,p.y);if(s<2&&t>2)stuck++;if(Math.abs(s-pv)>12){if(walk.onG&&!og)land++;else if(walk.climb>0)jw++;else jerk++}pv=s;og=walk.onG;
+   if(world.topAt(cam.position.x,cam.position.z)>cam.position.y)camIn++}
+  const n=secs*60;return{x:x|0,z:z|0,spd:dist/secs,net:Math.hypot(p.x-x,p.z-z),sw:sw/n,gr:gr/n,wall:wall/n,stuck:stuck/n,top,maxIdle:maxIdle/60,reg,jerk,land,jw,cam:camIn/n,hi,bad}});
+ const av=k=>rows.reduce((s,r)=>s+r[k],0)/rows.length;console.log('BOT '+mode+' '+['spd','net','sw','gr','wall','stuck','top','maxIdle','reg','jerk','land','jw','cam','hi','bad'].map(k=>k+'='+av(k).toFixed(2)).join(' '));
+ console.log('WORST '+mode+' '+rows.slice().sort((a,b)=>a.net-b.net).slice(0,6).map(r=>[r.x,r.z,'net'+(r.net|0),'sw'+r.sw.toFixed(2),'gr'+r.gr.toFixed(2),'wall'+r.wall.toFixed(2),'stuck'+r.stuck.toFixed(2)].join(',')).join(' | '))};

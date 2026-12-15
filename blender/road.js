@@ -1,0 +1,2 @@
+const near=(la,lo)=>{const t=L(la,lo);let b=null,d=1e18;cars.forEach(k=>{const l=k.c.l;for(let i=0;i<l.length-2;i+=2){const x=(l[i]+l[i+2])/2,z=(l[i+1]+l[i+3])/2,e=(x-t.x)**2+(z-t.z)**2;if(e<d){d=e;b=[x,z,Math.atan2(l[i+2]-l[i],l[i+3]-l[i+1])]}}});return b};
+const at=(la,lo,off,turn,pitch,dist)=>{const r=near(la,lo),x=r[0]+Math.cos(r[2])*off,z=r[1]-Math.sin(r[2])*off;hero.position.set(x,hgt(x,z)+.6,z);walk.v.set(0,0,0);walk.yaw=r[2];look.yaw=r[2]+Math.PI+turn;look.pitch=pitch;look.dist=dist;look.last=1e9;for(let i=0;i<40;i++)stepWalk(1/60)};

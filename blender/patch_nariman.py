@@ -1,0 +1,18 @@
+# Nariman Point. Runs on the output of patch_marine.py (blender/old/index.before-nariman.html is that output)
+R0='/Users/sahil/mumbai-city/';s=open(R0+'blender/old/index.before-nariman.html').read();J=lambda n:open(R0+'blender/'+n).read()
+def R(a,b,c=1):
+    global s
+    assert s.count(a)==c,(s.count(a),a[:110]);s=s.replace(a,b)
+R("city.json?v=9","city.json?v=10")
+R("  const LMI={};for(const k in (C.lm||{}))",J('nariman_row.js')+"  const LMI={};for(const k in (C.lm||{}))")
+R("if(LMX.has(pi)){topY[pi]=y1;return}","if(LMX.has(pi)||NPT.has(pi)){topY[pi]=y1;return}")
+R("  // Mumbai locals: rakes run along",J('nariman_build.js')+"  // Mumbai locals: rakes run along")
+R("  MDsol.forEach(","  NPs.forEach(([x,z,hx,hz,h,a])=>solid(x,z,a||0,hx,hz,hgt(x,z)+.5+h));\n  MDsol.forEach(")
+R("  const nt=trees.length/3,","  for(let i=trees.length-3;i>=0;i-=3)if(NPgate.some(g=>{const X=trees[i]-g[0],Z=trees[i+1]-g[1],f=X*g[2]+Z*g[3];return f>-9&&f<24&&Math.abs(X*g[3]-Z*g[2])<5}))trees.splice(i,3);NPtree.forEach(v=>trees.push(v));\n  const nt=trees.length/3,")
+R("!inMD(t.x,t.z,k.startsWith('Shop')||k==='Shutter'?2:.3)&&","!inMD(t.x,t.z,k.startsWith('Shop')||k==='Shutter'?2:.3)&&!inNP(t.x,t.z)&&")
+R("if(inMD(A[i].x,A[i].z,.5)||","if(inMD(A[i].x,A[i].z,.5)||inNP(A[i].x,A[i].z)||")
+R("if(inMD(yard[i][0],yard[i][1],2))","if(inMD(yard[i][0],yard[i][1],2)||inNP(yard[i][0],yard[i][1]))")
+R("if(inMD(signs[i].x,signs[i].z,2))signs.splice(i,1);","if(inMD(signs[i].x,signs[i].z,2)||inNP(signs[i].x,signs[i].z))signs.splice(i,1);NPcar.forEach((t,i)=>{const c=PV[(i*7+3)%PV.length];if(t.k==='Lux'||t.k==='Coupe')MDcar.push(t);else parked.push({...t,c,s:1})});NPcar.forEach(t=>{if(t.k!=='Lux'&&t.k!=='Coupe')solid(t.x,t.z,t.a,.9,2.1,t.y+1.2)});")
+R("vec3 c=vC*(.86+.28*vn(vec2((vW.x+vW.z)*.9,vW.y*.25)))*","float fl=step(.8,abs(n.y));vec2 pj=abs(fract(vW.xz/1.2)-.5);vec3 c=vC*mix(.86+.28*vn(vec2((vW.x+vW.z)*.9,vW.y*.25)),(.84+.2*vn(vW.xz*.35)+.12*vn(vW.xz*2.1))*(1.-.16*step(.485,max(pj.x,pj.y))*(1.-smoothstep(20.,70.,length(vW-cameraPosition)))*(1.-step(vC.r*1.5,vC.g))),fl)*")
+R('[18.93085,72.82222],[18.9270,72.8202]','[18.92766,72.82014],[18.92876,72.82142]')
+open(R0+'index.html','w').write(s)
