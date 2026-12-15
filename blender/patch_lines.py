@@ -58,11 +58,43 @@ i=s.index("gh=new THREE.BoxGeometry(1,.8,6.1,3,2,9);");j=s.index("gh.computeVert
 s=s[:i]+"""gh=new THREE.BoxGeometry(1,.8,6.1,8,5,40);{const a=gh.attributes.position,H=(x,y,z)=>{const q=Math.sin(x*91+y*47+z*13.7)*43758.5;return q-Math.floor(q)-.5};for(let i=0;i<a.count;i++){const x=a.getX(i)*2,y=a.getY(i)/.4,z=a.getZ(i),t=Math.max(0,y),r=Math.max(0,1-.42*t*t*x*x),e=.90+.10*Math.sin(z*2.1)+.06*Math.sin(z*5.3+1),j=H(Math.round(x*9),Math.round(y*9),Math.round(z*9));a.setXYZ(i,x*.5*(1-.16*t*t)*(1+j*.14),(y>0?y*r*e:y)*.40+(y>0?j*.10:0),z+j*.06)}"""+s[j:]
 R("H1=new THREE.InstancedMesh(gh,lm(0xffffff),hedge.length)","""leafM=(()=>{const m=new THREE.MeshLambertMaterial({color:0xffffff});m.onBeforeCompile=q=>{shRecv(q);q.fragmentShader=q.fragmentShader.replace('void main() {',`${NOISE}
      void main() {`).replace('#include <color_fragment>',`#include <color_fragment>
-     {vec2 u=vec2(vWs.x+vWs.y*.7,vWs.z-vWs.y*.6);float d=length(vWs-cameraPosition),k=1.-smoothstep(25.,90.,d),a=vn(u*17.),b=vn(u*31.+4.),g=vn(u*2.3);diffuseColor.rgb*=mix(1.,.35+1.35*smoothstep(.22,.80,a*.6+b*.4),k)*(.78+.45*g);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.25,.7),step(.74,b)*k*.5);}`)};return m})(),H1=new THREE.InstancedMesh(gh,leafM,hedge.length)""")
+     {vec2 u=vec2(vWs.x+vWs.y*.7,vWs.z-vWs.y*.6);float d=length(vWs-cameraPosition),k=1.-smoothstep(25.,90.,d),a=vn(mod(u,40.)*17.),b=vn(mod(u,40.)*31.+4.),g=vn(mod(u,40.)*2.3);diffuseColor.rgb*=mix(1.,.35+1.35*smoothstep(.22,.80,a*.6+b*.4),k)*(.78+.45*g);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.25,.7),step(.74,b)*k*.5);}`)};return m})(),H1=new THREE.InstancedMesh(gh,leafM,hedge.length)""")
 R("tmp.setHSL(.25+(i%5)*.008,.38,.19+(i%7)*.012)","tmp.setHSL(.27+(i%5)*.008,.36,.17+(i%7)*.010)")
 R("MeshLambertMaterial({color:0xa3a08c,emissive:0x0b0c0a,vertexColors:true","MeshLambertMaterial({color:0x8d9384,emissive:0x0b0c0a,vertexColors:true")
 # every stop fits in the bar
 R(".line button{flex:1 0 63px;",".line button{flex:1 0 56px;")
 # open on the promenade, looking down the curve: sea on one side, the row on the other
 R("[18.9436,72.8228],[18.9452,72.8250]","[18.94255,72.82324],[18.9395,72.82362]")
+
+# ---- Third pass: people and cars
+R("models/vehicles.gltf.json?v=9","models/vehicles-ml.gltf.json?v=1")
+R("models/props.gltf.json?v=8","models/props-ml.gltf.json?v=1")
+# fabric folds, stitching at the hem, shade under chin and arms; skin gets a little warmth
+R("uniform float uNight;uniform vec3 uZen" if False else "varying vec3 vBp;varying float vWh,vSd;').replace('#include <color_fragment>',`#include <color_fragment>","varying vec3 vBp;varying float vWh,vSd;\\n'+NOISE).replace('#include <color_fragment>',`#include <color_fragment>")
+R("        diffuseColor.rgb=c;}`)};return m};","""        float skn=step(c.b*1.35,c.r)*step(c.g*1.10,c.r)*step(.12,c.r)*(1.-vWh),y=vBp.y,side=smoothstep(.10,.17,abs(vBp.x));
+        float f1=vn(vec2(vBp.x*15.+y*11.+vSd*9.,y*24.-vBp.x*9.)),f2=vn(vec2(vBp.x*38.-y*17.,y*44.+vBp.z*20.+vSd*5.)),wv=vn(vec2(vBp.x*260.,y*260.));
+        float ct=(1.-skn)*step(y,1.43)*step(.10,y);c*=mix(1.,(.74+.36*f1)*(.90+.18*f2)*(.95+.10*wv),ct*nr);
+        c*=mix(1.,.72,ct*side*smoothstep(1.02,1.16,y)*(1.-smoothstep(1.22,1.30,y))*nr);
+        c*=1.-.34*skn*smoothstep(1.36,1.41,y)*(1.-smoothstep(1.455,1.49,y));
+        if(y<.90&&vWh<.5)c*=mix(1.,.80+.30*smoothstep(.02,.07,abs(abs(vBp.x)-.085)),0.)*(1.-.22*smoothstep(.16,.02,y)*(1.-skn));
+        diffuseColor.rgb=c;}`)};return m};""")
+# everyday Mumbai traffic is mostly white, silver and grey
+R("CP=[0xe9e9e6,0xbfc3c7,0x6b6f75,0x1f3552,0x6d1f24,0xe9e9e6]","CP=[0xe9e9e6,0xe4e3de,0xb4b8bc,0x8d9196,0x55595f,0x1f3552,0x6d1f24,0xe9e9e6,0xa9a294,0x2a2d31]")
+# paint: road dust low on the doors, a horizon line and a deeper clear coat
+R("vec3 r=reflect(-V,N),k=vColor;","vec3 r=reflect(-V,N),k=vColor;float hy=vWs.y-floor(vWs.y*0.);")
+R("+(1.-gl)*(.025+.26*fr))+uSunCol*","+(1.-gl)*(.05+.42*fr)*(.35+.65*vWh))+uSunCol*")
+# contact shade under everything that stands on the road
+R("scene.add(m);A[i]=m})})};","""scene.add(m);A[i]=m;contact(m,SZ[i][0]*1.42,SZ[i][2]*1.14,.80,.05)})})};
+const contact=(src,w,l,a,y)=>{const g=new THREE.PlaneGeometry(w,l).rotateX(-Math.PI/2).translate(0,y,0),m=new THREE.InstancedMesh(g,contact.m[a]||(contact.m[a]=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,vertexShader:`varying vec2 q;varying float vd;void main(){q=uv*2.-1.;vec4 p=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);vd=-p.z;gl_Position=projectionMatrix*p;}`,fragmentShader:`varying vec2 q;varying float vd;void main(){vec2 e=1.-smoothstep(.45,1.,abs(q));gl_FragColor=vec4(.05,.03,.09,e.x*e.y*${a.toFixed(2)}*(1.-smoothstep(60.,130.,vd)));}`})),1);m.instanceMatrix=src.instanceMatrix;m.frustumCulled=false;m.userData.noCast=true;m.renderOrder=2;m.onBeforeRender=()=>{m.count=src.visible?src.count:0};scene.add(m);return m};contact.m={};""")
+R("H3=KD.map(k=>mkP(k,14)),PC=[];","H3=KD.map(k=>mkP(k,14)),PC=[];M3.concat(H3).forEach(m=>contact(m,.95,.85,.62,.03));")
+# real leaves standing off the hedge surface
+R("gh.computeVertexNormals()}","""gh.computeVertexNormals();
+      let q=4711;const rr=()=>(q=(q*16807)%2147483647)/2147483647,p=gh.attributes.position,nn=gh.attributes.normal,ix=gh.index.array,P2=Array.from(p.array),N2=Array.from(nn.array),I2=Array.from(ix);
+      for(let t=0;t<900;t++){const f=(rr()*ix.length/3|0)*3,a=ix[f],b=ix[f+1],c=ix[f+2];let u=rr(),v=rr();if(u+v>1){u=1-u;v=1-v}const g=(A,k)=>A.array[a*3+k]*(1-u-v)+A.array[b*3+k]*u+A.array[c*3+k]*v,x=g(p,0),y=g(p,1),z=g(p,2);let nx=g(nn,0),ny=g(nn,1),nz=g(nn,2);if(ny<-.2||y<-.34)continue;
+       const L=.07+rr()*.07,th=rr()*6.283;let dx=Math.cos(th)+nx*.8,dy=rr()*.8+ny*.5,dz=Math.sin(th)+nz*.8;let l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;let sx=dy*nz-dz*ny,sy=dz*nx-dx*nz,sz=dx*ny-dy*nx;l=Math.hypot(sx,sy,sz)||1;const w=L*.30/l,n=P2.length/3,m=rr()*.9-.2;
+       P2.push(x,y,z,x+dx*L*.5+sx*w*.6,y+dy*L*.5+sy*w,z+dz*L*.5+sz*w,x+dx*L,y+dy*L*.85,z+dz*L,x+dx*L*.5-sx*w*.6,y+dy*L*.5-sy*w,z+dz*L*.5-sz*w);for(let k=0;k<4;k++)N2.push(nx+dx*m,ny+.35+dy*m,nz+dz*m);I2.push(n,n+1,n+2,n,n+2,n+3)}
+      gh.setAttribute('position',new THREE.Float32BufferAttribute(P2,3));gh.setAttribute('normal',new THREE.Float32BufferAttribute(N2,3));gh.deleteAttribute('uv');gh.setIndex(I2)}""")
+R("leafM=(()=>{const m=new THREE.MeshLambertMaterial({color:0xffffff})","leafM=(()=>{const m=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide})")
+R("tmp.setHSL(.27+(i%5)*.008,.36,.17+(i%7)*.010)","tmp.setHSL(.25+(i%5)*.008,.34,.21+(i%7)*.010)")
+R("a=vn(mod(u,40.)*17.),b=vn(mod(u,40.)*31.+4.)","a=vn(mod(u,40.)*8.),b=vn(mod(u,40.)*15.+4.)")
 open(P,'w').write(s)
