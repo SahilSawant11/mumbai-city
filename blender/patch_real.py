@@ -391,4 +391,17 @@ for a,c in [("vertexShader:PPV+`varying vec3 vW,vN,vC;","vertexShader:`#ifndef U
     assert b.count(a)==1,a[:40]; b=b.replace(a,c)
 s=s[:i]+b+s[j:]
 R("build(C,img);slim();","build(C,img);scene.traverse(m=>{if(m.isInstancedMesh&&m.material.ppl&&!m.instanceColor)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3)});slim();")
+# ================================================================ step 7: inland windows: a lit room with depth, or a glowing curtain, instead of a white pane
+R("jam=0.,fr=0.,fg=0.;\n","jam=0.,fr=0.,fg=0.;vec3 rm=vec3(0.);\n")
+R("fg=prs(p,wk,m.z)*win*(1.-jam)*(1.-fr)*nP;}}","""fg=prs(p,wk,m.z)*win*(1.-jam)*(1.-fr)*nP;}
+    if(on>0.&&lmk<.5){float q1=h(cell*1.3+sd*.41),q2=h(cell.yx+sd*1.9),q3=h(cell+sd*2.3);vec3 D=vec3(dot(vd,tg)*su,vd.y,vn0),cs=vec3(3.2,3.3,3.2+1.6*q2),o=vec3(f*cs.xy,0.);
+      vec3 tt=vec3(((D.x>0.?cs.x:0.)-o.x)/(abs(D.x)<1e-3?1e-3:D.x),((D.y>0.?cs.y:0.)-o.y)/(abs(D.y)<1e-3?1e-3:D.y),cs.z/D.z);float tm=min(tt.x,min(tt.y,tt.z));vec3 hp=o+D*tm;
+      vec3 wl=q1<.3?vec3(.62,.72,.66):q1<.55?vec3(.74,.62,.50):q1<.8?vec3(.76,.72,.62):vec3(.60,.66,.74),rc=tm==tt.y?(D.y>0.?vec3(.82,.80,.76):vec3(.34,.27,.21)):wl;
+      if(tm==tt.z){float cb=step(abs(hp.x-.75-1.6*q2),.55)*step(hp.y,2.05),pc=step(abs(hp.x-2.5+1.6*q2),.34)*step(abs(hp.y-1.75),.26);rc=mix(rc,vec3(.30,.20,.13)*(.8+.5*step(.04,abs(hp.x-.75-1.6*q2))),cb);rc=mix(rc,vec3(.22,.27,.30)+.35*q3,pc*(1.-cb));}
+      if(tm==tt.x)rc=mix(rc,vec3(.36,.25,.17),step(abs(hp.z-cs.z*.55),.5)*step(hp.y,.85+1.2*q3));
+      vec3 lp=vec3(1.6,3.0,1.5),ld=hp-lp;float tube=step(q3,.34),fl=1./(1.+.42*dot(ld,ld));vec3 lc=tube>.5?vec3(.80,.92,1.):q3<.8?vec3(1.,.74,.44):vec3(1.,.60,.30);
+      rm=rc*lc*(.20+1.15*fl);rm+=lc*1.5*(tube>.5?step(abs(hp.y-2.75),.045)*step(abs(hp.x-1.6),.6)*step(tt.z,tm+1e-4):smoothstep(.20,.10,length(hp.xz-lp.xz))*step(tt.y,tm+1e-4)*step(0.,D.y));
+      float dr=step(.66,q2),sw=.28+.10*q3,fo=.80+.20*sin(u*38.+sin(u*7.)*2.),sc2=max(dr,step(sw,abs(f.x-.5))*step(.35,q1));vec3 cc=q3<.35?vec3(.80,.42,.22):q3<.6?vec3(.74,.66,.48):q3<.8?vec3(.42,.58,.50):vec3(.72,.36,.34);
+      rm=mix(rm,cc*lc*fo*(.50+.30*smoothstep(1.4,.2,length(f-vec2(.5,.62))*2.)),sc2);rm*=1.-.10*sin(q1*40.);}}""")
+R("vec3 em=on*wc*(1.1+.9*r)*(.7+.6*uNight);","vec3 em=on*wc*(.42+1.05*pow(h(cell+sd*3.1),1.6))*(.7+.6*uNight);em=mix(em,on*rm*(.68+.80*uNight),nearW*(1.-lmk)*(1.-aa));")
 open(ROOT+'/core-real.html','w').write(s); print('ok',len(s))

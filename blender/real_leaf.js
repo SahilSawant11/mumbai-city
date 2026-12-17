@@ -13,7 +13,10 @@ const leafMt=k=>leafMt[k]||(leafMt[k]=new THREE.ShaderMaterial({uniforms:U,side:
  #if SHAPE>0
  if(lf>.5){float l=vT.x,w=abs(vT.y);
   #if SHAPE==2
-  float e=min(pow(max(sin(l*3.0+.12),0.),.6)-w,max((.40-abs(fract(l*8.-w*1.1)-.5))*.9,.07-w));
+  float ol=pow(max(sin(l*2.8+.22),0.),.6),s=(l-w*.22)*4.6,q=w*4.6,sc=fract(s)-.5,qc=fract(q)-.5,sd=sign(vT.y),hp=hs(vec2(floor(s)+floor(vP.x*5.),sd+floor(vP.z*5.))),id=hs(vec2(floor(s)+floor(q)*9.,sd*step(0.,sc)+floor(vP.x*3.)));
+  ol*=.62+.38*hp;float lfl=1.-length(vec2((abs(sc)-.19)/.185,qc/.45)),px=max(fwidth(l)*9.,fwidth(vT.y)*4.6);
+  float fine=max(lfl,max(.030-abs(sc),(.022-w)*9.)),e=max(min(ol-w,mix(fine,.35-abs(sc),smoothstep(.5,1.1,px))),(.022-w)*step(l,.95));
+  d*=mix(.78+.46*id,1.,smoothstep(.5,1.1,px));
   #else
   float e=pow(max(sin(l*3.1416),0.),.75)*(1.-.25*l)-w;
   #endif
@@ -107,12 +110,18 @@ const thin=(g,k,s)=>{const P=g.attributes.position.array,N=g.attributes.normal.a
   for(let a=0;a<I.length;){const i=I[a];if(C[4*i+3]<128){for(let j=0;j<3;j++){const v=I[a+j];if(!map.has(v))map.set(v,add(v,P[3*v],P[3*v+1],P[3*v+2]));ix.push(map.get(v))}a+=3;continue}
     const vs=[...new Set([I[a],I[a+1],I[a+2],I[a+3],I[a+4],I[a+5]])];if(q++%k===0&&vs.length<=4){let x=0,y=0,z=0;vs.forEach(v=>{x+=P[3*v]/vs.length;y+=P[3*v+1]/vs.length;z+=P[3*v+2]/vs.length});const m=new Map();vs.forEach(v=>m.set(v,add(v,x+(P[3*v]-x)*s,y+(P[3*v+1]-y)*s,z+(P[3*v+2]-z)*s)));for(let j=0;j<6;j++)ix.push(m.get(I[a+j]))}a+=6}
   return fin(p,n,c,t,ix)};
+// every leaf card becomes two smaller ones, turned apart, so no single leaf looks large
+const split=(g,k)=>{const P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.aC.array,T=g.attributes.uv.array,I=g.index.array,p=[],n=[],c=[],t=[],ix=[],map=new Map(),add=(i,x,y,z)=>{p.push(x,y,z);for(let j=0;j<3;j++)n.push(N[4*i+j]/127);for(let j=0;j<4;j++)c.push(C[4*i+j]/255);t.push(T[2*i]/127,T[2*i+1]/127);return p.length/3-1},v=new THREE.Vector3(),m=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3(),w=new THREE.Vector3();let q=0;
+  for(let e=0;e<I.length;){const i=I[e];if(C[4*i+3]<128){for(let j=0;j<3;j++){const o=I[e+j];if(!map.has(o))map.set(o,add(o,P[3*o],P[3*o+1],P[3*o+2]));ix.push(map.get(o))}e+=3;continue}
+    const vs=[...new Set([I[e],I[e+1],I[e+2],I[e+3],I[e+4],I[e+5]])];m.set(0,0,0);vs.forEach(o=>m.add(v.set(P[3*o],P[3*o+1],P[3*o+2]).divideScalar(vs.length)));const at=(o,u)=>u.set(P[3*o],P[3*o+1],P[3*o+2]).sub(m);at(vs[0],a);at(vs[1],b);at(vs[2],w);const L=b.clone().sub(a).multiplyScalar(.5),n0=L.clone().cross(w.clone().sub(b)).normalize();
+    for(const z of[-1,1]){const an=z*(.45+(q*.618%1)*.5),ti=z*.35,M=new Map();vs.forEach(o=>{at(o,v).multiplyScalar(k).applyAxisAngle(n0,an).applyAxisAngle(L.clone().normalize(),ti).addScaledVector(L,z*.42).addScaledVector(n0,z*L.length()*.18).add(m);M.set(o,add(o,v.x,v.y,v.z))});for(let j=0;j<6;j++)ix.push(M.get(I[e+j]))}q++;e+=6}
+  return fin(p,n,c,t,ix)};
 const crown=g=>{const P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.aC.array,n=P.length/3,m=[0,0,0],e=[0,0,0];let q=0;
   for(let i=0;i<n;i++)if(C[4*i+3]>128){q++;for(let j=0;j<3;j++)m[j]+=P[3*i+j]}for(let j=0;j<3;j++)m[j]/=q;for(let i=0;i<n;i++)if(C[4*i+3]>128)for(let j=0;j<3;j++)e[j]+=(P[3*i+j]-m[j])**2;for(let j=0;j<3;j++)e[j]=Math.sqrt(e[j]/q)*1.9;
   for(let i=0;i<n;i++)if(C[4*i+3]>128){const d=[0,1,2].map(j=>(P[3*i+j]-m[j])/e[j]),l=Math.hypot(...d)||1,v=d.map((x,j)=>x/l/e[j]),w=Math.hypot(...v)||1,o=v.map((x,j)=>x/w*.62+N[4*i+j]/127*.38),k=Math.hypot(...o)||1;for(let j=0;j<3;j++)N[4*i+j]=Math.round(o[j]/k*127);
     const t=Math.max(0,Math.min(1,(l-.25)/.7))*.7+.3*Math.max(0,Math.min(1,d[1]*.5+.5));C[4*i+3]=Math.round(255*(.56+.44*t))}};
 leafInit=()=>{const[J,B]=PLJ.g;for(const[k,nm]of[['rain','Rain'],['broad','Gul']]){const get=e=>{const p=new Float32Array(B.slice(e.p[0],e.p[0]+e.p[1]*4)),n=new Int8Array(B,...e.n),c=new Uint8Array(B,...e.c),u=new Int8Array(B,...e.u),C=new Float32Array(c.length),tn=k==='rain'?[.80,.78,.70]:[.76,.75,.66];for(let i=0;i<c.length;i++)C[i]=c[i]/255*(i%4<3&&c[i|3]>128?tn[i%4]:1);return fin(p,Array.from(n,v=>v/127),C,Array.from(u,v=>v/127),new Uint32Array(B.slice(e.i[0],e.i[0]+e.i[1]*4)))};
-    const A=get(J[k]),F=get(J[k+'Far']);A.computeBoundingBox();const b=A.boundingBox,s=9.4/Math.max(b.max.x-b.min.x,b.max.z-b.min.z),cx=0;for(const g of[A,F]){const P=g.attributes.position.array;for(let i=0;i<P.length;i++)P[i]*=s;g.boundingBox=null;crown(g)}PROPS[nm]=A;PROPS[nm+'Far']=F;PROPS[nm+'Mid']=thin(F,2,1.35)}
+    const A=get(J[k]),F=get(J[k+'Far']);A.computeBoundingBox();const b=A.boundingBox,s=9.4/Math.max(b.max.x-b.min.x,b.max.z-b.min.z),cx=0;for(const g of[A,F]){const P=g.attributes.position.array;for(let i=0;i<P.length;i++)P[i]*=s;g.boundingBox=null;crown(g)}const rn=k==='rain';PROPS[nm]=rn?split(A,.66):A;PROPS[nm+'Far']=rn?split(F,.70):F;PROPS[nm+'Mid']=thin(F,2,1.35)}
   PROPS.PalmNear=palm(11,true);PROPS.Palm=palm(11,false);
   const N=hedge(900,1),F=hedge(260,1.75);PROPS.Hedge=N;PROPS.HedgeFar=F};
 // leafy blocks over every clipped hedge near the camera
