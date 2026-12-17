@@ -404,4 +404,39 @@ R("fg=prs(p,wk,m.z)*win*(1.-jam)*(1.-fr)*nP;}}","""fg=prs(p,wk,m.z)*win*(1.-jam)
       float dr=step(.66,q2),sw=.28+.10*q3,fo=.80+.20*sin(u*38.+sin(u*7.)*2.),sc2=max(dr,step(sw,abs(f.x-.5))*step(.35,q1));vec3 cc=q3<.35?vec3(.80,.42,.22):q3<.6?vec3(.74,.66,.48):q3<.8?vec3(.42,.58,.50):vec3(.72,.36,.34);
       rm=mix(rm,cc*lc*fo*(.50+.30*smoothstep(1.4,.2,length(f-vec2(.5,.62))*2.)),sc2);rm*=1.-.10*sin(q1*40.);}}""")
 R("vec3 em=on*wc*(1.1+.9*r)*(.7+.6*uNight);","vec3 em=on*wc*(.42+1.05*pow(h(cell+sd*3.1),1.6))*(.7+.6*uNight);em=mix(em,on*rm*(.68+.80*uNight),nearW*(1.-lmk)*(1.-aa));")
+# ================================================================ step 8: trees from the air, and Wankhede under lights
+# far crowns: one lumpy, ragged-edged mound of leaves instead of a smooth gem; far palms get fronds
+R("canM=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:0xffffff}),nt);","""canM=new THREE.InstancedMesh((()=>{const g0=new THREE.IcosahedronGeometry(1,2).attributes.position,mp=new Map(),vp=[],ix=[];for(let i=0;i<g0.count;i++){const v=[g0.getX(i),g0.getY(i),g0.getZ(i)],k=v.map(x=>Math.round(x*1e3)).join();if(!mp.has(k)){mp.set(k,vp.length/3);vp.push(...v)}ix.push(mp.get(k))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(vp.slice(),3));g.setIndex(ix);const P=g.attributes.position,N=g.attributes.normal,L=[];for(let i=0;i<11;i++){const a=i*2.4,y=i<7?.12+.1*(i%3):.62,q=Math.sqrt(1-y*y);L.push([Math.cos(a)*q,y,Math.sin(a)*q])}
+      for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);let b=-1;for(const l of L)b=Math.max(b,x*l[0]+y*l[1]+z*l[2]);const k=.56+.56*Math.pow(Math.max(0,b),6);P.setXYZ(i,x*k,y<0?y*k*.45:y*k*1.12,z*k);N.setXYZ(i,x,y*1.5+.25,z)}return g})(),
+      new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true},vertexShader:`#ifndef USE_INSTANCING_COLOR
+attribute vec3 instanceColor;
+#endif
+varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;vec3 s=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vN=normalize(mat3(instanceMatrix)*(normal/max(s*s,vec3(1e-8))));gl_Position=projectionMatrix*viewMatrix*w;}`,
+      fragmentShader:`uniform vec3 uSun,uSunCol,uAmb;uniform float uNight;varying vec3 vW,vN,vC,vO;${FOG}${NOISE}${SHF}
+      void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW),S=normalize(uSun);float px=length(fwidth(vW)),fi=1.-smoothstep(.35,1.6,px);vec2 a=vW.xz*1.5+vW.y*vec2(.9,-.7),b=vW.xz*.62+vW.y*.5;float n1=vn(a),n2=vn(b+9.),n3=vn(a*2.7+3.);
+      float ed=abs(dot(N,V));if(ed<.10+.50*n1*n2+.18*(n3-.5)*fi)discard;if(n1*.6+n3*.4<.22*fi)discard;
+      N=normalize(N+(vec3(vn(a+21.),vn(a+37.),vn(a+53.))-.5)*(.7+.6*fi));float up=clamp(vO.y*1.2+.25,0.,1.),ao=mix(.42,1.,up)*mix(.50,1.15,n2)*mix(.45,1.1,smoothstep(.62,1.02,length(vec3(vO.x,vO.y*(vO.y<0.?2.2:.9),vO.z))));
+      vec3 d=mix(vec3(.27,.36,.12),vec3(.40,.45,.17),fract(vC.r*97.+vC.g*41.))*(.80+.40*n3*fi+.2*n1);float nl=dot(N,S),sh=shF(vW+S*.6);
+      vec3 c=LIN(d*(uAmb*(.78+.26*N.y)*ao+vec3(.012)+uSunCol*max((nl+.3)/1.3,0.)*1.25*sh*mix(.55,1.,ao)))+LIN(d)*vec3(1.,.62,.30)*smoothstep(.2,.9,uNight)*.05*(1.2-up);gl_FragColor=vec4(c,1.);}`}),nt),
+    plF=(()=>{const P=[],N=[],I=[];for(let f=0;f<11;f++){const a=f*2.4,c=Math.cos(a),q=Math.sin(a),e=.5-(f%3)*.35;for(let i=0;i<=4;i++){const t=i/4,r=t*2.9*(.85+.15*(f%2)),y=r*e*(1-t*.5)-t*t*1.5,w=.34*Math.sin(Math.PI*(.12+.86*t));for(const z of[-1,1]){P.push(c*r-q*w*z,y-.10*w,q*r+c*w*z);N.push(c*.3,.95,q*.3)}const k=2*i;if(i)I.push(f*10+k-2,f*10+k-1,f*10+k+1,f*10+k-2,f*10+k+1,f*10+k)}}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0x6b7a3a,side:THREE.DoubleSide}),Math.max(1,nt));m.count=0;m.frustumCulled=false;m.userData.noCast=true;scene.add(m);return m})();""")
+R("o.updateMatrix();canM.setMatrixAt(i,o.matrix)}\n    TM.forEach","o.updateMatrix();if(t.pm){o.scale.setScalar(1e-4);o.updateMatrix();canM.setMatrixAt(i,o.matrix);o.position.y=t.y+8.6*t.s;o.scale.setScalar(t.s*q)}else{o.position.y-=r*.12;o.scale.set(r*1.32*q,r*1.12*q,r*1.32*q)}o.updateMatrix();if(t.pm){if(t.pi==null)t.pi=plF.count++;plF.setMatrixAt(t.pi,o.matrix)}else canM.setMatrixAt(i,o.matrix)}\n    TM.forEach")
+R("if(ch)trunkM.instanceMatrix.needsUpdate=canM","if(ch)trunkM.instanceMatrix.needsUpdate=plF.instanceMatrix.needsUpdate=canM")
+# floodlights: four masts shining inwards on field and stands, and on anybody standing there
+FL="""
+// Wankhede's four masts: light arriving at p with normal n
+vec3 fld(vec3 p,vec3 n){vec2 q=p.xz-vec2(611.,3439.);float r=length(q);if(r>110.)return vec3(0.);float m=(1.-smoothstep(91.,93.4,r))*(1.-smoothstep(37.,39.,p.y))+.10*step(93.,r)*step(.4,n.y),s=0.;
+ for(int i=0;i<4;i++){float a=i==0?.8378:i==1?2.7402:i==2?3.7350:6.1785;vec3 L=normalize(vec3(611.+cos(a)*113.,63.,3439.-sin(a)*113.)-p);s+=max(dot(n,L),0.)*.8+.10;}
+ return vec3(.93,.98,1.)*s*m;}"""
+R("return s;}"+NF+"`;","return s;}"+NF+FL+"`;")
+i=s.index("const lmMat=new THREE.ShaderMaterial"); j=s.index("const lmG=k=>",i); b=s[i:j]; a="gl_FragColor=vec4(LIN(col),1.);}`});"; assert b.count(a)==1
+b=b.replace(a,"vec3 fo=LIN(col);if(uNight>.15){float on=smoothstep(.3,.85,uNight);vec2 wq=vW.xz-vec2(611.,3439.);fo+=LIN(c)*fld(vW,n)*.46*on;if(dot(wq,wq)<120.*120.&&vW.y>46.)fo+=gl*vec3(5.,5.4,6.)*on;}gl_FragColor=vec4(fo,1.);}`});")
+s=s[:i]+b+s[j:]
+R("vec3 sl=vec3(1.,.60,.30)*nt*lp;c+=LIN(d)*sl*","vec3 sl=vec3(1.,.60,.30)*nt*lp;c+=LIN(d)*fld(vW,N)*nt*.5;c+=LIN(d)*sl*")
+R("vec3 sl=vec3(1.,.60,.30)*nt*lp;gl_FragColor=vec4(LIN(c)+LIN(d)*sl*","vec3 sl=vec3(1.,.60,.30)*nt*lp;gl_FragColor=vec4(LIN(c)+LIN(d)*fld(vW,N)*nt*.5+LIN(d)*sl*")
+# halos round the lamp banks and the haze they light up above the ground
+R("  // ---- The row itself: curved balconies","""  if(LM3.Wankhede){const g=new THREE.BufferGeometry(),P=[],Z=[],y0=hgt(611,3439)+.5;for(const d of[48,157,214,354]){const a=d*Math.PI/180;P.push(611+Math.cos(a)*111.6,y0+57,3439-Math.sin(a)*111.6);Z.push(34,1)}P.push(611,y0+26,3439);Z.push(230,.085);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aZ',new THREE.Float32BufferAttribute(Z,2));
+    const m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`attribute vec2 aZ;uniform float uPR;varying float vA;void main(){vec4 p=viewMatrix*modelMatrix*vec4(position,1.);vA=aZ.y;gl_Position=projectionMatrix*p;gl_PointSize=min(aZ.x*projectionMatrix[1][1]*400.*uPR/max(1.,-p.z),900.);if(aZ.y<.5)vA*=smoothstep(140.,260.,-p.z);}`,
+      fragmentShader:`uniform float uNight;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.,f=max(0.,1.-r);float g=vA>.5?f*f*f*.30+pow(f,14.)*1.6:f*f;gl_FragColor=vec4(vec3(.82,.91,1.)*g*vA*smoothstep(.3,.85,uNight),1.);}`}));m.frustumCulled=false;m.renderOrder=5;scene.add(m)}
+  // ---- The row itself: curved balconies""")
 open(ROOT+'/core-real.html','w').write(s); print('ok',len(s))
