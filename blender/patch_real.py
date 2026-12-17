@@ -329,4 +329,66 @@ s=s.replace("m.onBeforeCompile=q=>{shStd(q);q.uniforms.uZen=U.uZen;q.fragmentSha
 # lamp streaks on the sea: soft ragged edges broken up by ripples, not solid white bars
 R("float a=exp(-vQ.x*vQ.x*3.2)*pow(max(0.,1.-vQ.y*vQ.y),1.1),r=","float qx=vQ.x+(vn(vec2(vW.x*.5-uT*.4,vW.z*1.4+uT*.3))-.5)*.9*(1.-vQ.x*vQ.x),a=exp(-qx*qx*5.)*pow(max(0.,1.-vQ.x*vQ.x),1.5)*pow(max(0.,1.-vQ.y*vQ.y),1.6),r=")
 R("*a*(.12+r*1.5)*vF*","*a*(.03+r*r*.42)*vF*")
+# ================================================================ step 4: Nariman Point
+R("  for(let i=trees.length-3;i>=0;i-=3)if(inMD(trees[i],trees[i+1],.5))trees.splice(i,3);\n",open(ROOT+'/blender/real_infill.js').read()+"  for(let i=trees.length-3;i>=0;i-=3)if(inMD(trees[i],trees[i+1],.5))trees.splice(i,3);\n")
+R("  yard.forEach(([x,z,k,al,a,r])=>{","  infill.forEach(([k,x,z,a])=>put(k,x,z,a,k==='Cart'||k==='Tea'?AW[Math.abs(x*7+z|0)%AW.length]:0xffffff));\n  yard.forEach(([x,z,k,al,a,r])=>{")
+# towers after dark: offices lit in runs along a floor, some warm, some tube light; walls less violet
+R("gl_FragColor=vec4(LIN(col),1.);}`});\n  const lmG=","""float ow=step(vC.r*1.12,vC.b)*step(max(vC.r,max(vC.g,vC.b)),.34)*step(abs(n.y),.3)*(1.-vI)*step(3900.,vW.z)*step(4.,vW.y);
+    if(ow*uNight>.12){vec3 fn=normalize(cross(dFdx(vW),dFdy(vW)));vec2 pc=floor(vec2((abs(fn.x)>abs(fn.z)?vW.z:vW.x)/2.4,vW.y/3.5));float r1=hs(vec2(floor(pc.x/4.),pc.y*1.7)),r2=hs(pc+3.7),r3=hs(vec2(pc.y,floor(pc.x/12.)+5.));col=mix(col,mix(vec3(1.,.76,.46),vec3(.80,.92,1.),step(.62,r3))*(.50+.45*r2)*(.8+.3*rm),step(.60,r1)*step(.18,r2)*smoothstep(.12,.8,uNight));}
+    gl_FragColor=vec4(LIN(col),1.);}`});\n  const lmG=""")
+R("*mix(.90,1.,up1)*mix(1.,.34,uNight);","*mix(.90,1.,up1)*mix(vec3(1.),vec3(.38,.36,.33),uNight);")
+# ================================================================ step 5: Wankhede rebuilt (blender/wankhede.py): solid parts to match, tall at the ends, low at the sides
+R("f=(r,t)=>[x+Math.cos(t)*r*.97,z-Math.sin(t)*r*1.03];for(const[r0,r1,h]of[[78,86,9],[86,95,20],[95,103,26]])","f=(r,t)=>[x+Math.cos(t)*r,z-Math.sin(t)*r],dg=k*10+5;for(const[r0,r1,h]of dg>55&&dg<151||dg>221&&dg<347?[[72,84,6],[84,96,21],[96,108,32]]:[[72,83,6],[83,93.5,14],[93.5,97,26]])")
+s=s.replace("landmarks-core.json?v=1","landmarks-core.json?v=2")
+# ================================================================ step 6: tidy terraces, fewer and more varied people, life behind the windows
+R("Man:[.4,.4],Kurta:[.4,.4],Saree:[.4,.4]},Rf={};for(const k in X)Rf[k]=[];","Man:[.4,.4],Kurta:[.4,.4],Saree:[.4,.4]},Rf={};for(const k in X)Rf[k]=[];Object.assign(X,{Lift:[2.5,2],Perg:[2.5,1.7],Acs:[1.8,.5]});for(const k of['Solar','SolarFar']){const c=PROPS[k]&&PROPS[k].attributes.color;if(c&&!c.dk){c.dk=1;for(let i=0;i<c.count;i++)if(c.getZ(i)>c.getX(i)*1.25)c.setXYZ(i,c.getX(i)*.45,c.getY(i)*.38,c.getZ(i)*.30)}}const NB=[],posh=(x,z)=>x<1250&&z>2850||MDR.some(b=>Math.hypot(b.x-x,b.z-z)<230);")
+R("     const low=h<32,want=",open(ROOT+'/blender/real_roofs.js').read()+"     const low=h<32,want=")
+R("low?['Tarp','Tarp','Tarp','Shed','Shed','Line','Line','Tank','Junk','Cot','Pots','Dish','Dish']:['Line','Line','Solar','Solar','Tank','Dish','Pots','Pots','Cot','Tarp','Junk']","low?['Tarp','Shed','Line','Line','Tank','Solar','Solar','Pots','Pots','Pots','Cot','Dish','Dish']:['Line','Solar','Solar','Solar','Tank','Dish','Pots','Pots']")
+R("   [fm,tm].forEach(m=>{m.frustumCulled=false;m.userData.noCast=true;","""   {const nm=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0),wallL({color:0xffffff}),NB.length);NB.forEach(([x,y,z,w,h,d,a,c],i)=>{fo.position.set(x,y,z);fo.rotation.set(0,a,0);fo.scale.set(w,h,d);fo.updateMatrix();nm.setMatrixAt(i,fo.matrix);nm.setColorAt(i,tmp.set(c))});nm.frustumCulled=false;scene.add(nm);details.push(nm)}
+   [fm,tm].forEach(m=>{m.frustumCulled=false;m.userData.noCast=true;""")
+# roof surfaces: less grime inland, pale laid tiles on the Marine Drive row
+R("rc*vec3(.62,.60,.62),smoothstep(.50,.72,","rc*vec3(.80,.78,.78),smoothstep(.50,.72,")
+R("col('#8b857a'));\n  P.box(-3, 2, H","col('#c9bfae'));\n  P.box(-3, 2, H")
+R(" float mt=step(.75,vK.a),wl=1.-smoothstep(.3,.7,abs(N.y));vec3 d=vK.rgb;"," float mt=step(.75,vK.a),wl=1.-smoothstep(.3,.7,abs(N.y));vec3 d=vK.rgb;if(N.y>.97&&y>18.){vec2 tq=vT/.6,tb=abs(fract(tq)-.5);d*=.93+.12*h2(floor(tq)+3.);d*=1.-.20*nr*step(.472,max(tb.x,tb.y));d=mix(d,vec3(.63,.36,.26)*(.9+.2*h2(floor(tq))),step(.62,vI)*.75);}")
+# a person seen in a room: p in metres from the floor under the feet, w 0..1 walking, t stride
+NF="""
+float prs(vec2 p,float w,float t){float s=sin(t)*w,b=.015;p.y-=abs(cos(t))*w*.03;float a=1.-smoothstep(.10,.10+b,length((p-vec2(0.,1.60))*vec2(1.12,.92)));a=max(a,step(abs(p.x),.045)*step(1.4,p.y)*step(p.y,1.52));
+ float tw=mix(.15,.205,smoothstep(.85,1.38,p.y))*(1.-smoothstep(1.36,1.48,p.y)*.75);a=max(a,(1.-smoothstep(tw,tw+b,abs(p.x)))*step(.82,p.y)*step(p.y,1.48));
+ float l=clamp((.86-p.y)/.86,0.,1.);a=max(a,(1.-smoothstep(.075,.075+b,min(abs(p.x-.07-s*.30*l),abs(p.x+.07+s*.30*l))))*step(0.,p.y)*step(p.y,.87));
+ float m=clamp((1.40-p.y)/.62,0.,1.);return max(a,(1.-smoothstep(.045,.045+b,min(abs(p.x-.215-.03*m+s*.22*m),abs(p.x+.215+.03*m+s*.22*m))))*step(.80,p.y)*step(p.y,1.41));}
+// x 0..1 across the room, y walking now, z stride angle: walks over, waits, walks back
+vec3 prw(float t,float r){float q=fract(t/(9.+9.*r)+r*7.31),a=clamp(q/.28,0.,1.),b=clamp((q-.5)/.28,0.,1.),w=smoothstep(0.,.05,a)*smoothstep(1.,.95,a)+smoothstep(0.,.05,b)*smoothstep(1.,.95,b);return vec3(a-b,w,(a-b)*11.);}"""
+R("return s;}`;\n// Sky: a painted monsoon sunset.","return s;}"+NF+"`;\n// Sky: a painted monsoon sunset.")
+# Marine Drive rooms: someone crossing or standing in most lit ones, a television here and there, shadows on drawn curtains
+R("  float cu=smoothstep(.22,.3,lu(vK.rgb)),fo=","""  float fg=0.,tv=step(.86,h2(id+2.2+vI*9.))*lit;em=mix(em,rc*vec3(.45,.62,1.)*uNight*(.35+.5*vn(vec2(uT*2.3,id.x*7.+id.y)))*fall,tv);
+  if(dV<150.&&h2(id+5.9+vI*13.)<.30+.35*lit){float pr=h2(id+1.3+vI*23.);for(int k=0;k<2;k++){if(k==1&&pr<.6)break;float q=fract(pr*(5.7+float(k)*3.1));vec3 m=prw(uT,q);float zp=.55+1.5*fract(q*9.7),tp=zp/D.z;vec2 p=f+D.xy*tp;p.x-=.5+(cs.x-1.)*mix(.15+.7*q,m.x,step(.35,q));float wk=m.y*step(.35,q);p.x+=.02*sin(uT*1.1+q*40.)*(1.-wk);
+    float a=tp<tm?prs(p/(.94+.1*q),wk,m.z):0.;vec3 sc=.5+.45*cos(6.283*(fract(q*17.)+vec3(0.,.33,.67)));sc=mix(vec3(lu(sc)),sc,.42)*(.72+.28*smoothstep(-.25,.2,p.x-0.));sc=p.y>1.47?(p.y>1.64?vec3(.05,.04,.035):vec3(.42,.27,.18)):p.y<.86?vec3(.16,.17,.22):sc*.75;inn=mix(inn,sc*(uAmb*.7+uSunCol*.12),a);em=mix(em,sc*lamp*max(lit,tv*.4)*uNight*.75,a);fg=max(fg,a);}}
+  float cu=smoothstep(.22,.3,lu(vK.rgb)),fo=""")
+R("em=mix(em,cc*lamp*lit*uNight*.55,cu);","em=mix(em,cc*lamp*lit*uNight*.55*(1.-.55*fg),cu);")
+# every other building: simpler figures on the far side of the pane
+R("uniform float uNight,uFogD;varying vec3 vW,vN,vC;varying vec2 vUV,vB;\n  float h(vec2 p)","uniform float uNight,uFogD,uT;varying vec3 vW,vN,vC;varying vec2 vUV,vB;\n  float h(vec2 p)")
+R("jam=0.,fr=0.;\n","jam=0.,fr=0.,fg=0.;\n")
+R("fr=win*(1.-jam)*mix(m1,m2,lmk)*(1.-gl)*nearW;on*=1.-max(jam,fr);}","""fr=win*(1.-jam)*mix(m1,m2,lmk)*(1.-gl)*nearW;on*=1.-max(jam,fr);
+    float nP=1.-smoothstep(.03,.07,max(fw.x,fw.y)),q=h(cell+vec2(sd*.37,5.));if(nP>0.&&lmk<.5&&q<.42){q=fract(q*23.7);vec3 m=prw(uT,q);float wk=m.y*step(.3,q);vec2 p=f*vec2(3.2,3.3)+du/.32*(.5+.5*q);p.x-=.45+2.3*mix(.2+.6*q,m.x,step(.3,q));p.x+=.02*sin(uT*1.2+q*40.)*(1.-wk);fg=prs(p,wk,m.z)*win*(1.-jam)*(1.-fr)*nP;}}""")
+R("  col+=em;\n  if(shop>0.)","  {float q=h(cell+sd*.7);vec3 sc=mix(vec3(.55,.5,.44),.4+.35*cos(6.283*(q+vec3(0.,.33,.67))),.6);col=mix(col,sc*(uAmb*.55+uSunCol*.12),fg*.85);em*=1.-.82*fg;}\n  col+=em;\n  if(shop>0.)")
+# people: half as many on the pavements; nearly everyone gets their own clothes, trousers, skin and hair
+R("NC2=378,NW=336","NC2=126,NW=112")
+R("const CL=[0xf1efe9,0x1c1d22,0x2b2d35,0xd9d5cb,0x6f7a63,0x8f9bb0,0xb9563c,0x3a4a6b,0xc9b79c,0xe7c14f,0x7e6aa0,0x9fc0c4,0xf1efe9,0x26272d];","const CL=PCL;")
+R("varying vec2 vT;varying float vH,vS;void main(){vec3 q,n;pose(q,n);","varying vec2 vT;varying float vH,vS;varying vec4 vQ;void main(){vec3 q,n;pose(q,n);")
+R("length(instanceMatrix[0].xyz)*37.);vH=position.y;","length(instanceMatrix[0].xyz)*37.);{float e=floor(vS*4096.);vQ=fract(vec4(.6180,.7549,.5698,.8191)*e+vec4(.1,.3,.7,.9));}vH=position.y;")
+R("varying vec2 vT;varying float vH,vS;${FOG}${NOISE}${SHF}\n void main(){vec4 t=vT.x>.9997?","""varying vec2 vT;varying float vH,vS;varying vec4 vQ;${FOG}${NOISE}${SHF}
+ vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float q=cos(a);return max(c*q+cross(k,c)*sin(a)+k*dot(k,c)*(1.-q),0.);}
+ void main(){vec4 t=vT.x>.9997?""")
+R("cl*uTn*step(uTs,vS)*smoothstep(.93,.96,vH));","""cl*uTn*step(uTs,vS)*smoothstep(.93,.96,vH));
+  {float nd0=1.-smoothstep(14.,40.,distance(cameraPosition,vW)),up=smoothstep(.93,.96,vH)*cl*uTn;d*=1.-up*nd0*step(vQ.x,.22)*.45*smoothstep(.35,.45,abs(fract(vH*13.)-.5));
+   vec3 tr=vQ.y<.22?vec3(.12,.13,.17):vQ.y<.42?vec3(.22,.29,.42):vQ.y<.58?vec3(.55,.47,.35):vQ.y<.70?vec3(.33,.34,.34):vQ.y<.80?vec3(.36,.27,.20):vec3(-1.);if(tr.x>=0.)d=mix(d,tr*clamp(lu(d)/max(lu(textureLod(vD,vec2(.33,.3),6.).rgb),.1),.5,1.5),cl*uTn*(1.-smoothstep(.90,.95,vH))*.9);
+   d=mix(d,mix(vec3(lu(d)),hue(d,(vQ.z-.5)*3.2),.62)*(.70+.5*vQ.x),cl*(1.-uTn));}""")
+R("sk*smoothstep(.26,.12,hl)*.85);}","sk*smoothstep(.26,.12,hl)*.85);float ha=sk*smoothstep(1.48,1.58,vH);d=mix(d,d*mix(vec3(.66,.60,.56),vec3(1.16,1.12,1.08),vQ.w),sk*smoothstep(.16,.30,hl));d=mix(d,vec3(.42,.41,.40)*(.5+2.2*hl),ha*smoothstep(.24,.12,hl)*step(.86,vQ.z));}")
+R("uTs:{value:i===7?-1:.4}","uTs:{value:i===7?-1:.06}")
+# the tint was lost whenever a mesh without colours compiled this shader first: always declare it, and invent a colour where there is none
+i=s.index("const pplMat=g=>"); j=s.index("const pplDep=",i); b=s[i:j]
+for a,c in [("vertexShader:PPV+`varying vec3 vW,vN,vC;","vertexShader:`#ifndef USE_INSTANCING_COLOR\nattribute vec3 instanceColor;\n#endif\n`+PPV+`varying vec3 vW,vN,vC;"),("#ifdef USE_INSTANCING_COLOR\n  vC=instanceColor;\n  #endif","vC=instanceColor;if(dot(vC,vC)<1e-5){float e=length(instanceMatrix[0].xyz)*61.;vC=mix(vec3(.5),.5+.4*cos(6.283*(e+vec3(0.,.33,.67))),.55)*(.45+.8*fract(e*3.7));}")]:
+    assert b.count(a)==1,a[:40]; b=b.replace(a,c)
+s=s[:i]+b+s[j:]
+R("build(C,img);slim();","build(C,img);scene.traverse(m=>{if(m.isInstancedMesh&&m.material.ppl&&!m.instanceColor)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3)});slim();")
 open(ROOT+'/core-real.html','w').write(s); print('ok',len(s))

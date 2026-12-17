@@ -1,0 +1,11 @@
+     // Marine Drive, Churchgate and Nariman Point: swept, tiled terraces with a garden corner, solar panels and air-conditioning plant
+     if(MDS.has(pi)||posh(cx0,cz0)){const md=MDR.find(b=>b.i===pi),w2=(a,b)=>[cx0+a*ux+b*uz,cz0+a*uz-b*ux],fre=(k,a,b)=>{if(!fit(k,a,b,false))return false;if(!md)return true;const[x,z]=w2(a,b),X=x-md.x,Z=z-md.z;return!(Math.abs(X*md.ax+Z*md.az)<5&&X*md.fx+Z*md.fz<-md.D/2+7.2)};
+       const CR1=pk([0xe6dcc6,0xe9e4d8,0xd9c9ab,0xdcd6ca]),B=(x,y1,z,w,h1,d,an,c,lx=0,lz=0)=>NB.push([x+lx*Math.cos(an)+lz*Math.sin(an),y+y1,z-lx*Math.sin(an)+lz*Math.cos(an),w,h1,d,an,c]);let gar=0,sol=0,lift=md?1:0,acn=0,n=0;const mx=Math.min(md?11:9,2+Math.ceil(cells.length*.36));
+       for(const[a,b]of cells){if(n>=mx)break;const[x,z]=w2(a,b),an=la;
+         if(!lift&&fre('Lift',a,b)){lift=1;n++;B(x,0,z,4.2,2.8,3.2,an,CR1);B(x,2.8,z,4.7,.18,3.7,an,0xece7dc);B(x,2.98,z,3,1.5,2.4,an,CR1);B(x,4.48,z,3.3,.14,2.7,an,0xece7dc);B(x,0,z,1,2.1,.1,an,0x4a3527,-.8,1.6);B(x,1.2,z,.9,.8,.08,an,0x39434c,1,1.6);solid(x,z,an,2.1,1.6,y+3);continue}
+         if(gar<(md?2:1)&&ar>160&&fre('Perg',a,b)){gar++;n++;const wd=pk([0x7a5638,0xe8e3d6,0x5e4430]);for(const i of[-1.7,1.7])for(const j of[-1.3,1.3])B(x,0,z,.12,2.4,.12,an,wd,i,j);for(const j of[-1.3,1.3])B(x,2.4,z,3.9,.14,.1,an,wd,0,j);for(let i=-4;i<=4;i++)B(x,2.54,z,.07,.1,3.2,an,wd,i*.44,0);
+           B(x,.0,z,3.6,.05,2.8,an,0x8a6a4c);B(x,.05,z,1.7,.42,.6,an,0xe4ddcd,0,-.95);B(x,.47,z,1.7,.36,.16,an,0xe4ddcd,0,-1.18);B(x,.05,z,.8,.38,.5,an,0x6a4a30);for(const i of[-2.2,2.2]){B(x,0,z,.45,.5,2.4,an,0xb9a68a,i,0);for(let q=-2;q<=2;q++)B(x,.5,z,.42,.35+rr()*.4,.42,an+q*.4,pk([0x4d7a3c,0x5c8a44,0x3f6a38,0x6d9348]),i,q*.47)}solid(x,z,an,1.9,1.5,y+2.64,y+2.4);continue}
+         if(sol<2&&fre('Solar',a,b)){sol++;n++;for(const j of[-1.2,1.2])if(fre('Solar',a+j,b))Rf.Solar.push({x:x+j*ux,y,z:z+j*uz,a:la,c:0xffffff,s:1});continue}
+         if(acn<3&&fre('Acs',a,b)){acn++;n++;for(let i=-1;i<=1;i++){B(x,.12,z,.95,.85,.42,an,0xdedbd2,i*1.12,0);B(x,.24,z,.6,.6,.04,an,0x34373b,i*1.12-.1,.21)}B(x,0,z,3.5,.12,.6,an,0x9a958a);continue}
+         const k=pk(['Pots','Pots','Pots','Dish','Tank']);if(!fre(k,a,b))continue;n++;Rf[k].push({x,y,z,a:k==='Dish'?rr()*.5-2.4:la,c:k==='Tank'?pk([0xe2dfd6,0x1d1e23]):pk([0xb8633c,0xd9d2c2]),s:1})}
+       return}

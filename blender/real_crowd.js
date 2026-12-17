@@ -1,3 +1,4 @@
+var PCL=[0xeeece6,0x1f2127,0x31405f,0xb9563c,0x6f7a63,0x8fa6c4,0xc7a23c,0x7e6aa0,0x9fc0c4,0x7d3f5a,0xc9b79c,0x2f6f6a,0xa8383a,0x4f7fb5,0xd98a5a,0x55604a,0xd7a6b0,0x8a8d92,0x5a3a2c,0xbfd0a8,0x243a35,0xd8d2c4];
 // People: skeletons from a texture, and what the crowd on the Marine Drive promenade does. Clip order as in real_people.py
 const CLP={idle:0,walk:1,sit:2,run:3,stroll:4,walkchat:5,walktext:6,walkphone:7,look:8,talk:9,talk2:10,listen:11,laugh:12,text:13,phone:14,wave:15,sitlook:16,sittalk:17};
 const PPK=Array.from({length:14},(_,i)=>'P'+i),PPF=PPK.map(k=>k+'Far'),PPM={},PPU={tV:{value:null},nb:{value:1},uCl:{value:Array.from({length:18},()=>new THREE.Vector3(0,1,1))}};let PPD=null,PPJ=null;
@@ -34,11 +35,13 @@ const mdCrowd=({promP,promW0,objTop,onRoad})=>{
   // place on the promenade: S metres along, o metres towards the sea
   const at=(s,o)=>{let a=0,b=T.length-1;while(b-a>1){const m=(a+b)>>1;if(T[m].S<=s)a=m;else b=m}const p=T[a],q=T[b],f=Math.max(0,Math.min(1,(s-p.S)/(q.S-p.S||1))),lx=p.lx+(q.lx-p.lx)*f,lz=p.lz+(q.lz-p.lz)*f;P.w=p.w+(q.w-p.w)*f;P.lx=lx;P.lz=lz;P.x=p.x+(q.x-p.x)*f+lx*o;P.z=p.z+(q.z-p.z)*f+lz*o;P.tx=(q.x-p.x)/(q.S-p.S||1);P.tz=(q.z-p.z)/(q.S-p.S||1);return P};
   const inv=(x,z)=>{let b=1e9,k=0;for(let i=0;i<T.length;i++){const d=(T[i].x-x)**2+(T[i].z-z)**2;if(d<b){b=d;k=i}}const p=T[k],q=T[k+1]||T[k-1],l=q.S-p.S||1,tx=(q.x-p.x)/l,tz=(q.z-p.z)/l;return[p.S+(x-p.x)*tx+(z-p.z)*tz,(x-p.x)*p.lx+(z-p.z)*p.lz,Math.sqrt(b)]};
-  const CLS=[0xf1efe9,0x1c1d22,0x2b2d35,0xd9d5cb,0x6f7a63,0x8f9bb0,0xb9563c,0x3a4a6b,0xc9b79c,0xe7c14f,0x7e6aa0,0x9fc0c4,0x7d3f5a].map(c=>new THREE.Color(c)),SP=PPJ.stride,RUN=[0,1,2,3,4,8,10,11];
-  const mk=(g,kind)=>({g,k:kind==null?R()*14|0:kind,c:pick(CLS),sc:.93+R()*.13,ph:R()*6.28,clip:0,prev:0,bl:1,s:0,o:0,off:0,dg:0,yaw:0,v:0,y:.53,t:R()*3,ct:0,ly:0,lp:0,hs:R()});
+  const CLS=PCL.map(c=>new THREE.Color(c)),SP=PPJ.stride,RUN=[0,1,2,3,4,8,10,11];
+  // dealt like cards, so neighbours are different people in different clothes
+  const KB=[],CB=[],deal=(b,n)=>{if(!b.length){for(let i=0;i<n;i++)b.push(i);for(let i=n-1;i>0;i--){const j=R()*(i+1)|0,t=b[i];b[i]=b[j];b[j]=t}}return b.pop()};
+  const mk=(g,kind)=>({g,k:kind==null?deal(KB,14):kind,c:CLS[deal(CB,CLS.length)],sc:.90+R()*.17,ph:R()*6.28,clip:0,prev:0,bl:1,s:0,o:0,off:0,dg:0,yaw:0,v:0,y:.53,t:R()*3,ct:0,ly:0,lp:0,hs:R()});
   const set=(a,c)=>{if(a.clip!==c&&a.bl>=1){a.prev=a.clip;a.clip=c;a.bl=0}};
   // ---- groups: everybody belongs to one, even alone
-  const G=[],ROLE=[['walk',.25],['pair',.24],['jog',.07],['ring',.11],['gaze',.06],['photo',.05],['wall',.22]],A=[];
+  const G=[],ROLE=[['walk',.31],['pair',.22],['jog',.08],['ring',.06],['gaze',.07],['photo',.05],['wall',.21]],A=[];
   const carts=STALL.cart.map(t=>{const[s,o,d]=inv(t.x,t.z),L=[1,-1].map(q=>[t.x+Math.cos(t.a)*1.45*q,t.z-Math.sin(t.a)*1.45*q]),q=d<45&&Math.abs(o)<9?(onRoad(L[0][0],L[0][1],.9)||!onRoad(L[1][0],L[1][1],.9)&&inv(...L[1])[1]>inv(...L[0])[1]?-1:1):onRoad(L[0][0],L[0][1],1.2)?-1:1;return{t,s,o,d,q,on:d<45&&Math.abs(o)<9,use:[0,0,0]}});
   const spot=(c,i)=>{const a=c.t.a,q=c.q,u=(i-1)*.72;return[c.t.x+Math.cos(a)*1.38*q+Math.sin(a)*u,c.t.z-Math.sin(a)*1.38*q+Math.cos(a)*u]};
   const free=(s,o,r=.45)=>{at(s,o);return objTop(P.x,P.z,r)<.9};
@@ -59,10 +62,10 @@ const mdCrowd=({promP,promW0,objTop,onRoad})=>{
   const ST=[];carts.forEach(c=>{const g={role:'vendor',c,s:c.s,o:c.o,A:[mk(null,pick([4,5,6,1])) ],st:0,t:3,stay:true},a=g.A[0],t=c.t;a.g=g;fixed(a,t.x-Math.cos(t.a)*1.22*c.q,t.z+Math.sin(t.a)*1.22*c.q,hgt(t.x,t.z)+.53,t.a+(c.q>0?Math.PI/2:-Math.PI/2));if(onRoad(a.x,a.z,.1))fixed(a,t.x-Math.sin(t.a)*1.5,t.z-Math.cos(t.a)*1.5,a.y,t.a);ST.push(g);
     const n=c.on?R()*2.4|0:1+(R()*2|0);for(let i=0;i<n;i++)buyer(c)});
   function buyer(c){const i=[0,1,2].find(i=>!c.use[i]);if(i==null)return;const[x,z]=spot(c,i);if(onRoad(x,z,.1))return;c.use[i]=1;const g={role:'buyer',c,i,s:c.s,o:c.o,A:[],st:0,t:10+R()*25,stay:!c.on},a=mk(g);g.A.push(a);fixed(a,x,z,hgt(x,z)+.53,Math.atan2(c.t.x-x,c.t.z-z));ST.push(g)}
-  STALL.bench.forEach(t=>{if(R()<.45)return;const n=R()<.55?1:2,[s,o]=inv(t.x,t.z),g={role:'bench',s,o,A:[],st:0,t:5,stay:true};for(let i=0;i<n;i++){const a=mk(g),u=n>1?(i?.42:-.42):(R()-.5)*.8;a.sit=true;a.clip=a.prev=2;fixed(a,t.x+Math.cos(t.a)*u+Math.sin(t.a)*.05,t.z-Math.sin(t.a)*u+Math.cos(t.a)*.05,t.y-.32,t.a);g.A.push(a)}ST.push(g)});
+  STALL.bench.forEach(t=>{if(R()<.66)return;const n=R()<.55?1:2,[s,o]=inv(t.x,t.z),g={role:'bench',s,o,A:[],st:0,t:5,stay:true};for(let i=0;i<n;i++){const a=mk(g),u=n>1?(i?.42:-.42):(R()-.5)*.8;a.sit=true;a.clip=a.prev=2;fixed(a,t.x+Math.cos(t.a)*u+Math.sin(t.a)*.05,t.z-Math.sin(t.a)*u+Math.cos(t.a)*.05,t.y-.32,t.a);g.A.push(a)}ST.push(g)});
   // ---- drawing
   const CF=46,CN=9,mI=(k,n)=>{const g=PROPS[k].clone(),m=new THREE.InstancedMesh(g,pplMat(g),n);g.setAttribute('aP',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4));m.setColorAt(0,CLS[0]);m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);details.push(m);contact(m,.95,.85,.62,.03);return m},MF=PPF.map(k=>mI(k,CF)),MN=PPK.map(k=>mI(k,CN)),o=new THREE.Object3D(),fw=new THREE.Vector3();
-  const RAD=125,NG=92;let hs0=-1e9,mode=true;
+  const RAD=125,NG=38;let hs0=-1e9,mode=true;
   const talkers=(g,dt,seat)=>{g.t2=(g.t2||0)-dt;if(g.t2<0){g.t2=2.5+R()*4.5;g.sp=R()*g.A.length|0;g.fun=R()<.16;g.A.forEach((a,i)=>{a.cl=seat?(i===g.sp?CLP.sittalk:R()<.3?CLP.sitlook:2):i===g.sp?(R()<.5?CLP.talk:CLP.talk2):g.fun?CLP.laugh:R()<.6?CLP.listen:CLP.idle})}};
   const hp=hero.position;
   // one person walking: keeps to a line, steps round people, the player and things in the way
