@@ -1,0 +1,71 @@
+# marine-drive.html: only Marine Drive (Princess Street flyover end to Nariman Point end), cut out of core-real.html so it can be published.
+# Run after patch_real.py. Writes marine-drive.html, data/md.json, models/md-landmarks.json, assets/md/*.webp. blender/md_dist.sh then packs dist/marine-drive.
+import json,re,os,subprocess
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+Z0,Z1=2900,4480                      # where you can go, along the bay
+C=json.load(open(ROOT+'/data/city-core.json'))
+cen=lambda q:(sum(q[::2])/(len(q)//2),sum(q[1::2])/(len(q)//2))
+ids=[706,707,693,392,393,391,1127,3940,835,1109,1094,1119,383,381,380,384,376,4119,4142,382,372,4123,4134,378,1069,4132,1038,1054,986,969]
+K=set(ids)|set(C['hide'])|{68,188}; n=0
+for i,b in enumerate(C['b']):
+    x,z=cen(b[2:])
+    if i in K or (x<1150 and 2150<z<5100) or (b[0]>=24 and x<2300): n+=1; continue
+    C['b'][i]=[0,0]+[round(x,1),round(z,1)]*3
+C['f']=[f for f in C['f'] if f[1]<1150 and 2150<f[2]<5100]
+inb=lambda x,z,m:150-m<x<800+m and Z0-m<z<Z1+m
+near=lambda l,m:any(inb(l[i],l[i+1],m) for i in range(0,len(l),2))
+for k in C['roads']:
+    ix=[i for i,l in enumerate(C['roads'][k]) if near(l,260)]
+    if C.get('ow') and k in C['ow']: C['ow'][k]=[C['ow'][k][i] for i in ix]
+    C['roads'][k]=[C['roads'][k][i] for i in ix]
+C['rail']=[l for l in C['rail'] if near(l,400)]
+C['bridges']=[l for l in C['bridges'] if near(l,200)]
+C.pop('pf',None); C['lm']={}
+C['meta']['core']=[-60,2650,1000,2100]
+json.dump(C,open(ROOT+'/data/md.json','w'),separators=(',',':'))
+L=json.load(open(ROOT+'/models/landmarks-core.json'))
+for k in('CST','Taj','BMC','Museum','Gateway'): L.pop(k,None)
+json.dump(L,open(ROOT+'/models/md-landmarks.json','w'),separators=(',',':'))
+print('buildings',n,'roads',{k:len(v) for k,v in C['roads'].items()},'rail',len(C['rail']))
+# ---------------------------------------------------------------- scans at 1K webp
+os.makedirs(ROOT+'/assets/md',exist_ok=True)
+S=re.findall(r"\['t?n?\w+','(\w+_[dn])'",open(ROOT+'/core-real.html').read())
+todo=[f for f in S if not os.path.exists(f'{ROOT}/assets/md/{f}.webp')]
+if todo:
+    py="import bpy,sys\nfor a in %r:\n i=bpy.data.images.load(a[0]);i.colorspace_settings.name='Non-Color';i.scale(1024,int(1024*i.size[1]/i.size[0]));i.filepath_raw=a[1];i.file_format='WEBP';i.save(quality=a[2])"%([(f'{ROOT}/assets/real/{f}.jpg',f'{ROOT}/assets/md/{f}.webp',88 if f.endswith('_n') else 80) for f in todo],)
+    subprocess.run(['blender','-b','--factory-startup','--python-expr',py],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+# ---------------------------------------------------------------- page
+s=open(ROOT+'/core-real.html').read()
+def R(a,b,n=1):
+    global s
+    c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
+R("'data/city-core.json?v=1'","'data/md.json?v=1'"); R("'models/landmarks-core.json?v=1'","'models/md-landmarks.json?v=1'")
+R("['G','Board or leave a train or ferry'],","")
+R("getGLB('models/props-core.gltf.json?v=2'),getGLB('models/people-core.gltf.json?v=1'),pplLoad()","pplLoad()"); R(".then(([a,b])=>{a.scene.children.push(...b.scene.children);return a})","")
+R("propLoad(PG);","")
+R("load('assets/real/'+f+'.jpg'","load('assets/md/'+f+'.webp'")
+R("if(beach)beach(solid","if(0)beach(solid"); R("if(colaba){","if(0){")
+s=re.sub(r"<title>.*?</title>","<title>Marine Drive, Mumbai</title>",s,count=1)
+s=re.sub(r'(<meta name="claude:search" content=")[^"]*','\\1Walk and fly around a realistic Marine Drive, Mumbai, in the browser.',s,count=1)
+R('<span lang="mr">मुंबई</span> Mumbai at dusk','<span lang="mr">मरीन ड्राइव्ह</span> Marine Drive'); R("h1 span{display:block;font-size:68px;","h1 span{display:block;font-size:50px;")
+R("Roam the real streets, on foot or in the air","Mumbai's sea front, on foot or in the air"); R("Loading Mumbai map data…","Loading Marine Drive…",2)
+R("#labs{position:fixed;","#labs{display:none;position:fixed;")
+# stops on the promenade, eight metres in from the sea wall
+W=C['wall']; LA=lambda z:18.97-z/110574; import math; KX=111320*math.cos(math.radians(18.97)); LO=lambda x:72.82+x/KX
+P=[(W[i],W[i+1]) for i in range(0,len(W),2)]
+def at(z):
+    i=min(range(1,len(P)-1),key=lambda i:abs(P[i][1]-z)+(0 if P[i][0]>100 else 1e4)); (x0,z0),(x1,z1)=P[i-1],P[i+1]; l=math.hypot(x1-x0,z1-z0); nx,nz=(z1-z0)/l,-(x1-x0)/l
+    if nx<0: nx,nz=-nx,-nz
+    return P[i][0]+nx*8,P[i][1]+nz*8
+V=[]
+for en,mr,z,to in(('Flyover end','फ्लायओव्हर',2990,3300),('Wankhede','वानखेडे',3400,3100),('Churchgate end','चर्चगेट',3850,3500),('Nariman Point end','नरीमन पॉइंट',4380,4000)):
+    (x,zz),(x2,z2)=at(z),at(to); V.append(f"['{en}','{mr}',L({LA(zz-60 if to<z else zz+60):.6f},{LO(x-45):.6f},16),L({LA(z2):.6f},{LO(x2+45):.6f},8),[{LA(zz):.6f},{LO(x):.6f}],[{LA(z2):.6f},{LO(x2):.6f}],0,0,1]")
+a=s.index("const VW=[["); b=s.index("START=2;",a); s=s[:a]+"const VW=["+",\n  ".join(V)+"],START=1;"+s[b+8:]
+# the edge: a soft stop with a word about it, a ceiling for flying
+a=s.index("const HERE=["); edge=[[round(x,1),round(z,1)] for x,z in P if x>100 and Z0-40<z<Z1+60][::6]
+s=s[:a]+"""const EDGE=%s.sort((a,b)=>a[1]-b[1]),edgeX=z=>{let i=1;while(i<EDGE.length-1&&EDGE[i][1]<z)i++;const a=EDGE[i-1],b=EDGE[i],t=Math.max(0,Math.min(1,(z-a[1])/(b[1]-a[1]||1)));return a[0]+(b[0]-a[0])*t};
+let edT=0;const edgeEl=document.createElement('div');edgeEl.style.cssText='position:fixed;z-index:2;left:50%%;bottom:120px;transform:translateX(-50%%);font-weight:700;font-size:18px;text-shadow:0 1px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center';edgeEl.textContent='Marine Drive ends here for now';document.body.appendChild(edgeEl);
+const edge=(x,y,z,v)=>{const Z=Math.max(%d,Math.min(%d,z)),e=edgeX(Z),X=Math.max(e-260,Math.min(e+215,x)),Y=Math.min(y,130);if(X!==x)v.x=0;if(Z!==z)v.z=0;if(Y!==y&&v.y>0)v.y=0;const hit=X!==x||Z!==z;if(hit)edT=performance.now();const o=performance.now()-edT<1400&&edT?'1':'0';if(edgeEl.style.opacity!==o)edgeEl.style.opacity=o;return[X,Y,Z]};
+"""%(json.dumps(edge),Z0,Z1)+s[a:]
+R("  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;","  [nx,ny,nz]=edge(nx,ny,nz,v);\n  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;")
+open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))
