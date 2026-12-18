@@ -68,4 +68,25 @@ let edT=0;const edgeEl=document.createElement('div');edgeEl.style.cssText='posit
 const edge=(x,y,z,v)=>{const Z=Math.max(%d,Math.min(%d,z)),e=edgeX(Z),X=Math.max(e-260,Math.min(e+215,x)),Y=Math.min(y,130);if(X!==x)v.x=0;if(Z!==z)v.z=0;if(Y!==y&&v.y>0)v.y=0;const hit=X!==x||Z!==z;if(hit)edT=performance.now();const o=performance.now()-edT<1400&&edT?'1':'0';if(edgeEl.style.opacity!==o)edgeEl.style.opacity=o;return[X,Y,Z]};
 """%(json.dumps(edge),Z0,Z1)+s[a:]
 R("  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;","  [nx,ny,nz]=edge(nx,ny,nz,v);\n  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;")
+# ---------------------------------------------------------------- phones: a lighter page so iPhone Safari does not run out of memory and reload
+# LITE is on for touch screens, or on any machine with ?lite in the address (to try it on the Mac). Desktop stays as it was.
+R("const ren=new THREE.WebGLRenderer({canvas:cv,antialias:false});\nren.setPixelRatio(Math.min(devicePixelRatio,2));",
+"""const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(location.search),SHR=LITE?1024:2048;
+let ren;try{const o={alpha:false,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'default'},gl=cv.getContext('webgl2',o)||cv.getContext('webgl',o);if(!gl)throw Error('no WebGL');
+  // phones: report a 1024 px texture limit, so three.js halves every image or canvas texture bigger than that before upload
+  if(LITE){const gp=gl.getParameter.bind(gl);gl.getParameter=q=>q===gl.MAX_TEXTURE_SIZE?Math.min(1024,gp(q)):gp(q)}
+  ren=new THREE.WebGLRenderer({canvas:cv,context:gl,antialias:false})}catch(e){msg.textContent='This browser cannot show 3D. Check that WebGL is turned on, or try another browser.';throw e}
+ren.setPixelRatio(LITE?1:Math.min(devicePixelRatio,2));""")
+# shadow maps: 1024 px on phones (the shaders read the size from SHR)
+R("new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:true,depthTexture:new THREE.DepthTexture(2048,2048,","new THREE.WebGLRenderTarget(SHR,SHR,{depthBuffer:true,depthTexture:new THREE.DepthTexture(SHR,SHR,",2)
+R("const t=2*half/2048;","const t=2*half/SHR;")
+for key,n in (("const SHF=`",6),("q.xy+=jt/2048.",4)):
+    i=s.index(key); a=s.rfind('`',0,i+len(key)); b=s.index('`',i+len(key)); seg=s[a:b]
+    assert seg.count('2048.')==n,(key,seg.count('2048.')); s=s[:a]+seg.replace('2048.','${SHR}.')+s[b:]
+# ground paint follows the texture limit
+R("paint(M.x0,M.z0,WX,WZ,2048)","paint(M.x0,M.z0,WX,WZ,Math.min(2048,ren.capabilities.maxTextureSize))")
+# wall atlas: 384 px tiles become 192 px on phones (two 64-layer arrays, about 100 MB of GPU memory down to 25), and the CPU copy is dropped once uploaded
+R("const S=A[0].width/8,n=S*S*4,c=document.createElement('canvas');c.width=A[0].width;c.height=S;","const WA=LITE?A[0].width>>1:A[0].width,S=WA/8,n=S*S*4,c=document.createElement('canvas');c.width=WA;c.height=S;")
+R("const D=A.map(i=>{g.drawImage(i,0,-r*S);","const D=A.map(i=>{g.drawImage(i,0,-r*S,WA,WA);")
+R("t.unpackAlignment=4;t.needsUpdate=true;return t};tu.tA.value=mk(a)","t.unpackAlignment=4;t.needsUpdate=true;if(LITE)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t};tu.tA.value=mk(a)")
 open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))
