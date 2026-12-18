@@ -2986,7 +2986,13 @@ if(uCo>.5){float l=lu3(c),w=uLt>.5?1.:1.5;vec3 hu=c/max(l,.002);
 c+=(hh(vU*1000.+fract(uT))-.5)*.016;
 gl_FragColor=vec4(clamp(c,0.,1.),1.);}`);
 mFinal.fragmentShader='uniform float uLq;\n'+mFinal.fragmentShader;mFinal.uniforms.uLq={value:0};
-const LQ={on:0,set(v){LQ.on=v;mFinal.uniforms.uLq.value=v}};if(LITE&&/Android/i.test(navigator.userAgent)){noGlow=1;LQ.set(1)}
+const LQ={on:0,set(v){LQ.on=v;mFinal.uniforms.uLq.value=v}};
+// ?fps: a small counter to see where the time goes on a phone (script time vs the whole frame)
+if(/[?&]fps\b/.test(location.search)){const FPSD=document.createElement('div'),gl=ren.getContext(),X=gl.getExtension('WEBGL_debug_renderer_info'),GPU=X?gl.getParameter(X.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+  FPSD.style.cssText='position:fixed;left:6px;top:6px;z-index:99;font:11px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.6);padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre';document.body.append(FPSD);
+  ren.info.autoReset=false;let n=0,cs=0,t1=performance.now(),cpu=0;const SL=ren.setAnimationLoop.bind(ren);
+  ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{ren.info.reset();const t0=performance.now();cb(t,f);cs+=performance.now()-t0;n++;if(t0-t1>500){const fps=n*1e3/(t0-t1);cpu=cs/n;n=0;cs=0;t1=t0;
+    FPSD.textContent=fps.toFixed(0)+' fps  frame '+(1e3/fps).toFixed(1)+' ms  script '+cpu.toFixed(1)+' ms\n'+Math.round(innerWidth*ren.getPixelRatio()*rs)+'x'+Math.round(innerHeight*ren.getPixelRatio()*rs)+'  scale '+rs.toFixed(2)+'  glow '+(noGlow?'off':'on')+'  low fx '+(LQ.on?'on':'off')+'\n'+ren.info.render.calls+' draws  '+(ren.info.render.triangles/1e3|0)+'k tris\n'+GPU}}))}
 let COMIC=false;{const cb=$('#comic'),set=on=>{COMIC=on;cb.checked=on;mFinal.uniforms.uCo.value=on?1:0;document.body.classList.toggle('comic',on);try{localStorage.setItem('mdComic',on?'1':'0')}catch(_){}};
  let st='';try{st=localStorage.getItem('mdComic')||''}catch(_){}set(/[?&]comic\b/.test(location.search)||st==='1');cb.addEventListener('change',()=>set(cb.checked))}
 let bw=1,bh=1,rs=1,ftA=16,lastT=performance.now(),lastAdj=0;const adj={t:0,r:1,hold:0};

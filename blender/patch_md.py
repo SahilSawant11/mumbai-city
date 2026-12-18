@@ -152,7 +152,7 @@ R("t.generateMipmaps=false;U.tSky.value=t;","t.generateMipmaps=false;if(LITE)hal
 # phones that still run slow: cheaper screen effects, then lower resolution.
 # Order when the frame rate falls: glow off, resolution down to 1 screen pixel,
 # low effects (no shading of corners, a lighter water reflection), then down to
-# 0.7. Android phones start with the glow off and low effects on.
+# 0.7. ?fps in the link shows a frame-rate counter.
 R("for(int i=0;i<16;i++){float a=float(i)*2.39996,r=sqrt(float(i)+.5)*.85;","for(int i=0;i<${LITE?8:16};i++){float a=float(i)*2.39996,r=sqrt(float(i)+.5)*${LITE?'1.2':'.85'};")
 R("s/=16.;return mix(s,1.,","s/=${LITE?8:16}.;return mix(s,1.,")
 R("float ao=0.;if(d<400.){","float ao=0.;if(d<400.&&uLq<.5){")
@@ -160,7 +160,13 @@ R("for(int k=0;k<14;k++){","for(int k=0;k<14;k++){if(uLq>.5&&k>2)break;")
 R("rc=mix(sc/14.,","rc=mix(sc/(uLq>.5?3.:14.),")
 R("let bw=1,bh=1,rs=1,ftA=16,",
   "mFinal.fragmentShader='uniform float uLq;\\n'+mFinal.fragmentShader;mFinal.uniforms.uLq={value:0};\n"
-  "const LQ={on:0,set(v){LQ.on=v;mFinal.uniforms.uLq.value=v}};if(LITE&&/Android/i.test(navigator.userAgent)){noGlow=1;LQ.set(1)}\n"
+  "const LQ={on:0,set(v){LQ.on=v;mFinal.uniforms.uLq.value=v}};\n"
+  "// ?fps: a small counter to see where the time goes on a phone (script time vs the whole frame)\n"
+  "if(/[?&]fps\\b/.test(location.search)){const FPSD=document.createElement('div'),gl=ren.getContext(),X=gl.getExtension('WEBGL_debug_renderer_info'),GPU=X?gl.getParameter(X.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);\n"
+  "  FPSD.style.cssText='position:fixed;left:6px;top:6px;z-index:99;font:11px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.6);padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre';document.body.append(FPSD);\n"
+  "  ren.info.autoReset=false;let n=0,cs=0,t1=performance.now(),cpu=0;const SL=ren.setAnimationLoop.bind(ren);\n"
+  "  ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{ren.info.reset();const t0=performance.now();cb(t,f);cs+=performance.now()-t0;n++;if(t0-t1>500){const fps=n*1e3/(t0-t1);cpu=cs/n;n=0;cs=0;t1=t0;\n"
+  "    FPSD.textContent=fps.toFixed(0)+' fps  frame '+(1e3/fps).toFixed(1)+' ms  script '+cpu.toFixed(1)+' ms\\n'+Math.round(innerWidth*ren.getPixelRatio()*rs)+'x'+Math.round(innerHeight*ren.getPixelRatio()*rs)+'  scale '+rs.toFixed(2)+'  glow '+(noGlow?'off':'on')+'  low fx '+(LQ.on?'on':'off')+'\\n'+ren.info.render.calls+' draws  '+(ren.info.render.triangles/1e3|0)+'k tris\\n'+GPU}}))}\n"
   "let bw=1,bh=1,rs=1,ftA=16,")
 R("else if(ftA>(adj.cap||24)&&rs>(LITE?1/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?1/ren.getPixelRatio():.65,rs-.12);fit()}",
   "else if(LITE&&!LQ.on&&ftA>(adj.cap||24)&&(rs<=1/ren.getPixelRatio()+.01||nowT<adj.hold)){LQ.set(1)}else if(ftA>(adj.cap||24)&&rs>(LITE?(LQ.on?.7:1)/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?(LQ.on?.7:1)/ren.getPixelRatio():.65,rs-.12);fit()}")
