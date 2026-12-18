@@ -2441,7 +2441,7 @@ const rope=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1,5).translate(0,.5
 shadow.userData.noCast=rope.userData.noCast=true;
 hero.visible=shadow.visible=rope.visible=false;scene.add(hero,shadow,rope);
 
-const look={yaw:0,pitch:.25,dist:7,last:0,drag:null,moved:0};
+const look={yaw:0,pitch:.25,dist:7,last:0,drag:null,moved:0,sh:0},aim=new THREE.Vector3();
 cv.addEventListener('pointerdown',e=>{if(!walk.on)return;look.drag={x:e.clientX,y:e.clientY,id:e.pointerId};look.moved=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!walk.on)return;let dx=0,dy=0;if(document.pointerLockElement===cv){dx=e.movementX;dy=e.movementY}
   else if(look.drag&&look.drag.id===e.pointerId){dx=e.clientX-look.drag.x;dy=e.clientY-look.drag.y;look.drag.x=e.clientX;look.drag.y=e.clientY;look.moved+=Math.abs(dx)+Math.abs(dy)}else return;
@@ -2699,12 +2699,12 @@ const walkBtn=$('#walk');
 const enterWalk=()=>{if(!world)return;walk.on=true;tw=null;
   if(!walk.started){walk.started=true;const[,,,,[a,o],[fa,fo]]=VW[START],p=L(a,o),f=L(fa,fo);bodyY=1e9;hero.position.set(p.x,gAt(p.x,p.z),p.z);walk.yaw=Math.atan2(f.x-p.x,f.z-p.z)}
   hero.visible=shadow.visible=true;hero.rotation.y=walk.yaw;showKeys();
-  ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.25;look.dist=7;
+  ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.16;look.dist=5.2;
   const p=hero.position;ctl.target.set(p.x,p.y+1.4,p.z);cam.position.set(p.x-Math.sin(walk.yaw)*7,p.y+3.4,p.z-Math.cos(walk.yaw)*7);
   
   document.body.classList.add('walking');if(document.activeElement)document.activeElement.blur()};
 const hintEl=$('#hint'),altEl=$('#alt'),hereEl=$('#here');let hintT=0;
-const KF=[['W A S D','Walk'],['Shift','Run'],['Space','Jump, twice to take off'],['F','Fly'],['E','Swing'],['B','Black hole'],['Esc','Menu']],KA=[['W','Forward, where you look'],['A D','Turn'],['Space','Higher'],['C','Lower'],['Shift','Faster'],['F','Land']];
+const KF=[['W A S D','Move'],['Shift','Sprint'],['Alt','Walk'],['Space','Jump'],['F','Fly'],['E','Swing'],['B','Black hole'],['Esc','Menu']],KA=[['W','Forward, where you look'],['A D','Turn'],['Space','Higher'],['C','Lower'],['Shift','Faster'],['F','Land']];
 const keyList=(el,K)=>{el.textContent='';K.forEach(([a,b])=>{const t=document.createElement('dt'),e=document.createElement('dd');a.split(' ').forEach(k=>{const q=document.createElement('kbd');q.textContent=k;t.append(q)});e.textContent=b;el.append(t,e)})};
 keyList($('#kf'),KF);keyList($('#ka'),KA);
 const showKeys=()=>{const d=document.createElement('dl');keyList(d,walk.fly?KA:KF);hintEl.textContent='';hintEl.append(d);hintEl.classList.remove('off');clearTimeout(hintT);hintT=setTimeout(()=>hintEl.classList.add('off'),14000);document.body.classList.toggle('flying',walk.fly)};
@@ -2755,8 +2755,8 @@ const stepWalk=dt=>{
   if(trainNear&&!(askN++%8)){const n=walk.fly&&walk.v.length()>12?null:trainNear(hero.position);ask(n&&n.d<5&&Math.abs(n.v)<6?'Board the train':boats&&!walk.fly&&boats.near(hero.position)?'Board the harbour ferry':'')}
   const k=walk.keys,j=walk.joy,p=hero.position,v=walk.v;
   const ix=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+j.x,iz=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)-j.y;
-  const im=Math.min(1,Math.hypot(ix,iz)),run=k.ShiftLeft||k.ShiftRight||Math.hypot(j.x,j.y)>.92;
-  fw.set(ctl.target.x-cam.position.x,0,ctl.target.z-cam.position.z).normalize();
+  const im=Math.min(1,Math.hypot(ix,iz)),run=k.ShiftLeft||k.ShiftRight||Math.hypot(j.x,j.y)>.92,slow=k.AltLeft||k.AltRight;
+  fw.set(-Math.sin(look.yaw),0,-Math.cos(look.yaw));
   mv.set(fw.x*iz-fw.z*ix,0,fw.z*iz+fw.x*ix);if(mv.lengthSq()>0)mv.normalize();
   const ox=p.x,oy=p.y,oz=p.z,wantS=(k.KeyE||walk.sw)&&!walk.fly,jp=!!k.Space&&!walk.spPrev;walk.spPrev=!!k.Space;
   // grapple
@@ -2766,7 +2766,6 @@ const stepWalk=dt=>{
   if(!wantS&&walk.swing){walk.swing=null;v.multiplyScalar(1.12);v.y+=5;v.addScaledVector(mv,3)}
   if(wantS&&walk.swing){const A=walk.swing.A;if(v.y>0&&v.x*(A.x-p.x)+v.z*(A.z-p.z)<0){fw2.set(v.x,0,v.z).normalize();const B=world.anchor(p,fw2);if(B&&B.distanceTo(A)>10)walk.swing=tie(B)}
     walk.slow=v.length()<5?(walk.slow||0)+dt:0;if(walk.slow>.35){walk.swing=null;walk.cd=.35;v.y=Math.max(v.y,6);v.addScaledVector(mv,5)}}
-  if(jp&&!walk.onG&&!walk.fly&&!walk.swing)setFly(true);
   const up=(k.Space||walk.fly&&k.KeyE?1:0)-(k.KeyC||k.KeyQ?1:0);
   if(walk.fly){const S=run?78:32,a=look.pitch-.16,pe=Math.abs(a)<.07?0:a-Math.sign(a)*.07,c=Math.cos(pe);
     dv.set(fw.x*c*iz-fw.z*ix*.65,-Math.sin(pe)*iz,fw.z*c*iz+fw.x*ix*.65);if(dv.length()>1)dv.normalize();dv.multiplyScalar(S);dv.y+=up*(run?62:28);if(!im&&!up)dv.y+=Math.sin(performance.now()/520)*.5;
@@ -2774,9 +2773,9 @@ const stepWalk=dt=>{
     if(im){const hv=Math.hypot(v.x,v.z),ux=hv>4?v.x/hv:mv.x,uz=hv>4?v.z/hv:mv.z;let lift=0;for(const t of[2.5,6,.2*hv,.4*hv,.65*hv,.95*hv]){const d=Math.max(2,t),x=p.x+ux*d,z=p.z+uz*d,h=Math.max(world.topAt(x,z),world.objTop(x,z))+2.2-p.y;if(h>0)lift=Math.max(lift,Math.min(62,h/Math.max(.22,d/Math.max(hv,9))*1.15))}
       if(lift>0){dv.y=Math.max(dv.y,lift);v.y+=(Math.max(v.y,lift)-v.y)*(1-Math.exp(-dt*9))}}
     if(p.y>1200&&dv.y>0)dv.y=0;v.lerp(dv,1-Math.exp(-dt*(im||up?2.3:1.9)))}
-  else if(walk.onG&&!walk.swing){const sp=im*(run?9:2.8);const gr=Math.hypot(v.x,v.z)>sp+3?3.2:10;v.x+=(mv.x*sp-v.x)*Math.min(1,dt*gr);v.z+=(mv.z*sp-v.z)*Math.min(1,dt*gr);v.y=0;
+  else if(walk.onG&&!walk.swing){const jm=Math.hypot(j.x,j.y),sp=!im?0:run?8.5:slow?1.6:jm>0?4.2*Math.min(1,im/.7):4.2,hv=Math.hypot(v.x,v.z),gr=hv>sp+3?3.2:sp>hv?(run?3.4:5.5):8;v.x+=(mv.x*sp-v.x)*Math.min(1,dt*gr);v.z+=(mv.z*sp-v.z)*Math.min(1,dt*gr);v.y=0;
     if(jp){v.y=8;walk.onG=false}}
-  else{if(jp&&walk.dj&&!walk.swing){v.y=8.5;walk.dj=false}v.y-=(walk.swing?24:20)*dt;v.addScaledVector(mv,im*dt*(walk.swing?11:5))}
+  else{v.y-=(walk.swing?24:20)*dt;v.addScaledVector(mv,im*dt*(walk.swing?11:5))}
   if(!walk.fly){const q=v.length();if(q>26&&!walk.onG)v.multiplyScalar(1-Math.min(.5,(q-26)*.055*dt));if(q>44)v.setLength(44)}
   let nx=p.x+v.x*dt,ny=p.y+v.y*dt,nz=p.z+v.z*dt;
   if(walk.swing){const{A}=walk.swing;dv.set(nx-A.x,ny-A.y,nz-A.z);const d=dv.length();{const S=walk.swing;S.L=S.L>S.T?Math.max(S.T,S.L-dt*9):Math.max(8,S.L-dt*1.5)}
@@ -2801,26 +2800,26 @@ const stepWalk=dt=>{
   if(walk.onG&&g>0)walk.safe=[nx,ny,nz];
   if(ny<-1&&walk.safe){p.set(...walk.safe);v.set(0,0,0);walk.swing=null}
   const hs=Math.hypot(v.x,v.z);
-  if(hs>.3){let d=Math.atan2(v.x,v.z)-walk.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));walk.dy=d;walk.yaw+=d*Math.min(1,dt*10)}
+  if(hs>.3){let d=Math.atan2(v.x,v.z)-walk.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));walk.dy=d;walk.yaw+=d*Math.min(1,dt*(walk.onG&&hs>6?7:10))}
   hero.rotation.y=walk.yaw;
   // pose
   heroPose(dt,hs,run);
   // rope from the raised hand to the anchor
   if(walk.swing){hero.updateMatrixWorld(true);HA.hand?HA.hand.getWorldPosition(hand):hand.copy(p).setY(p.y+2.1);dv.copy(walk.swing.A).sub(hand);const L=dv.length();
     rope.visible=true;rope.position.copy(hand);rope.quaternion.setFromUnitVectors(UP,dv.normalize());rope.scale.set(1,L,1)}else rope.visible=false;
-  ctl.target.set(p.x,p.y+1.5,p.z);
+  ctl.target.set(p.x,p.y+1.6,p.z);
   if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;look.yaw+=Math.atan2(Math.sin(w-look.yaw),Math.cos(w-look.yaw))*Math.min(1,dt*2)}
   {const cp=Math.cos(look.pitch),dist=look.dist*(walk.fly?.82:1+Math.min(.6,v.length()/60)),tx=ctl.target.x,ty=ctl.target.y,tz=ctl.target.z,ex=Math.sin(look.yaw)*cp,ey=Math.sin(look.pitch),ez=Math.cos(look.yaw)*cp;
    let dd=dist;for(let st=1;st<=14;st++){const f=dist*st/14,x=tx+ex*f,y=ty+ey*f,z=tz+ez*f;if(world.topAt(x,z)>y-.5||y<gAt(x,z)+.3){dd=Math.max(3,f-.8);break}}
-   dv.set(tx+ex*dd,ty+ey*dd,tz+ez*dd);{const cl=Math.min(world.ceilAt(dv.x,dv.z,p.y),world.ceilAt(p.x,p.z,p.y)<1e8&&dd<14?world.ceilAt(p.x,p.z,p.y):1e9);if(dv.y>cl-.5)dv.y=cl-.5}if(walk.fly){cam.position.x+=(p.x-ox)*.9;cam.position.y+=(p.y-oy)*.9;cam.position.z+=(p.z-oz)*.9}cam.position.lerp(dv,1-Math.exp(-dt*14));cam.lookAt(ctl.target)}
+   dv.set(tx+ex*dd,ty+ey*dd,tz+ez*dd);{const cl=Math.min(world.ceilAt(dv.x,dv.z,p.y),world.ceilAt(p.x,p.z,p.y)<1e8&&dd<14?world.ceilAt(p.x,p.z,p.y):1e9);if(dv.y>cl-.5)dv.y=cl-.5}if(walk.fly){cam.position.x+=(p.x-ox)*.9;cam.position.y+=(p.y-oy)*.9;cam.position.z+=(p.z-oz)*.9}{const sh=walk.fly||walk.swing?0:.55*Math.min(1,dd/dist),rx=Math.cos(look.yaw),rz=-Math.sin(look.yaw);look.sh+=((world.topAt(dv.x+rx*sh*1.6,dv.z+rz*sh*1.6)>dv.y-.4?0:sh)-look.sh)*Math.min(1,dt*6);dv.x+=rx*look.sh;dv.z+=rz*look.sh;cam.position.lerp(dv,1-Math.exp(-dt*14));aim.set(ctl.target.x+rx*look.sh,ctl.target.y,ctl.target.z+rz*look.sh);cam.lookAt(aim)}}
   cam.fov+=(55+Math.min(25,v.length()*.7)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
   shadow.position.set(p.x,gAt(p.x,p.z)+.06,p.z);shadow.visible=p.y-gAt(p.x,p.z)<30;trails(dt);wind(v.length());if(walk.fly){const a=Math.max(0,Math.round(p.y)),t=a+'|'+Math.round(v.length()*3.6);if(walk.altT!==t){walk.altT=t;const q=document.createElement('b');q.textContent=a+' m';altEl.textContent='';altEl.append(q,document.createElement('br'),Math.round(v.length()*3.6)+' km/h')}}
   sunL.position.copy(p).addScaledVector(U.uSun.value,60);sunL.target.position.copy(p)};
 addEventListener('keydown',e=>{if(!walk.on||e.target.tagName==='INPUT')return;if(e.code==='Escape'){pause(!walk.pause);return}if(walk.pause)return;
   if(e.code==='KeyG'&&!e.repeat)board();if(walk.ride)return;if(walk.boat&&e.code==='KeyF'&&!e.repeat){walk.boat=null;ask('');walk.onG=true}if(walk.boat)return;
   if(e.code==='KeyF'&&!e.repeat)setFly(!walk.fly);
-  walk.keys[e.code]=true;if(/^Arrow|^Space$/.test(e.code))e.preventDefault()});
-addEventListener('keyup',e=>{walk.keys[e.code]=false;if(walk.on&&e.code==='Space')e.preventDefault()});
+  walk.keys[e.code]=true;if(/^Arrow|^Space$|^Alt/.test(e.code))e.preventDefault()});
+addEventListener('keyup',e=>{walk.keys[e.code]=false;if(walk.on&&/^(Space|AltLeft|AltRight)$/.test(e.code))e.preventDefault()});
 addEventListener('blur',()=>{walk.keys={}});
 const joy=$('#joy'),knob=$('#knob');
 const joyMove=e=>{const r=joy.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2),m=Math.hypot(x,y),f=m>1?1/m:1;
@@ -2829,6 +2828,13 @@ const joyEnd=()=>{walk.joy.x=walk.joy.y=0;knob.style.transform=''};
 joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);joyMove(e)});
 joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture(e.pointerId))joyMove(e)});
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+{let jid=null;
+ addEventListener('pointerdown',e=>{if(!walk.on||walk.pause||e.pointerType!=='touch'||jid!==null||e.clientX>innerWidth*.45||e.target!==cv&&!joy.contains(e.target))return;
+   jid=e.pointerId;const r=joy.getBoundingClientRect(),w=r.width/2,h=r.height/2;joy.style.left=Math.max(8,Math.min(innerWidth*.45-w,e.clientX-w))+'px';joy.style.top=Math.max(8,Math.min(innerHeight-2*h-8,e.clientY-h))+'px';joy.style.bottom='auto';
+   e.stopPropagation();e.preventDefault();joyMove(e)},true);
+ addEventListener('pointermove',e=>{if(e.pointerId===jid){e.stopPropagation();joyMove(e);knob.style.background=Math.hypot(walk.joy.x,walk.joy.y)>.92?'var(--red)':''}},true);
+ const up=e=>{if(e.pointerId!==jid)return;jid=null;e.stopPropagation();joyEnd();knob.style.background='';joy.style.left=joy.style.top=joy.style.bottom='';look.moved=99};
+ addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
 const hold=(el,on,off)=>{el.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,off))};
 hold($('#jump'),()=>{walk.keys.Space=true},()=>{walk.keys.Space=false});hold($('#down'),()=>{walk.keys.KeyC=true},()=>{walk.keys.KeyC=false});
 $('#swing').addEventListener('click',()=>{if(!walk.ride){if(walk.boat){walk.boat=null;ask('');walk.onG=true}setFly(!walk.fly)}});

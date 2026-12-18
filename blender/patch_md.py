@@ -105,4 +105,35 @@ R("HA.a[c.name]=a})};","HA.a[c.name]=a});HA.G=G};")
 R("const walkBtn=$('#walk');",open(ROOT+'/blender/real_social.js').read()+open(ROOT+'/blender/real_net.js').read()+"const walkBtn=$('#walk');")
 R("if(walk.on)stepWalk(dt);","if(walk.on)stepWalk(dt);if(NET)NET.step(dt);")
 R("ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}","ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}if(small&&NET)NET.shadow(cm);")
+# ---------------------------------------------------------------- GTA-style controls: over-the-shoulder camera, jog by default (Shift sprints, Alt walks), weight in starts and turns, Space only jumps, a phone stick that comes to the thumb
+R("const look={yaw:0,pitch:.25,dist:7,last:0,drag:null,moved:0};","const look={yaw:0,pitch:.25,dist:7,last:0,drag:null,moved:0,sh:0},aim=new THREE.Vector3();")
+R("ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.25;look.dist=7;","ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.16;look.dist=5.2;")
+R("['W A S D','Walk'],['Shift','Run'],['Space','Jump, twice to take off'],","['W A S D','Move'],['Shift','Sprint'],['Alt','Walk'],['Space','Jump'],")
+# moving: where the camera faces, not where the (shoulder-offset) camera sits
+R("run=k.ShiftLeft||k.ShiftRight||Math.hypot(j.x,j.y)>.92;\n  fw.set(ctl.target.x-cam.position.x,0,ctl.target.z-cam.position.z).normalize();",
+  "run=k.ShiftLeft||k.ShiftRight||Math.hypot(j.x,j.y)>.92,slow=k.AltLeft||k.AltRight;\n  fw.set(-Math.sin(look.yaw),0,-Math.cos(look.yaw));")
+# Space no longer takes off: flying is on F (and the Fly button on phones); no double jump
+R("  if(jp&&!walk.onG&&!walk.fly&&!walk.swing)setFly(true);\n","")
+R("else{if(jp&&walk.dj&&!walk.swing){v.y=8.5;walk.dj=false}v.y-=","else{v.y-=")
+# on foot: jog 4.2 m/s, sprint 8.5, walk 1.6; a half-pushed stick walks. Speeding up takes a moment, stopping a little less
+R("else if(walk.onG&&!walk.swing){const sp=im*(run?9:2.8);const gr=Math.hypot(v.x,v.z)>sp+3?3.2:10;",
+  "else if(walk.onG&&!walk.swing){const jm=Math.hypot(j.x,j.y),sp=!im?0:run?8.5:slow?1.6:jm>0?4.2*Math.min(1,im/.7):4.2,hv=Math.hypot(v.x,v.z),gr=hv>sp+3?3.2:sp>hv?(run?3.4:5.5):8;")
+# a sprinting turn is a wider arc
+R("walk.dy=d;walk.yaw+=d*Math.min(1,dt*10)}","walk.dy=d;walk.yaw+=d*Math.min(1,dt*(walk.onG&&hs>6?7:10))}")
+R("  ctl.target.set(p.x,p.y+1.5,p.z);\n  if(hs>1.5&&","  ctl.target.set(p.x,p.y+1.6,p.z);\n  if(hs>1.5&&")
+# camera over the right shoulder on foot (centred while flying or swinging), pulled in where a wall is beside it
+R("cam.position.lerp(dv,1-Math.exp(-dt*14));cam.lookAt(ctl.target)}",
+  "{const sh=walk.fly||walk.swing?0:.55*Math.min(1,dd/dist),rx=Math.cos(look.yaw),rz=-Math.sin(look.yaw);look.sh+=((world.topAt(dv.x+rx*sh*1.6,dv.z+rz*sh*1.6)>dv.y-.4?0:sh)-look.sh)*Math.min(1,dt*6);dv.x+=rx*look.sh;dv.z+=rz*look.sh;cam.position.lerp(dv,1-Math.exp(-dt*14));aim.set(ctl.target.x+rx*look.sh,ctl.target.y,ctl.target.z+rz*look.sh);cam.lookAt(aim)}}")
+# Alt walks without opening the browser menu
+R("walk.keys[e.code]=true;if(/^Arrow|^Space$/.test(e.code))e.preventDefault()});","walk.keys[e.code]=true;if(/^Arrow|^Space$|^Alt/.test(e.code))e.preventDefault()});")
+R("addEventListener('keyup',e=>{walk.keys[e.code]=false;if(walk.on&&e.code==='Space')e.preventDefault()});","addEventListener('keyup',e=>{walk.keys[e.code]=false;if(walk.on&&/^(Space|AltLeft|AltRight)$/.test(e.code))e.preventDefault()});")
+# phones: a touch on the left of the screen brings the stick to the thumb; the right side still drags the camera. Pushed to the edge it sprints
+R("const hold=(el,on,off)=>","""{let jid=null;
+ addEventListener('pointerdown',e=>{if(!walk.on||walk.pause||e.pointerType!=='touch'||jid!==null||e.clientX>innerWidth*.45||e.target!==cv&&!joy.contains(e.target))return;
+   jid=e.pointerId;const r=joy.getBoundingClientRect(),w=r.width/2,h=r.height/2;joy.style.left=Math.max(8,Math.min(innerWidth*.45-w,e.clientX-w))+'px';joy.style.top=Math.max(8,Math.min(innerHeight-2*h-8,e.clientY-h))+'px';joy.style.bottom='auto';
+   e.stopPropagation();e.preventDefault();joyMove(e)},true);
+ addEventListener('pointermove',e=>{if(e.pointerId===jid){e.stopPropagation();joyMove(e);knob.style.background=Math.hypot(walk.joy.x,walk.joy.y)>.92?'var(--red)':''}},true);
+ const up=e=>{if(e.pointerId!==jid)return;jid=null;e.stopPropagation();joyEnd();knob.style.background='';joy.style.left=joy.style.top=joy.style.bottom='';look.moved=99};
+ addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
+const hold=(el,on,off)=>""")
 open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))
