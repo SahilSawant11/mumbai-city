@@ -99,4 +99,17 @@ R("Math.min(3072,ren.capabilities.maxTextureSize)","(LITE?1024:Math.min(3072,ren
 R("const S=A[0].width/8,n=S*S*4,c=document.createElement('canvas');c.width=A[0].width;c.height=S;","const WA=LITE?A[0].width>>1:A[0].width,S=WA/8,n=S*S*4,c=document.createElement('canvas');c.width=WA;c.height=S;")
 R("const D=A.map(i=>{g.drawImage(i,0,-r*S);","const D=A.map(i=>{g.drawImage(i,0,-r*S,WA,WA);")
 R("t.unpackAlignment=4;t.needsUpdate=true;return t};tu.tA.value=mk(a)","t.unpackAlignment=4;t.needsUpdate=true;if(LITE)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t};tu.tA.value=mk(a)")
+# phones: let go of each decoded picture once it is on the GPU, and halve the sky.
+# Cars, people, ground and the hero keep about 250 MB of decoded pictures in page
+# memory otherwise, which is what made iPhone Safari close the tab.
+R("const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;\n",
+  "const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;\n"
+  "// phones: once a picture is on the GPU, drop the decoded copy kept in page memory\n"
+  "if(LITE){const LD=THREE.TextureLoader.prototype.load,DOT=document.createElement('canvas');DOT.width=DOT.height=1;\n"
+  "  THREE.TextureLoader.prototype.load=function(u,ok,pr,er){const t=LD.call(this,u,ok,pr,er);t.onUpdate=()=>{t.image=DOT;t.onUpdate=null};return t}}\n"
+  "// phones: half-size sky (every other texel), and no page copy once uploaded\n"
+  "const halfSky=t=>{const I=t.image,W=I.width,w=W>>1,h=I.height>>1,D=I.data,k=D.length/(W*I.height),o=new D.constructor(w*h*k);\n"
+  "  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*2*W+x*2)*k,j=(y*w+x)*k;for(let c=0;c<k;c++)o[j+c]=D[i+c]}\n"
+  "  t.image={data:o,width:w,height:h};t.onUpdate=()=>{t.image={data:null,width:w,height:h};t.onUpdate=null}};\n")
+R("t.generateMipmaps=false;U.tSky.value=t;","t.generateMipmaps=false;if(LITE)halfSky(t);U.tSky.value=t;")
 open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))

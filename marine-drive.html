@@ -106,6 +106,13 @@ const hgt=(x,z)=>hgt0(x,z)-rampD(x,z),hgt0=(x,z)=>{const dx=rB.x-rA.x,dz=rB.z-rA
 THREE.ShaderChunk.fog_fragment='gl_FragColor.rgb=pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2));';
 const cv=$('#c');
 const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;
+// phones: once a picture is on the GPU, drop the decoded copy kept in page memory
+if(LITE){const LD=THREE.TextureLoader.prototype.load,DOT=document.createElement('canvas');DOT.width=DOT.height=1;
+  THREE.TextureLoader.prototype.load=function(u,ok,pr,er){const t=LD.call(this,u,ok,pr,er);t.onUpdate=()=>{t.image=DOT;t.onUpdate=null};return t}}
+// phones: half-size sky (every other texel), and no page copy once uploaded
+const halfSky=t=>{const I=t.image,W=I.width,w=W>>1,h=I.height>>1,D=I.data,k=D.length/(W*I.height),o=new D.constructor(w*h*k);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*2*W+x*2)*k,j=(y*w+x)*k;for(let c=0;c<k;c++)o[j+c]=D[i+c]}
+  t.image={data:o,width:w,height:h};t.onUpdate=()=>{t.image={data:null,width:w,height:h};t.onUpdate=null}};
 let ren;try{const o={alpha:false,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'default'},gl=cv.getContext('webgl2',o)||cv.getContext('webgl',o);if(!gl)throw Error('no WebGL');
   // phones: report a 1024 px texture limit (2048 brought the iPhone reloads back), so three.js shrinks any image or canvas texture bigger than that before upload (the ground paint is held to 1024 below)
   if(LITE){const gp=gl.getParameter.bind(gl);gl.getParameter=q=>q===gl.MAX_TEXTURE_SIZE?Math.min(1024,gp(q)):gp(q)}
@@ -126,7 +133,7 @@ for(const[k,f,c]of[['tRd','road_d',0x5a5a55],['tR2','road2_d',0x86817e],['tPr','
   new THREE.TextureLoader().load('assets/md/'+f+'.webp',q=>{q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=8;U[k].value=q})}
 U.tSky={value:new THREE.DataTexture(new Uint8Array([200,200,195,255]),1,1,THREE.RGBAFormat)};U.tSky.value.needsUpdate=true;U.uSkyOn={value:0};
 // The photographed sky, turned so its sun sits where the page's sun is
-new THREE.RGBELoader().setDataType(THREE.HalfFloatType).load('assets/real/sky.hdr',t=>{t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;U.tSky.value=t;U.uSkyOn.value=1});
+new THREE.RGBELoader().setDataType(THREE.HalfFloatType).load('assets/real/sky.hdr',t=>{t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;if(LITE)halfSky(t);U.tSky.value=t;U.uSkyOn.value=1});
 const FOG=`
 #ifndef UDAY
 #define UDAY
