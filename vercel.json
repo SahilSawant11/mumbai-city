@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "./blender/md.sh && ./blender/md_dist.sh",
+  "outputDirectory": "dist/marine-drive"
+}

@@ -3,3 +3,4 @@ _t*.html
 __pycache__/
 .DS_Store
 dist/
+.vercel
