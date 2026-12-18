@@ -39,7 +39,7 @@ s=open(ROOT+'/core-real.html').read()
 def R(a,b,n=1):
     global s
     c=s.count(a); assert c==n,(c,a[:90]); s=s.replace(a,b)
-R("'data/city-core.json?v=1'","'data/md.json?v=1'"); R("'models/landmarks-core.json?v=2'","'models/md-landmarks.json?v=2'")
+R("'data/city-core.json?v=2'","'data/md.json?v=2'"); R("'models/landmarks-core.json?v=4'","'models/md-landmarks.json?v=4'")
 R("['G','Board or leave a train or ferry'],","")
 R("getGLB('models/props-core.gltf.json?v=2'),getGLB('models/people-core.gltf.json?v=1'),pplLoad()","pplLoad()"); R(".then(([a,b])=>{a.scene.children.push(...b.scene.children);return a})","")
 R("propLoad(PG);","")

@@ -439,4 +439,85 @@ R("  // ---- The row itself: curved balconies","""  if(LM3.Wankhede){const g=new
     const m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`attribute vec2 aZ;uniform float uPR;varying float vA;void main(){vec4 p=viewMatrix*modelMatrix*vec4(position,1.);vA=aZ.y;gl_Position=projectionMatrix*p;gl_PointSize=min(aZ.x*projectionMatrix[1][1]*400.*uPR/max(1.,-p.z),900.);if(aZ.y<.5)vA*=smoothstep(140.,260.,-p.z);}`,
       fragmentShader:`uniform float uNight;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.,f=max(0.,1.-r);float g=vA>.5?f*f*f*.30+pow(f,14.)*1.6:f*f;gl_FragColor=vec4(vec3(.82,.91,1.)*g*vA*smoothstep(.3,.85,uNight),1.);}`}));m.frustumCulled=false;m.renderOrder=5;scene.add(m)}
   // ---- The row itself: curved balconies""")
+# ================================================================ step 9: cricket grounds, games on them, and a crowd at Wankhede
+R("  const cuts=(a,b,c,d)=>{const o=[],f=(p,q,s)=>",open(ROOT+'/blender/real_grounds.js').read()+"  const cuts=(a,b,c,d)=>{const o=[],f=(p,q,s)=>")
+R("fragmentShader:`uniform sampler2D uTex,uTex2;uniform vec4 uB2;uniform vec3 uSun,uSunCol,uAmb,uFog;","fragmentShader:`uniform sampler2D uTex,uTex2;uniform vec4 uB2,uOv[32];uniform vec3 uSun,uSunCol,uAmb,uFog;")
+R("   t.rgb=mix(t.rgb,mix(t.rgb*vec3(.98,.86,.80),vec3(.44,.38,.28),.5*smoothstep(.45,.75,vn(gp*.35)))*gs*(.85+.3*vn(gp*.5)),gn);}","""   if(gn>.01){float px=length(fwidth(gp)),f1=1.-smoothstep(.15,.7,px),w1=vn(gp*.045+8.),w2=vn(gp*.16+31.),w3=vn(gp*.9)*f1+.5*(1.-f1);vec3 g=t.rgb*vec3(.93,.86,.82)*(.86+.24*w1)*(.92+.16*w2);g=mix(g,vec3(.47,.42,.27),.42*smoothstep(.50,.78,w1*.45+w2*.35+w3*.2));
+     for(int i=0;i<32;i++){vec4 o=uOv[i];if(o.z<1.)break;vec2 q=gp-o.xy;float r=length(q);if(r>o.z+1.)continue;float ca=cos(o.w),sa=sin(o.w);q=vec2(q.x*ca+q.y*sa,q.y*ca-q.x*sa);float in1=1.-smoothstep(o.z-.6,o.z,r),s=smoothstep(-.12,.12,sin(q.x*3.14159/5.2));
+      vec3 m=mix(vec3(.275,.365,.185),vec3(.335,.43,.225),s)*(.90+.2*w2)*(.94+.12*w3);m=mix(m,vec3(.47,.42,.27),.34*smoothstep(.5,.8,w1*.5+w2*.5));
+      vec2 b=abs(q);float sq=(1.-smoothstep(12.2,13.4,b.x+w2))*(1.-smoothstep(11.6,12.8,b.y+w2));m=mix(m,vec3(.47,.44,.27)*(.9+.2*w3),sq*.75);
+      float ln=q.x/3.3,id=floor(ln+.5),st=step(abs(ln-id),.42)*step(b.x,11.4)*step(b.y,11.1),fr=hs(vec2(id,o.x));m=mix(m,mix(vec3(.60,.50,.34),vec3(.72,.63,.47),fr)*(.92+.16*w3),st*(id==0.?1.:.35+.5*fr));
+      float run=exp(-pow((b.y-15.)/6.,2.))*exp(-pow(q.x/1.5,2.));m=mix(m,vec3(.56,.46,.32),run*.65);m=mix(m,vec3(.53,.44,.30),.55*(1.-smoothstep(1.,3.2,length(vec2(q.x,b.y-9.)))));
+      float lw=max(.07,px*.45),al=min(1.,.07/lw*1.6);m=mix(m,vec3(.90,.89,.84),al*step(b.x,1.4)*min(1.,step(abs(b.y-8.84),lw)+step(abs(b.y-10.06),lw)));
+      float lb=max(.14,px*.6),rb=abs(r-o.z+1.6);m=mix(m,vec3(.92,.91,.86),min(1.,.14/lb*1.8)*(1.-smoothstep(lb*.7,lb,rb)));
+      float rc=abs(length(vec2(q.x,max(b.y-10.06,0.)))-min(27.4,o.z*.48));m=mix(m,vec3(.90,.89,.84),.8*min(1.,.16/lb)*step(rc,lb)*step(.5,fract(atan(q.y,q.x)*9.)));g=mix(g,m,in1);}
+     t.rgb=mix(t.rgb,g*mix(1.,lu(gs),.75),gn);}}""")
+R("  if(location.hash==='#walk')window.yardStats",open(ROOT+'/blender/real_match.js').read()+"  if(location.hash==='#walk')window.yardStats")
+s=s.replace("landmarks-core.json?v=2","landmarks-core.json?v=3")
+# ================================================================ step 10: the south end put right (blender/south_map.py, south.py): missing blocks, Brabourne, Vidhan Bhavan, Coastal Road ramps, metro, Churchgate's glass front
+s=s.replace("landmarks-core.json?v=3","landmarks-core.json?v=4"); R("data/city-core.json?v=1","data/city-core.json?v=2")
+R("'HotelBlue','Wankhede']","'HotelBlue','Wankhede','Brabourne','Vidhan']")
+R("if(!S0||n==='Wankhede Stadium'&&LM3.Wankhede)return;","if(!S0||n==='Wankhede Stadium'&&LM3.Wankhede||n==='Brabourne Stadium'&&LM3.Brabourne)return;")
+R("(LM3[k].sol||[]).forEach(([w,d,a,h])=>rect(LM3[k].at[0],LM3[k].at[1],w,d,a,h));","(LM3[k].sol||[]).forEach(v=>v.length===6?rect(v[0],v[1],v[2],v[3],-v[4],v[5]):rect(LM3[k].at[0],LM3[k].at[1],...v));")
+R("[4608,'band',0,3]].map(a=>[a[0],a])","[4608,'band',0,3]].concat(C.npx||[]).map(a=>[a[0],a])")
+R("[986,'A',2],[969,'B',1]];","[986,'A',2],[969,'B',1],...(C.mdx||[])];")
+R("    U.uOv={value:Array.from(","    for(let i=OVALS.length;i--;)if(Math.hypot(OVALS[i].x-505,OVALS[i].z-4178)<150)OVALS.splice(i,1);OVALS.splice(31);OVALS.push({x:506,z:4177,R:65,a:.38});\n    U.uOv={value:Array.from(")
+# ramps: the ground height itself goes down, so roads and cars follow; ground and crossing paving are cut open over them
+R("const hgt=(x,z)=>{","""let RAMP=null;const rampD=(x,z)=>{if(!RAMP||x<120||x>310||z<2590||z>2860)return 0;for(const R of RAMP){let s=0;for(let i=1;i<R.length-2;i+=2){const ax=R[i],az=R[i+1],dx=R[i+2]-ax,dz=R[i+3]-az,n=Math.hypot(dx,dz),u=((x-ax)*dx+(z-az)*dz)/n;if(u>(i<2?-6:-1)&&u<n+1&&Math.abs((x-ax)*dz-(z-az)*dx)/n<R[0]){const k=Math.max(0,Math.min(1,1-(s+u-14)/(R.len-14)));return 7.6*k*(.35+.65*k)*Math.min(1,k*4+.2)}s+=n}}return 0};
+const hgt=(x,z)=>hgt0(x,z)-rampD(x,z),hgt0=(x,z)=>{""")
+R("gp.setY(i,.5+hgt(gp.getX(i),gp.getZ(i)))","gp.setY(i,.5+hgt0(gp.getX(i),gp.getZ(i)))")
+R("  // ---- Ground texture painted from the map:","""  if(C.ramp){RAMP=C.ramp;RAMP.forEach(R=>{R.len=0;for(let i=1;i<R.length-2;i+=2)R.len+=Math.hypot(R[i+2]-R[i],R[i+3]-R[i+1])})}
+  {const A=[],B=[];(RAMP||[]).forEach(R=>{let s=0;for(let i=1;i<R.length-2;i+=2){A.push(new THREE.Vector4(R[i],R[i+1],R[i+2],R[i+3]));B.push(new THREE.Vector4(R[0],s,R.len,0));s+=Math.hypot(R[i+2]-R[i],R[i+3]-R[i+1])}});while(A.length<8){A.push(new THREE.Vector4(0,0,1,0));B.push(new THREE.Vector4(-1,0,1,0))}U.uRa={value:A};U.uRb={value:B}}
+  // ---- Ground texture painted from the map:""")
+CUT="""uniform vec4 uRa[8],uRb[8];
+  // depth of the Coastal Road ramp below this spot where it lies open to the sky, else 0
+  float rampO(vec2 p){if(p.x<120.||p.x>310.||p.y<2590.||p.y>2860.)return 0.;for(int i=0;i<8;i++){vec2 d=uRa[i].zw-uRa[i].xy,q=p-uRa[i].xy;float n=length(d),u=dot(q,d)/n;if(u>-1.&&u<n+1.&&abs(q.x*d.y-q.y*d.x)/n<uRb[i].x){float s=uRb[i].y+u;if(s<12.)return 0.;float k=clamp(1.-(s-14.)/(uRb[i].z-14.),0.,1.);return 7.6*k*(.35+.65*k)*min(1.,k*4.+.2);}}return 0.;}
+"""
+R("  void main(){vec2 cu=vec2((vW.x-uB2.x)/uB2.z",CUT+"  void main(){if(rampO(vW.xz)>.06)discard;vec2 cu=vec2((vW.x-uB2.x)/uB2.z")
+R("  void main(){float u=vR.x,v=vR.y,w=vR.z,k=vR.w,pool=0.",CUT+"  void main(){{float o=rampO(vW.xz);if(o>.3&&(vW.y>.5-o+clamp(o*.5,.32,1.5)||vR.w>4.5&&vR.w<5.5))discard;}float u=vR.x,v=vR.y,w=vR.z,k=vR.w,pool=0.")
+R("l.one=!!f}))}","l.one=!!f}));if(C.ramp)C.roads.motorway.forEach(l=>{l.w=9.2})}")
+R("NPtree.forEach(v=>trees.push(v));","NPtree.forEach(v=>trees.push(v));if(RAMP)for(let i=trees.length-3;i>=0;i-=3)if([[0,0],[5,0],[-5,0],[0,5],[0,-5]].some(([a,b])=>rampD(trees[i]+a,trees[i+1]+b)>0)||METRO.some(m=>Math.hypot(m[0]-trees[i],m[1]-trees[i+1])<9.5))trees.splice(i,3);")
+R("  // Mumbai locals: rakes run along",open(ROOT+'/blender/real_south.js').read()+"  // Mumbai locals: rakes run along")
+# Churchgate from the west: bands of glass and slanted louvres with the station's diamond sign
+R("        const ds=F(0,hl+.1);","""        {const west=F(-hw,0)[0]<F(hw,0)[0]?-1:1,c=document.createElement('canvas');c.width=1536;c.height=672;const g=c.getContext('2d'),r=(()=>{let q=77;return()=>(q=(q*16807)%2147483647)/2147483647})();g.fillStyle='#8f9496';g.fillRect(0,0,1536,672);
+          for(let f=0;f<7;f++){const y=f*96,G=g.createLinearGradient(0,y,0,y+52);G.addColorStop(0,'#7fa0ad');G.addColorStop(1,'#b9cdd2');g.fillStyle=G;g.fillRect(0,y,1536,52);for(let i=0;i<32;i++){const t=r();if(t<.34){g.fillStyle=t<.17?'rgba(38,58,68,.55)':'rgba(230,240,240,.45)';g.fillRect(i*48+2,y+2,44,48)}if(t>.93){g.fillStyle='#e8edec';g.fillRect(i*48+8,y+16,32,30)}g.fillStyle='#54616a';g.fillRect(i*48-1,y,2,52)}
+            g.fillStyle='#5b5f62';g.fillRect(0,y+52,1536,44);g.save();g.beginPath();g.rect(0,y+54,1536,40);g.clip();g.strokeStyle='#d5d7d6';g.lineWidth=6;for(let i=-4;i<130;i++){g.beginPath();g.moveTo(i*12,y+94);g.lineTo(i*12+34,y+54);g.stroke()}g.restore();g.fillStyle='#c9cbc9';g.fillRect(0,y+50,1536,4);g.fillRect(0,y+93,1536,3)}
+          const t=new T3.CanvasTexture(c);t.encoding=T3.sRGBEncoding;t.anisotropy=8;const m=new T3.MeshLambertMaterial({map:t,emissiveMap:t,emissive:0x14161a});m.onBeforeCompile=q=>shRecv(q);const sd=new T3.MeshLambertMaterial({color:0xb9bcbc});sd.onBeforeCompile=q=>shRecv(q);
+          const L=2*hl-26,B2=new T3.Mesh(new T3.BoxGeometry(2.2,Hh+1.2,L),[west>0?m:sd,west>0?sd:m,sd,sd,sd,sd]),p=F(west*(hw-1.6),4.6);B2.position.set(p[0],y0+Hh/2+.4,p[1]);B2.rotation.y=a;scene.add(B2);ox.box(p[0],y0+Hh+1.7,p[1],2.6,1.8,L+.6,a,0xd2d3d0);
+          const dc=document.createElement('canvas');dc.width=dc.height=256;const d=dc.getContext('2d');d.translate(128,128);d.rotate(Math.PI/4);d.fillStyle='#e9c067';d.fillRect(-88,-88,176,176);d.fillStyle='#2f3f86';d.fillRect(-78,-78,156,156);d.rotate(-Math.PI/4);d.strokeStyle='#c23b34';d.lineWidth=20;d.beginPath();d.arc(0,0,56,0,7);d.stroke();d.fillStyle='#f3f0e6';d.fillRect(-84,-18,168,36);d.fillStyle='#22306e';d.textAlign='center';d.textBaseline='middle';d.font='700 30px "Mukta",sans-serif';d.fillText('चर्चगेट',0,2);
+          const dt=new T3.CanvasTexture(dc);dt.encoding=T3.sRGBEncoding;const dm=new T3.Mesh(new T3.PlaneGeometry(6.4,6.4),new T3.MeshLambertMaterial({map:dt,transparent:true,emissiveMap:dt,emissive:0x333333})),e=F(west*(hw-.42),5);dm.position.set(e[0],y0+Hh*.66,e[1]);dm.rotation.y=a+west*Math.PI/2;scene.add(dm)}
+        const ds=F(0,hl+.1);""")
+# ================================================================ step 11: air (mist, sun shafts, dust), a painted finish, loose things with physics, a black hole
+R("// ---- Post-processing: HDR scene",open(ROOT+'/blender/real_physics.js').read()+"// ---- Post-processing: HDR scene")
+R("if(birds)birds(Math.min(dt,.05),performance.now()/1e3);","if(birds)birds(Math.min(dt,.05),performance.now()/1e3);phys(dt);")
+R("const dt=Math.min(clk.getDelta(),.05),nowT","const dt=Math.min(clk.getDelta(),.05)*slow(),nowT")
+R("['E','Swing'],['G','Board or leave a train or ferry'],","['E','Swing'],['G','Board or leave a train or ferry'],['B','Black hole'],")
+# sun shafts: how much open sky lies between each spot and the sun, at quarter size, blurred along with the glow in its spare channel
+R("const mBright=shm({tS:{value:rtS.texture},","const mBright=shm({tD:{value:rtS.depthTexture},uSS:{value:new THREE.Vector4()},tS:{value:rtS.texture},")
+R("`uniform sampler2D tS;uniform vec2 uPx;varying vec2 vU;\nvoid main(){vec3 c=","`uniform sampler2D tS,tD;uniform vec4 uSS;uniform vec2 uPx;varying vec2 vU;\nvoid main(){float sh=0.;if(uSS.z>.01){vec2 v=(uSS.xy-vU);float L=length(v*vec2(uSS.w,1.)),j=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))));v*=min(1.,.75/max(L,.001));for(int i=0;i<16;i++){vec2 p=vU+v*(float(i)+j)/16.;if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.)sh+=smoothstep(.99990,.99998,texture2D(tD,p).x)*(1.-float(i)/24.);else sh+=.45;}sh=sh/11.*uSS.z*exp(-L*1.7);}vec3 c=")
+R("gl_FragColor=vec4(min(max(c*.25-1.1,0.),vec3(8.)),1.);}","gl_FragColor=vec4(min(max(c*.25-1.1,0.),vec3(8.)),sh);}")
+R("void main(){vec3 c=texture2D(tI,vU).rgb*.227+(texture2D(tI,vU+uDir*1.385).rgb+texture2D(tI,vU-uDir*1.385).rgb)*.316+(texture2D(tI,vU+uDir*3.231).rgb+texture2D(tI,vU-uDir*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}","void main(){gl_FragColor=texture2D(tI,vU)*.227+(texture2D(tI,vU+uDir*1.385)+texture2D(tI,vU-uDir*1.385))*.316+(texture2D(tI,vU+uDir*3.231)+texture2D(tI,vU-uDir*3.231))*.07;}")
+R("const mFinal=shm({uSp:{value:0},","const mFinal=shm({uBH:{value:new THREE.Vector4(0,0,0,0)},uSunCol:U.uSunCol,uSp:{value:0},")
+R("`uniform float uSp,uFoc;","`uniform vec4 uBH;uniform vec3 uSunCol;uniform float uSp,uFoc;")
+R("float lu3(vec3 c){","""// light near the hole: each ray is followed through x'' = -1.5 rs h^2 x / r^5, the exact path in Schwarzschild's space. Adds the hot disc, returns how much of the far view is left
+float hole(inout vec3 V,out vec3 em){em=vec3(0.);vec3 C=uBH.xyz-uCam;float rs=uBH.w,al=dot(C,V);vec3 x=-C/rs;float b=length(cross(V,x));if(al<0.||b>24.)return 1.;float D=length(x);if(D>26.){float s=al/rs-sqrt(max(0.,676.-b*b));x+=V*s;}
+vec3 v=V,up=normalize(vec3(.30,1.,.22)),e1=normalize(cross(up,vec3(0.,0.,1.))),e2=cross(up,e1);float h2=dot(cross(x,v),cross(x,v)),T=1.;
+for(int i=0;i<90;i++){float r=length(x);if(r<1.){T=0.;break;}if(r>27.&&dot(x,v)>0.)break;float dt=clamp(r*.09,.05,1.6);vec3 a=-1.5*h2*x/pow(r,5.),xo=x;v+=a*dt*.5;x+=v*dt;r=length(x);v+=-1.5*h2*x/pow(r,5.)*dt*.5;
+ float y0=dot(xo,up),y1=dot(x,up);if(y0*y1<0.){vec3 p=mix(xo,x,y0/(y0-y1));float q=length(p);if(q>2.7&&q<10.5){vec2 pl=vec2(dot(p,e1),dot(p,e2));float an=atan(pl.y,pl.x),sw=an*1.+uT*5.5/pow(q,1.5),st=vn(vec2(cos(sw)*q*1.1+q*2.4,sin(sw)*q*1.1))*.55+vn(vec2(q*7.,sw*1.2+3.))*.45;vec3 vd=normalize(cross(up,p));float be=.72/sqrt(q),dp=1./max(.35,1.+be*dot(normalize(v),vd)*1.35),I=smoothstep(2.7,3.3,q)*pow(3.2/q,2.1)*smoothstep(10.5,6.5,q)*(.35+1.15*st);em+=T*mix(vec3(1.,.36,.10),vec3(1.,.86,.66),clamp(I*dp*.8,0.,1.))*I*dp*dp*dp*2.6;T*=1.-clamp(I*1.3,0.,.82);}}}
+V=normalize(mix(v,V,smoothstep(13.,24.,b)));return T;}
+float lu3(vec3 c){""")
+R("void main(){vec2 res=1./uPx,uw=vU;\nvec3 c=fxaa(uw);","""void main(){vec2 res=1./uPx,uw=vU;vec3 bE=vec3(0.),bV=vec3(0.);float bT=1.,bO=0.;
+if(uBH.w>.5){vec3 P=wp(vU),V=normalize(P-uCam),V0=V,C=uBH.xyz-uCam;if(length(P-uCam)>dot(C,V)-uBH.w*3.){bT=hole(V,bE);if(distance(V,V0)>1e-5){vec4 q=uPV*vec4(uCam+V*30000.,1.);vec2 u2=q.xy/q.w*.5+.5;bV=V;if(q.w>0.&&u2.x>0.&&u2.x<1.&&u2.y>0.&&u2.y<1.&&ld(u2)>dot(C,V0))uw=u2;else bO=1.;}}}
+vec3 c=fxaa(uw);""")
+R("c=max(c+clamp(df*.35,-.10,.10),0.);c*=c;}","c=max(c+clamp(df*.35,-.10,.10),0.);c*=c;}if(bO>.5)c=LIN(skyB(bV,normalize(uSun),uNight));")
+R("float wet=1.-clamp(texture2D(tS,vU).a,0.,1.);","float wet=1.-clamp(texture2D(tS,uw).a,0.,1.);")
+R("if(wet>.03&&d<260.){vec3 P=wp(vU)","if(wet>.03&&d<260.){vec3 P=wp(uw)")
+R("{vec3 P=wp(vU),D=normalize(P-uCam),S1=","{vec3 P=wp(uw),D=normalize(P-uCam),S1=")
+R("else c=mix(c,hz,.75*uDay*exp(-max(D.y,0.)*11.));}","""else c=mix(c,hz,.75*uDay*exp(-max(D.y,0.)*11.));
+ // sea air: mist that thins with height and drifts in banks, and shafts of sun where the sky shows through
+ {float dm=min(d,5000.),H=34.,y0=max(uCam.y,0.),dy=D.y*dm,k=abs(dy)>.5?(1.-exp(-clamp(dy/H,-30.,30.)))/(dy/H):1.;vec2 w=P.xz*.0042+vec2(uT*.010,-uT*.004);float bk=.45+1.1*vn(w)*vn(w*2.7+4.);float tau=exp(-y0/H)*k*dm*mix(.00062,.00038,uNight)*(d<24000.?bk:.9);vec3 mc=mix(hz*1.06,vec3(.030,.024,.030)+vec3(.05,.028,.012)*exp(-max(P.y,0.)*.03),smoothstep(.2,.9,uNight));c=mix(c,mc,1.-exp(-min(tau,2.2)));
+ float sf=texture2D(tB2,vU).a;c+=vec3(1.,.80,.52)*sf*(d<24000.?.5+.5*smoothstep(5.,220.,d):.55)*dk*mix(.62,.40,uDay);}}
+c=c*bT+bE*mix(1.7,.85,uNight);""")
+R("mFinal.uniforms.uN.value=cam.near;","{const q=mBright.uniforms.uSS.value,v=tmpV.copy(U.uSun.value).normalize().multiplyScalar(2e4).add(cam.position).project(cam),f=v3b.setFromMatrixColumn(cam.matrixWorld,2).dot(U.uSun.value)<0;q.set(v.x*.5+.5,v.y*.5+.5,f?Math.max(0,1-U.uNight.value*2.2)*Math.max(0,1-Math.max(0,Math.max(Math.abs(v.x),Math.abs(v.y))-1)/1.2):0,cam.aspect);mFinal.uniforms.uBH.value.set(HOLE.x,HOLE.y,HOLE.z,HOLE.rs*HOLE.k)}mFinal.uniforms.uN.value=cam.near;")
+R("const post=()=>{","const tmpV=new THREE.Vector3(),v3b=new THREE.Vector3();\nconst post=()=>{")
 open(ROOT+'/core-real.html','w').write(s); print('ok',len(s))

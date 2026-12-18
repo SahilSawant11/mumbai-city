@@ -43,9 +43,6 @@ def rows(a0,a1,r,z,n,tr,rh,gaps,aisle=8):
             if any(g0<b%360 and a%360<g1 for g0,g1 in gaps): continue
             e=.28 if k%(aisle//2)==0 else .0
             face([el(r0+tr*.4,a+e,z0+.12),el(r0+tr*.4,b,z0+.12),el(r0+tr*.85,b,z0+rh*1.45),el(r0+tr*.85,a+e,z0+rh*1.45)],random.choice(SEAT),.08)
-            for s in range(2):
-                if random.random()<.05:
-                    q=a+(b-a)*random.random(); g=random.choice(SH); face([el(r0+tr*.5,q,z0+.4),el(r0+tr*.5,q+.32,z0+.4),el(r0+tr*.55,q+.26,z0+1.25),el(r0+tr*.55,q+.06,z0+1.25)],g)
 # ---- field: mown squares, square with nine strips, 30-yard line, rope
 G=[0x5c8f3e,0x68994a,0x74a455]; S=8.7
 for i in range(-8,8):

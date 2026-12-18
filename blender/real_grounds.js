@@ -1,0 +1,11 @@
+  // Cricket ovals: the biggest circles that fit on each maidan and gymkhana ground, clear of buildings and roads. Read by the ground shader and by real_match.js
+  const OVALS=[];{const X0=-450,X1=2050,Z0=1700,Z1=5600,inP=(q,x,z)=>{let r=false;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)if((q[i+1]>z)!==(q[j+1]>z)&&x<(q[j]-q[i])*(z-q[i+1])/(q[j+1]-q[i+1])+q[i])r=!r;return r},area=q=>{let a=0;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)a+=q[j]*q[i+1]-q[i]*q[j+1];return Math.abs(a)/2},
+    seg=(x,z,a,b,c,d)=>{const X=c-a,Z=d-b,t=Math.max(0,Math.min(1,((x-a)*X+(z-b)*Z)/(X*X+Z*Z||1)));return Math.hypot(x-a-X*t,z-b-Z*t)};
+    const cand=[...(C.areas.pitch||[]).map(q=>[q,5500]),...(C.areas.green||[]).map(q=>[q,20000])].map(([q,m])=>[q,area(q),m]).filter(([q,a,m])=>a>m&&a<2e5&&q[0]>X0&&q[0]<X1&&q[1]>Z0&&q[1]<Z1).sort((a,b)=>b[1]-a[1]);
+    for(const[q]of cand){let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(let i=0;i<q.length;i+=2){a0=Math.min(a0,q[i]);a1=Math.max(a1,q[i]);b0=Math.min(b0,q[i+1]);b1=Math.max(b1,q[i+1])}
+      const S=[],add=(l,w,cl)=>{for(let i=cl?0:2,n=l.length;i<n;i+=2){const p=(i-2+n)%n;if(Math.max(l[i],l[p])<a0-20||Math.min(l[i],l[p])>a1+20||Math.max(l[i+1],l[p+1])<b0-20||Math.min(l[i+1],l[p+1])>b1+20)continue;S.push([l[p],l[p+1],l[i],l[i+1],w])}},BL=C.b.map(b=>b.slice(2)).filter(b=>b[0]>a0-80&&b[0]<a1+80&&b[1]>b0-80&&b[1]<b1+80);
+      add(q,1.5,1);BL.forEach(b=>add(b,4,1));for(const k in C.roads)C.roads[k].forEach(l=>add(l,(l.w||7)/2+4,0));C.rail.forEach(l=>add(l,8,0));
+      const pts=[];for(let x=a0+20;x<a1-19;x+=6)for(let z=b0+20;z<b1-19;z+=6){if(!inP(q,x,z)||BL.some(b=>inP(b,x,z)))continue;let r=64;for(const s of S){r=Math.min(r,seg(x,z,s[0],s[1],s[2],s[3])-s[4]);if(r<29)break}if(r>=29)pts.push([x,z,r])}
+      for(;OVALS.length<32;){let b=null;for(const p of pts){let r=p[2];for(const o of OVALS)r=Math.min(r,Math.hypot(p[0]-o.x,p[1]-o.z)-o.R*.92);if([[611,3439,118],[553,4124,125],[660,3600,90]].some(([x,z,d])=>Math.hypot(p[0]-x,p[1]-z)<d+r))continue;if(r>=29&&(!b||r>b[2]))b=[p[0],p[1],r]}if(!b)break;OVALS.push({x:b[0],z:b[1],R:b[2],a:((b[0]*7+b[1]*3)%7-3)*.05})}}
+    U.uOv={value:Array.from({length:32},(_,i)=>{const o=OVALS[i];return o?new THREE.Vector4(o.x,o.z,o.R,o.a):new THREE.Vector4(0,0,0,0)})};
+    if(location.hash==='#walk')window.ovals=OVALS}
