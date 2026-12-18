@@ -149,4 +149,19 @@ R("const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(locatio
   "  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*2*W+x*2)*k,j=(y*w+x)*k;for(let c=0;c<k;c++)o[j+c]=D[i+c]}\n"
   "  t.image={data:o,width:w,height:h};t.onUpdate=()=>{t.image={data:null,width:w,height:h};t.onUpdate=null}};\n")
 R("t.generateMipmaps=false;U.tSky.value=t;","t.generateMipmaps=false;if(LITE)halfSky(t);U.tSky.value=t;")
+# phones that still run slow: cheaper screen effects, then lower resolution.
+# Order when the frame rate falls: glow off, resolution down to 1 screen pixel,
+# low effects (no shading of corners, a lighter water reflection), then down to
+# 0.7. Android phones start with the glow off and low effects on.
+R("for(int i=0;i<16;i++){float a=float(i)*2.39996,r=sqrt(float(i)+.5)*.85;","for(int i=0;i<${LITE?8:16};i++){float a=float(i)*2.39996,r=sqrt(float(i)+.5)*${LITE?'1.2':'.85'};")
+R("s/=16.;return mix(s,1.,","s/=${LITE?8:16}.;return mix(s,1.,")
+R("float ao=0.;if(d<400.){","float ao=0.;if(d<400.&&uLq<.5){")
+R("for(int k=0;k<14;k++){","for(int k=0;k<14;k++){if(uLq>.5&&k>2)break;")
+R("rc=mix(sc/14.,","rc=mix(sc/(uLq>.5?3.:14.),")
+R("let bw=1,bh=1,rs=1,ftA=16,",
+  "mFinal.fragmentShader='uniform float uLq;\\n'+mFinal.fragmentShader;mFinal.uniforms.uLq={value:0};\n"
+  "const LQ={on:0,set(v){LQ.on=v;mFinal.uniforms.uLq.value=v}};if(LITE&&/Android/i.test(navigator.userAgent)){noGlow=1;LQ.set(1)}\n"
+  "let bw=1,bh=1,rs=1,ftA=16,")
+R("else if(ftA>(adj.cap||24)&&rs>(LITE?1/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?1/ren.getPixelRatio():.65,rs-.12);fit()}",
+  "else if(LITE&&!LQ.on&&ftA>(adj.cap||24)&&(rs<=1/ren.getPixelRatio()+.01||nowT<adj.hold)){LQ.set(1)}else if(ftA>(adj.cap||24)&&rs>(LITE?(LQ.on?.7:1)/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?(LQ.on?.7:1)/ren.getPixelRatio():.65,rs-.12);fit()}")
 open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))
