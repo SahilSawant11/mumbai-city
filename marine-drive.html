@@ -177,7 +177,7 @@ ctl.enableDamping=true;ctl.maxPolarAngle=1.5;ctl.minDistance=30;ctl.maxDistance=
 const C3=()=>new THREE.Color();
 // Sun low in the west-south-west, as at a December sunset
 const U={uSun:{value:new THREE.Vector3(-.80,.25,.54).normalize()},uSunCol:{value:C3()},uAmb:{value:C3()},uFog:{value:C3()},
-  uZen:{value:C3()},uHor:{value:C3()},uNight:{value:0},uDay:{value:1},uFogD:{value:FOGD},uT:{value:0},uTex:{value:null},uB:{value:new THREE.Vector4()},uTex2:{value:null},uB2:{value:new THREE.Vector4()},uSh:{value:null},uSM:{value:new THREE.Matrix4()},uSh2:{value:null},uSM2:{value:new THREE.Matrix4()},uPR:{value:ren.getPixelRatio()}};
+  uZen:{value:C3()},uHor:{value:C3()},uNight:{value:0},uDay:{value:1},uLit:{value:.5},uFogD:{value:FOGD},uT:{value:0},uTex:{value:null},uB:{value:new THREE.Vector4()},uTex2:{value:null},uB2:{value:new THREE.Vector4()},uSh:{value:null},uSM:{value:new THREE.Matrix4()},uSh2:{value:null},uSM2:{value:new THREE.Matrix4()},uPR:{value:ren.getPixelRatio()}};
 for(const[k,f,c]of[['tRd','road_d',0x5a5a55],['tR2','road2_d',0x86817e],['tPr','prom_d',0x806c56],['tFo','foot_d',0x726050],['tPl','plaster_d',0xaba3a0],['tSt','stain_d',0x8d816c],['tCo','conc_d',0x898378],['tGr','grass_d',0x6e603e],['nRd','road_n',0x8080ff],['nPr','prom_n',0x8080ff],['nFo','foot_n',0x8080ff],['nPl','plaster_n',0x8080ff],['nCo','conc_n',0x8080ff]]){
   const t=new THREE.DataTexture(new Uint8Array([c>>16,c>>8&255,c&255,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;U[k]={value:t};   // plain average colour until the scan arrives
   new THREE.TextureLoader().load('assets/md/'+f+'.webp',q=>{q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=8;U[k].value=q})}
@@ -296,6 +296,17 @@ const setT=t=>{const d=Math.max(0,1-t*2),n=d>0?.08:.08+.92*(t*2-1),mixK=(c,k)=>c
   U.uSun.value.copy(S_DUSK).lerp(S_DAY,d).normalize();sunMoved=true;
   for(const[k,u]of[['zen','uZen'],['hor','uHor'],['fog','uFog'],['sun','uSunCol'],['amb','uAmb']])mixK(U[u].value,k);U.uSunCol.value.multiplyScalar(1.35-.4*n-.15*d);
   scene.fog.color.copy(U.uFog.value);mixK(greyM.color,'br');mixK(rockM.color,'rk');mixK(hemi.color,'hs');mixK(hemi.groundColor,'hg');mixK(sunL.color,'sl');hemi.intensity=.82-.22*n+.08*d;sunL.intensity=1.95*(1-n)+.1-1.0*d};
+// ---- How busy the city is at each hour, as a share of the evening crowd and traffic. Points are [hour, share], straight lines between
+const LIFE={p:1,w:1,c:1,win:.5,cart:1,jog:0},LIFE_K={
+  p:[[0,.35],[1,.2],[2,.1],[4.5,.1],[5.5,.35],[6.5,.5],[8,.4],[9.5,.3],[16,.3],[17,.6],[18.5,.95],[19,1],[21,.95],[22,.6],[24,.35]],
+  w:[[0,.32],[1,.18],[2,.1],[4.5,.1],[6,.3],[8,.6],[9.5,.7],[17,.75],[18.5,1],[21,.9],[22,.6],[24,.32]],
+  c:[[0,.35],[1,.2],[2,.15],[4.5,.15],[6,.3],[7.5,.45],[9,.9],[10,1],[11,.95],[12.5,.75],[16,.8],[18,1],[21,.85],[22,.5],[24,.35]],
+  win:[[0,.38],[1,.2],[2,.12],[4.5,.12],[6,.3],[8,.25],[17,.45],[19,.55],[22,.5],[24,.38]],
+  jog:[[0,0],[4.5,0],[5.5,.35],[7.5,.3],[9,.05],[11,0],[24,0]]},LIFE_BUSY=/[?&]busy\b/.test(location.search);
+const lifeAt=h=>{h=((h%24)+24)%24;for(const k in LIFE_K){const A=LIFE_K[k];let i=1;while(i<A.length-1&&A[i][0]<h)i++;const[a0,v0]=A[i-1],[a1,v1]=A[i];LIFE[k]=v0+(v1-v0)*Math.max(0,Math.min(1,(h-a0)/(a1-a0||1)))}
+  LIFE.cart=h>=6.5||h<.75?1:0;if(LIFE_BUSY)Object.assign(LIFE,{p:1,w:1,c:1,win:.5,cart:1,jog:0});U.uLit.value=LIFE.win};
+// somewhere the player can't see it appear or go: further than R, or behind the camera and not right next to it
+const lifeOut=(x,z,R)=>{const c=cam.position,X=x-c.x,Z=z-c.z,d2=X*X+Z*Z;if(d2>R*R)return true;const e=cam.matrixWorld.elements;return d2>14*14&&X*e[8]+Z*e[10]>.3*Math.sqrt(d2)};
 // ---- A real day: Mumbai's late-December sun, the look picked from the sun's height (setT: 0 day, .5 sunset, 1 night), a softer dawn in the morning
 const DAWN={zen:0x5d6f9e,hor:0xf2a98c,fog:0xb3a3b4,sun:0xffb27a,amb:0x7a7f9e,br:0xbdb3b8,rk:0x7d7470,hs:0x9aa2d8,hg:0x6f5a68,sl:0xffbf8a},DUSK0={...K.dusk};
 const LA=18.97*Math.PI/180,DE=-23.4*Math.PI/180,NOON=12.58,H0=Math.acos(-Math.tan(LA)*Math.tan(DE))/.2618,EMIN=6*Math.PI/180;
@@ -308,7 +319,7 @@ const tSave=()=>{try{localStorage.setItem('mdTime',JSON.stringify(TM))}catch(_){
 const hourNow=()=>TM.m==='r'?(Date.now()/36e5+5.5)%24:TM.m==='s'?TM.h:((Date.now()/6e4+TM.off)%24+24)%24;
 const fmtH=h=>{const m=Math.floor(h*60)%1440,H=Math.floor(m/60);return((H+11)%12+1)+':'+String(m%60).padStart(2,'0')+(H<12?' am':' pm')};
 let dayH=-1,dayM=-1,dayUI=0,dragT=0;
-const dayTick=force=>{const h=hourNow();if(!force&&Math.abs(h-dayH)<.01)return;dayH=h;
+const dayTick=force=>{const h=hourNow();if(!force&&Math.abs(h-dayH)<.01)return;dayH=h;lifeAt(h);
   sunAt(h,sv);const a=Math.asin(sv.y)*180/Math.PI,ss=x=>x*x*(3-2*x),t=a>=22?0:a>=2?.5*ss((22-a)/20):a>=-10?.5+.5*ss((2-a)/12):1;
   const m=h<NOON?1:0;if(m!==dayM){dayM=m;for(const k in DUSK0)K.dusk[k]=m?tmp.set(DUSK0[k]).lerp(C3().set(DAWN[k]),.85).getHex():DUSK0[k]}
   const e=Math.asin(sv.y);if(e<EMIN){const hz=e>0?sv.setY(0).normalize():(m?SRv:SSv);Lv.set(hz.x*Math.cos(EMIN),Math.sin(EMIN),hz.z*Math.cos(EMIN))}else Lv.copy(sv);
@@ -450,7 +461,7 @@ const mdCrowd=({promP,promW0,objTop,onRoad})=>{
       else{at(s,g.o);fixed(g.A[0],P.x,P.z,.53,Math.atan2(P.lx,P.lz)+(R()-.5)*.8)}}
     if(role==='wall'){const inn=R()<.3;g.inn=inn;g.A.forEach((a,i)=>{at(s+i*.66+(R()-.5)*.1,w+(inn?.78:2.9));fixed(a,P.x,P.z,inn?.53:.47,Math.atan2(P.lx,P.lz)+(inn?Math.PI:0)+(R()-.5)*.16);a.sit=true;a.clip=a.prev=2})}
     g.A.forEach(a=>{if(!a.fix){for(let q=0;q<6&&!free(a.s,a.o,.3);q++)a.o=g.o=(R()*2-1)*(w-1);at(a.s,a.o);a.x=P.x;a.z=P.z;a.yaw=Math.atan2(P.tx*g.dir,P.tz*g.dir)}});return g};
-  const roll=()=>{let r=R();for(const[k,p]of ROLE)if((r-=p)<0)return k;return'walk'};
+  const roll=()=>{if(R()<LIFE.jog)return'jog';let r=R();for(const[k,p]of ROLE)if((r-=p)<0)return k;return'walk'};
   // the stalls' vendors with their customers, and people on the benches, are always there
   const ST=[];carts.forEach(c=>{const g={role:'vendor',c,s:c.s,o:c.o,A:[mk(null,pick([4,5,6,1])) ],st:0,t:3,stay:true},a=g.A[0],t=c.t;a.g=g;fixed(a,t.x-Math.cos(t.a)*1.22*c.q,t.z+Math.sin(t.a)*1.22*c.q,hgt(t.x,t.z)+.53,t.a+(c.q>0?Math.PI/2:-Math.PI/2));if(onRoad(a.x,a.z,.1))fixed(a,t.x-Math.sin(t.a)*1.5,t.z-Math.cos(t.a)*1.5,a.y,t.a);ST.push(g);
     const n=c.on?R()*2.4|0:1+(R()*2|0);for(let i=0;i<n;i++)buyer(c)});
@@ -483,7 +494,7 @@ const mdCrowd=({promP,promW0,objTop,onRoad})=>{
       if(g.st===0){if(r==='pair'){talkers(g,dt);g.A.forEach((a,i)=>{a.wk=i===g.sp?CLP.walkchat:CLP.walk;const b=g.A[i===g.sp?(i?0:1):g.sp];a.want=angD(Math.atan2(b.x-a.x,b.z-a.z),a.yaw)*.75})}
         let any=false;for(const a of g.A){if(!stroll(a,g,dt,g.v)){if(a.v<.1)set(a,CLP.idle)}else any=true;turn(a,dt)}
         const a=g.A[0];if(a.s<4||a.s>LEN-4){g.dir*=-1;g.A.forEach(a=>{a.s=Math.max(5,Math.min(LEN-5,a.s))})}
-        if(g.t<0){g.t=14+R()*30;if(r==='pair'&&R()<.45){g.st=1;g.t=8+R()*14}else if(r==='walk'){const c=carts.find(c=>c.on&&Math.abs(c.s-a.s)<9&&c.use.includes(0));if(c&&R()<.6){const i=c.use.indexOf(0);c.use[i]=1;g.c=c;g.i=i;g.st=3}else if(R()<.4){g.st=2;g.t=5+R()*9}}}}
+        if(g.t<0){g.t=14+R()*30;if(r==='pair'&&R()<.45){g.st=1;g.t=8+R()*14}else if(r==='walk'){const c=LIFE.cart&&carts.find(c=>c.on&&Math.abs(c.s-a.s)<9&&c.use.includes(0));if(c&&R()<.6){const i=c.use.indexOf(0);c.use[i]=1;g.c=c;g.i=i;g.st=3}else if(R()<.4){g.st=2;g.t=5+R()*9}}}}
       else if(g.st===1){talkers(g,dt);let cx=0,cz=0;g.A.forEach(a=>{cx+=a.x/n;cz+=a.z/n;a.v=0});g.A.forEach((a,i)=>{a.fy=Math.atan2(cx-a.x,cz-a.z);set(a,a.cl||0);const b=g.A[i===g.sp?(i?0:1):g.sp];a.want=angD(Math.atan2(b.x-a.x,b.z-a.z),a.yaw)*.8;turn(a,dt,2.6)});if(g.t<0){g.st=0;g.t=20+R()*30}}
       else if(g.st===2){const a=g.A[0];a.v=0;at(a.s,a.o);a.fy=Math.atan2(P.lx,P.lz);a.cl=a.cl0||(a.cl0=pick([CLP.look,CLP.look,CLP.idle,CLP.phone,CLP.text]));set(a,a.cl);turn(a,dt,2.4);if(g.t<0){a.cl0=0;g.st=0;g.t=20+R()*30}}
       else if(g.st===3||g.st===4){const a=g.A[0],[x,z]=spot(g.c,g.i);if(g.st===3){const dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz);if(d<.12||(g.gt=(g.gt||0)+dt)>14){g.gt=0;g.st=4;g.t=12+R()*20;a.v=0}else{a.v+=(Math.min(1.1,d*1.6+.25)-a.v)*Math.min(1,dt*4);let ux=dx/d,uz=dz/d;if(d>1.5&&objTop(a.x+ux*.7,a.z+uz*.7,.2)>.75){const q=ux;ux=uz;uz=-q}a.x+=ux*a.v*dt;a.z+=uz*a.v*dt;{const q=inv(a.x,a.z);a.s=q[0];a.o=q[1]}a.fy=Math.atan2(ux,uz);set(a,CLP.walk);a.ph+=a.v*dt*6.2832/((SP[a.k][1]||1.5)*a.sc)}}
@@ -498,14 +509,16 @@ const mdCrowd=({promP,promW0,objTop,onRoad})=>{
       if(r==='buyer'&&g.c.on&&!g.stay){g.t-=dt;if(g.t<0){g.c.use[g.i]=0;const q=inv(a.x,a.z);g.role='walk';g.st=0;g.t=20+R()*20;g.v=1.15;g.dir=R()<.5?1:-1;a.fix=false;a.wk=CLP.walk;a.s=q[0];a.o=q[1];g.s=q[0];g.o=Math.max(-2,Math.min(2,a.o+1.2));G.push(g);ST.splice(ST.indexOf(g),1)}}}};
   // the waving passer-by: you stand still and face somebody close
   const greet=(a,g,dt)=>{if(a.hi>0){a.hi-=dt;a.fy=Math.atan2(hp.x-a.x,hp.z-a.z);turn(a,dt,5);set(a,a.hi>.5?CLP.wave:CLP.idle);a.v=0;return true}return false};
-  const want=()=>Math.round(NG*(.62+.38*Math.sin(Math.min(1,(1-U.uNight.value*.45))*1.57)));
+  const want=()=>Math.max(2,Math.round(NG*LIFE.p));
   const step=(dt)=>{const c=cam.position,on=c.y<200;MF.concat(MN).forEach(m=>{m.visible=on;m.count=0});if(!on)return;dt=Math.min(dt,.06);const q=inv(walk.on?hp.x:c.x,walk.on?hp.z:c.z);hS=q[0];hO=q[1];const jump=Math.abs(hS-hs0)>60;hs0=hS;const show=mdShow();
     for(let i=G.length-1;i>=0;i--){const g=G[i],d=Math.abs(g.A[0].s-hS);if(d>RAD+12){if(g.c)g.c.use[g.i]=0;G.splice(i,1)}}
-    const N=want();let guard=0;while(G.length<N&&guard++<(jump||mode?400:3)){const s=jump||mode?hS+(R()*2-1)*RAD:hS+(R()<.5?-1:1)*(RAD-R()*16);if(s<6||s>LEN-6){if(!(jump||mode))continue;else continue}const role=roll();if(!(jump||mode)||Math.abs(s-hS)>4)G.push(make(role,s))}mode=false;
+    const N=want();let guard=0;while(G.length<N&&guard++<(jump||mode?400:3)){const s=jump||mode?hS+(R()*2-1)*RAD:hS+(R()<.5?-1:1)*(RAD-R()*16);if(s<6||s>LEN-6){if(!(jump||mode))continue;else continue}const role=roll();if(!(jump||mode)||Math.abs(s-hS)>4)G.push(make(role,s))}const fst=jump||mode;mode=false;
+    // too many for the hour: one group at a time goes home, once nobody in it can be seen
+    if(G.length>N)for(let i=G.length-1;i>=0;i--){const g=G[i];if(g.st!==9&&g.A.every(a=>fst||lifeOut(a.x,a.z,110))){if(g.c)g.c.use[g.i]=0;G.splice(i,1);break}}
     // who is close enough to matter for stepping aside
-    near=[];for(const L of[G,ST])for(const g of L)for(const a of g.A)if(!a.sit&&Math.abs(a.s-hS)<70)near.push(a);
+    near=[];for(const L of[G,ST])for(const g of L)if(!g.gone)for(const a of g.A)if(!a.sit&&Math.abs(a.s-hS)<70)near.push(a);
     cam.getWorldDirection(fw);const fl=Math.hypot(fw.x,fw.z)||1,fx=fw.x/fl,fz=fw.z/fl,still=walk.on&&Math.hypot(walk.v.x,walk.v.z)<.4&&hp.y<3;
-    for(const L of[G,ST])for(let gi=L.length-1;gi>=0;gi--){const g=L[gi],d0=Math.hypot(g.A[0].x-c.x,g.A[0].z-c.z);if(d0>165)continue;g.lod=(g.lod||0)+dt;if(d0>60&&(gi+scan)%3){}else{const w=g.A[0];let hi=false;for(const a of g.A)if(a.hi>0)hi=true;
+    for(const L of[G,ST])for(let gi=L.length-1;gi>=0;gi--){const g=L[gi],d0=Math.hypot(g.A[0].x-c.x,g.A[0].z-c.z);if(g.c&&L===ST){if(g.gone!==!LIFE.cart&&(fst||g.A.every(a=>lifeOut(a.x,a.z,110))))g.gone=!LIFE.cart;if(g.gone)continue}if(d0>165)continue;g.lod=(g.lod||0)+dt;if(d0>60&&(gi+scan)%3){}else{const w=g.A[0];let hi=false;for(const a of g.A)if(a.hi>0)hi=true;
           if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}
       for(const a of g.A){if(a.bl<1)a.bl=Math.min(1,a.bl+dt*2.8);const X=a.x-c.x,Z=a.z-c.z,d2=X*X+Z*Z;if(d2>150*150||(X*fx+Z*fz<-9&&d2>144))continue;
         const z=d2<60*60?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;if(a.look&&walk.on&&z){a.lt=Math.max(a.lt,.3)}
@@ -676,14 +689,14 @@ mdMat=(k='m')=>mdMat[k]||(mdMat[k]=new THREE.ShaderMaterial({uniforms:U,vertexSh
   vK.rgb*=instanceColor;
   #endif
   p=modelMatrix*p;vW=p.xyz;vN=mat3(modelMatrix)*n;vT=uv;vI=fract(modelMatrix[3].x*.137+modelMatrix[3].z*.073);gl_Position=projectionMatrix*viewMatrix*p;}`,
-fragmentShader:`uniform vec3 uSun,uSunCol,uAmb;uniform float uNight,uT;varying vec3 vW,vN;varying vec4 vK;varying vec2 vT;varying float vI;${FOG}${NOISE}${SHF}${ENV}
+fragmentShader:`uniform vec3 uSun,uSunCol,uAmb;uniform float uNight,uT,uLit;varying vec3 vW,vN;varying vec4 vK;varying vec2 vT;varying float vI;${FOG}${NOISE}${SHF}${ENV}
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW),S=normalize(uSun),c;float dV=length(cameraPosition-vW),nr=1.-smoothstep(40.,140.,dV),y=vT.y,sh=shF(vW+N*.14+vec3(0.,.04,0.)),fy=fract((y-4.2)/3.35),day=1.-smoothstep(.1,.8,uNight);
  if(vK.a>.25&&vK.a<.75){ // glass: a furnished room or a curtain behind a slightly uneven pane
   vec3 T=normalize(vec3(N.z,0.,-N.x)),D=vec3(dot(-V,T),-V.y,max(dot(V,N),.04));vec2 cs=vec2(3.6,3.35),cp=vec2(vT.x,y-4.2)/cs,id=floor(cp),f=fract(cp)*cs;float r1=h2(id+vI*31.),r2=h2(id+7.3+vI*17.),r3=h2(id+3.1+vI*5.),dep=3.2+2.*r2;
   vec3 tt=vec3(((D.x>0.?cs.x:0.)-f.x)/(abs(D.x)<1e-3?1e-3:D.x),((D.y>0.?cs.y:0.)-f.y)/(abs(D.y)<1e-3?1e-3:D.y),dep/D.z);float tm=min(tt.x,min(tt.y,tt.z));vec3 h=vec3(f,0.)+D*tm;
   vec3 wc=mix(vec3(.62,.57,.48),r1<.5?vec3(.45,.58,.56):vec3(.66,.50,.42),r3),rc=tm==tt.y?(D.y>0.?vec3(.72):vec3(.34,.27,.21)):wc;if(tm==tt.z){float a=step(abs(h.x-cs.x*(.3+.4*r2)),.55)*step(abs(h.y-1.9),.4);rc=mix(rc,vec3(.25,.2,.17)+.3*r3,a);rc=mix(rc,vec3(.28,.2,.15),step(h.y,.95)*step(abs(h.x-cs.x*r1),1.));}
-  float lit=step(.50,h2(id+11.7+vI*3.)),fall=1./(1.+.35*h.z*h.z);vec3 lamp=r1<.7?vec3(1.,.72,.42):vec3(.85,.95,1.);
+  float lit=step(1.-uLit,h2(id+11.7+vI*3.)),fall=1./(1.+.35*h.z*h.z);vec3 lamp=r1<.7?vec3(1.,.72,.42):vec3(.85,.95,1.);
   vec3 inn=rc*(uAmb*.55+uSunCol*.10)*fall+rc*.02;vec3 em=rc*lamp*lit*(.55+.45*fall)*uNight;
   float fg=0.,tv=step(.86,h2(id+2.2+vI*9.))*lit;em=mix(em,rc*vec3(.45,.62,1.)*uNight*(.35+.5*vn(vec2(uT*2.3,id.x*7.+id.y)))*fall,tv);
   if(dV<150.&&h2(id+5.9+vI*13.)<.30+.35*lit){float pr=h2(id+1.3+vI*23.);for(int k=0;k<2;k++){if(k==1&&pr<.6)break;float q=fract(pr*(5.7+float(k)*3.1));vec3 m=prw(uT,q);float zp=.55+1.5*fract(q*9.7),tp=zp/D.z;vec2 p=f+D.xy*tp;p.x-=.5+(cs.x-1.)*mix(.15+.7*q,m.x,step(.35,q));float wk=m.y*step(.35,q);p.x+=.02*sin(uT*1.1+q*40.)*(1.-wk);
@@ -1174,7 +1187,7 @@ uniform vec4 uRa[8],uRb[8];
   const bm=new THREE.Mesh(bg,new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true},
   vertexShader:`attribute vec2 aUV,aB;attribute vec3 aCol;varying vec3 vW,vN,vC;varying vec2 vUV,vB;
   void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normal;vC=aCol;vUV=aUV;vB=aB;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`uniform vec3 uSun,uSunCol,uAmb,uFog,uZen;uniform float uNight,uFogD,uT;varying vec3 vW,vN,vC;varying vec2 vUV,vB;
+  fragmentShader:`uniform vec3 uSun,uSunCol,uAmb,uFog,uZen;uniform float uNight,uFogD,uT,uLit;varying vec3 vW,vN,vC;varying vec2 vUV,vB;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}${FOG}${NOISE}${SHF}
   void main(){float roof=step(.5,vN.y),u=vUV.x,v=vUV.y,H=vB.y,sd=floor(vB.x+.5);
   vec2 g=vec2(u/3.2,(v-1.)/3.3),f=fract(g),cell=floor(g),fw=fwidth(g);
@@ -1241,7 +1254,7 @@ uniform vec4 uRa[8],uRb[8];
   col=mix(col,mix(uAmb*1.2,uSunCol*.6+uAmb,.3+.4*vn(vW.xz*.02+v*.02)),gl*win*(1.-on)*.65);
   col*=1.-.2*step(.75,fract(vW.y*2.2))*roof*step(vN.y,.97);col*=1.-.1*step(fract(v/.7),.08)*lmk*(1.-aa)*(1.-roof);
   vec3 em=on*wc*(.42+1.05*pow(h(cell+sd*3.1),1.6))*(.7+.6*uNight);em=mix(em,on*rm*(.68+.80*uNight),nearW*(1.-lmk)*(1.-aa));float aN=aa*smoothstep(.15,.8,uNight);
-  if(aN>0.){vec2 cs=exp2(ceil(log2(max(fw*1.6,vec2(1.))))),cl=floor(g/cs);float q1=h(cl+vec2(sd*.917,3.)),q2=h(cl.yx+sd*.31);vec3 w2=mix(vec3(1.,.64,.30),vec3(.78,.86,1.),step(.84,q2));em=mix(em,w2*wall*(.05+step(.76,q1)*(.30+.55*q2)),aN);}
+  if(aN>0.){vec2 cs=exp2(ceil(log2(max(fw*1.6,vec2(1.))))),cl=floor(g/cs);float q1=h(cl+vec2(sd*.917,3.)),q2=h(cl.yx+sd*.31);vec3 w2=mix(vec3(1.,.64,.30),vec3(.78,.86,1.),step(.84,q2));em=mix(em,w2*wall*(.05+step(1.-.48*uLit,q1)*(.30+.55*q2)),aN);}
   {float q=h(cell+sd*.7);vec3 sc=mix(vec3(.55,.5,.44),.4+.35*cos(6.283*(q+vec3(0.,.33,.67))),.6);col=mix(col,sc*(uAmb*.55+uSunCol*.12),fg*.85);em*=1.-.82*fg;}
   col+=em;
   if(shop>0.){vec2 sp=vec2(fract(u/6.),(v-.6)/2.7),pn=vec2(fract(sp.x*4.),sp.y);float fra=max(max(step(pn.x,.05),step(.95,pn.x)),max(step(sp.y,.22),max(step(abs(sp.y-.80),.018),step(.96,sp.y))));
@@ -2043,8 +2056,11 @@ return m};
    const P=[];for(let i=0;i<NP;i++){P.push({i:rnd()*promW0|0,s:rnd()*14-7,o:rnd()*2-1,dir:rnd()<.5?1:-1,v:.8+rnd()*.7,ph:rnd()*6,sc:.9+rnd()*.2,sit:rnd()<.5});
      PM[i%14].setColorAt(i/14|0,tmp.set(CL[rnd()*CL.length|0]));PCo.push(tmp.clone())}PN.forEach(m=>{for(let i=0;i<8;i++)m.setColorAt(i,tmp);m.count=0});
    PM.forEach((m,i)=>{m.count=Math.ceil((NP-i)/14)});PM.concat(PN).forEach(m=>{m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);details.push(m)});
-   const po=new THREE.Object3D();
-   peds=dt=>{if(!PM[0].visible)return;const c=cam.position;PN.forEach(m=>{m.count=0});for(let k=0;k<NP;k++){const a=P[k];if(!a.sit){a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1;if(a.s*a.dir>7){const nx=a.dir>0?nxt[a.i]:prv[a.i];if(nx<0)a.dir*=-1;else{a.i=nx;a.s=-a.dir*7}}}
+   const po=new THREE.Object3D();let pOn=NP,pCu=0,pAll=1;
+   peds=dt=>{if(!PM[0].visible)return;const c=cam.position;PN.forEach(m=>{m.count=0});
+     {const NA=Math.round(NP*LIFE.p),all=pAll;pAll=0;for(let t=0;t<(all?NP:80)&&pOn!==NA;t++){pCu=(pCu+1)%NP;const a=P[pCu],b=5*a.i;if(!a.gone===(pOn>NA)&&(all||lifeOut(promP[b],promP[b+1],130))){a.gone=!a.gone;pOn+=a.gone?-1:1;
+       if(a.gone){po.position.set(0,-1e4,0);po.rotation.set(0,0,0);po.scale.setScalar(1e-4);po.updateMatrix();PM[pCu%14].setMatrixAt(pCu/14|0,po.matrix)}}}}
+     for(let k=0;k<NP;k++){const a=P[k];if(a.gone)continue;if(!a.sit){a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1;if(a.s*a.dir>7){const nx=a.dir>0?nxt[a.i]:prv[a.i];if(nx<0)a.dir*=-1;else{a.i=nx;a.s=-a.dir*7}}}
      const b=5*a.i,onW=a.sit&&a.i>=promW0,dx=promP[b+2],dz=promP[b+3],hw=onW?promP[b+4]+2.9:promP[b+4]*.85,oo=onW?1:a.o,x=promP[b]+dx*a.s+dz*oo*hw,z=promP[b+1]+dz*a.s-dx*oo*hw,y=onW?.47:hgt(x,z)+.53;
      if(walk.on)shove(x,z,y);po.position.set(x,y,z);po.rotation.set(0,a.sit?(onW?Math.atan2(dz,-dx):Math.atan2(-dz,dx)):Math.atan2(dx*a.dir,dz*a.dir),0);po.scale.setScalar(a.sc);const h=PN[k%14],m=PM[k%14],j=k/14|0,am=onW?-1:a.sit?0:1;if(h.count<8&&(x-c.x)**2+(y-c.y)**2+(z-c.z)**2<22*22){const n=h.count++;po.updateMatrix();h.setMatrixAt(n,po.matrix);h.setColorAt(n,PCo[k]);h.geometry.attributes.aP.setXY(n,a.ph,am);po.scale.setScalar(1e-4)}po.updateMatrix();m.setMatrixAt(j,po.matrix);m.geometry.attributes.aP.setXY(j,a.ph,am)}PN.forEach(m=>{m.instanceMatrix.needsUpdate=m.geometry.attributes.aP.needsUpdate=m.instanceColor.needsUpdate=true});
      PM.forEach(m=>{m.instanceMatrix.needsUpdate=m.geometry.attributes.aP.needsUpdate=true})}}
@@ -2301,14 +2317,14 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
    const spawn=(a,R0)=>{const c=cam.position;for(let t=0;t<8;t++){const r=R0+Math.random()*(140-R0),q=Math.random()*6.283,A=G.get(Math.floor((c.x+Math.cos(q)*r)/GS)+','+Math.floor((c.z+Math.sin(q)*r)/GS));if(!A)continue;const j=(Math.random()*A.length/2|0)*2;a.w=A[j];a.s=Math.max(0,A[j+1]+Math.random()*10-5);a.side=Math.random()<.5?1:-1;if(Math.random()<.9){const w=W[a.w];let i=1;while(i<w.cum.length-1&&w.cum[i]<a.s)i++;const l=w.l,L2=w.cum[i]-w.cum[i-1]||1,t=(a.s-w.cum[i-1])/L2,dx=(l[2*i]-l[2*i-2])/L2,dz=(l[2*i+1]-l[2*i-1])/L2;let md=false;for(let q=2;q<=9&&!md;q+=1.7){const o=(w.w/2+q)*a.side;md=onRoad(l[2*i-2]+dx*L2*t+dz*o,l[2*i-1]+dz*L2*t-dx*o,.1,w.l)}if(md){a.w=-1;continue}}a.dir=Math.random()<.5?1:-1;a.o=a.to=.7+Math.random()*1.6;a.bad=0;a.nw=true;a.tn=0;return}a.w=-1};
    if(location.hash==='#walk')window.onRoadCount=()=>{let n=0,bad=0;const v=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),mm=new THREE.Matrix4();M3.forEach(m=>{for(let i=0;i<NW/NT;i++){m.getMatrixAt(i,mm);mm.decompose(v,q,sc);if(sc.x<.1)continue;n++;if(onRoad(v.x,v.z,0))bad++}});return[n,bad]};
    let pdt=.016;const pSet=(at,n,a,amp)=>{if(a.wk==null)a.wk=Math.random()<.14?7:1;const p=co.position,d=(p.x-cam.position.x)**2+(p.z-cam.position.z)**2;at.setXYZW(n,a.ph,amp>.5?a.wk:8,d<1600?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)};
-   crowd=(dt,first)=>{pdt=Math.min(dt,.05);const c=cam.position,on=c.y<230;M3.concat(H3).forEach(m=>{m.visible=on});XP.length=0;if(!on)return;cf++;
-     for(let k=0;k<NC2;k++){const a=Q[k],ty=k%NT;let m=M3[ty],j=k/NT|0;if(k===0)H3.forEach(h=>{h.count=0});let sc=0,amp=1;if(k>=NW){sc=cross(a,dt,first);amp=a.amp||0}else if(a.w<0)spawn(a,first?5:60);
+   crowd=(dt,first)=>{pdt=Math.min(dt,.05);const c=cam.position,on=c.y<230;M3.concat(H3).forEach(m=>{m.visible=on});XP.length=0;if(!on)return;cf++;const LW=Math.round(NW*LIFE.w),LX=Math.round((NC2-NW)*LIFE.w);
+     for(let k=0;k<NC2;k++){const a=Q[k],ty=k%NT;let m=M3[ty],j=k/NT|0;if(k===0)H3.forEach(h=>{h.count=0});let sc=0,amp=1;const wn=k<NW?k<LW:k-NW<LX;if(k>=NW){if(!wn&&a.x&&!a.go&&(first||lifeOut(a.x[0],a.x[1],120)))a.x=null;if(wn||a.x){sc=cross(a,dt,first);amp=a.amp||0}}else if(a.w<0&&wn)spawn(a,first?5:60);
        if(k<NW&&a.w>=0){const w=W[a.w];a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1;if(a.s<0||a.s>w.len){a.dir*=-1;a.s=Math.max(0,Math.min(w.len,a.s))}
          let i=1;while(i<w.cum.length-1&&w.cum[i]<a.s)i++;const l=w.l,L2=w.cum[i]-w.cum[i-1]||1,t=(a.s-w.cum[i-1])/L2,dx=(l[2*i]-l[2*i-2])/L2,dz=(l[2*i+1]-l[2*i-1])/L2;
          a.o+=(a.to-a.o)*Math.min(1,dt*2);const of=(w.w/2+a.o)*a.side,x=l[2*i-2]+dx*L2*t+dz*of,z=l[2*i-1]+dz*L2*t-dx*of;
          // look one stride ahead and step round whatever is there
          const ax=x+dx*a.dir*1.2,az=z+dz*a.dir*1.2;const chk=a.nw||(k+cf)%4===0;a.nw=false;if(chk&&objTop(ax,az,.3)>0)a.to=a.o>1.6?.35:2.9;
-         if(chk&&(inB(x,z)||!isLand(x,z)||onRoad(x,z,.1)))a.bad=9;else if(chk&&!(a.tn>0)&&(onRoad(ax,az,.25)||inB(ax,az))){a.dir*=-1;a.tn=1.5}a.tn=(a.tn||0)-dt;if(a.bad>2||(x-c.x)**2+(z-c.z)**2>155*155)a.w=-1;
+         if(chk&&(inB(x,z)||!isLand(x,z)||onRoad(x,z,.1)))a.bad=9;else if(chk&&!(a.tn>0)&&(onRoad(ax,az,.25)||inB(ax,az))){a.dir*=-1;a.tn=1.5}a.tn=(a.tn||0)-dt;if(a.bad>2||(x-c.x)**2+(z-c.z)**2>155*155||!wn&&(first||lifeOut(x,z,110)))a.w=-1;
          else{const y=hgt(x,z)+.54;if(walk.on)shove(x,z,y);co.position.set(x,y,z);co.rotation.set(0,Math.atan2(dx*a.dir,dz*a.dir),0);sc=a.sc}}
        if(sc&&walk.on&&(co.position.x-c.x)**2+(co.position.z-c.z)**2<.6*.6&&Math.abs(c.y-co.position.y)<4)sc=0;
        if(sc&&H3[ty].count<8&&(co.position.x-c.x)**2+(co.position.y-c.y)**2+(co.position.z-c.z)**2<24*24){const h=H3[ty],n=h.count++;co.scale.setScalar(sc);co.updateMatrix();h.setMatrixAt(n,co.matrix);h.setColorAt(n,PC[k]);pSet(h.geometry.attributes.aP,n,a,amp);sc=0}
@@ -2436,9 +2452,17 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
   world={WL,ceilAt,objTop,blocked,spawn:best||[sp0.x,sp0.z,0],topAt,hitAt,anchor,isLand,roads:[].concat(...Object.values(C.roads))};
 };
 
-let carF=0,simT=0;
+let carF=0,simT=0,carAll=1;
 const moveCars=dt=>{if(!carPts)return;carF++;simT+=dt;const a=carPts.geometry.attributes.position,UD=carPts.userData,isLand=UD.isLand,NL=150,cx=cam.position.x,cz=cam.position.z,NR=UD.NR;NR.length=0;for(const k of cars)if(k.x!=null&&!k.far&&(k.x-cx)**2+(k.z-cz)**2<360*360)NR.push(k);vN.fill(0);vH.fill(0);
-  cars.forEach((k,n)=>{k.g=k.g==null?1:k.g+((k.stop?0:1)-k.g)*Math.min(1,dt*(k.stop?6:1.5));k.s+=k.dir*k.v*k.g*dt;if(k.s>k.c.len||k.s<0){const r=UD.next(k);if(r!==1){k.s=k.dir>0?k.c.len:0;k.g=0;if(r===0){if(n<NL)k.far=true;else UD.away(k)}}}
+  const cL=Math.round(NL*Math.max(.12,LIFE.c)),cD=Math.round((cars.length-NL)*Math.max(.12,LIFE.c)),cAll=carAll;carAll=0;let cBack=0;
+  cars.forEach((k,n)=>{const wn=n<NL?n<cL:n-NL<cD;
+    if(k.gone){if(!wn||cBack>=6)return;cBack++;
+      if(n<NL&&cam.position.y<260){const c0=k.c,s0=k.s;for(let t=0;t<4&&k.gone;t++){UD.local(k,cx,cz,false);if(k.c!==c0||k.s!==s0){k.gone=false;k.far=false;k.seen=true}}}
+      else if(UD.away(k)){k.gone=false;k.x=null;if(n<NL){k.far=true;k.seen=true}}
+      if(k.gone)return}
+    else if(!wn&&(cAll||k.x!=null&&lifeOut(k.x,k.z,n<NL?200:260))){const q=k.c.q,i=q.indexOf(k);if(i>=0)q.splice(i,1);k.gone=true;k.x=k.dx=null;k.g=0;k.stop=false;
+      co.position.set(0,-1e4,0);co.rotation.set(0,0,0);co.scale.set(1e-4,1e-4,1e-4);co.updateMatrix();carBody.setMatrixAt(n,co.matrix);carCab.setMatrixAt(n,co.matrix);a.array[n*3]=a.array[n*3+2]=0;a.array[n*3+1]=-1e4;return}
+    k.g=k.g==null?1:k.g+((k.stop?0:1)-k.g)*Math.min(1,dt*(k.stop?6:1.5));k.s+=k.dir*k.v*k.g*dt;if(k.s>k.c.len||k.s<0){const r=UD.next(k);if(r!==1){k.s=k.dir>0?k.c.len:0;k.g=0;if(r===0){if(n<NL)k.far=true;else UD.away(k)}}}
     if(k.far&&cam.position.y<260){const f=!k.seen;for(let t=0;t<(f?12:2)&&k.far;t++){const c0=k.c,s0=k.s;UD.local(k,cam.position.x,cam.position.z,f);if(k.c!==c0||k.s!==s0){k.far=false;k.seen=true}}}
     const{l,cum,len}=k.c;
     let i=1;while(i<cum.length-1&&cum[i]<k.s)i++;
