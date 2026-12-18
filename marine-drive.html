@@ -5,7 +5,7 @@
 <title>Marine Drive, Mumbai</title>
 <meta name="claude:search" content="Walk and fly around a realistic Marine Drive, Mumbai, in the browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;700;800&family=Bangers&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#17131f;--board:#ffc91f;--red:#d92b23;--paper:#fff}
 *{box-sizing:border-box;min-width:0}
@@ -62,6 +62,53 @@ h2{margin:0;font-size:38px;font-weight:800;line-height:1.05}h3{margin:0 0 12px;f
 @media(prefers-reduced-motion:reduce){#hint{transition:none}}
 #tod,#tod2{width:150px;background:linear-gradient(90deg,#1d1c52 22%,#c2437c 28%,#f2a98c 31%,#9ec4e8 42%,#9ec4e8 66%,#ff9d4a 73%,#c2437c 76%,#1d1c52 82%)}
 #clk,#clk2{min-width:4.6em;font-variant-numeric:tabular-nums}select{font:inherit;min-height:44px;padding:0 10px;border-radius:9px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
+body.comic{--fh:Bangers,Mukta,system-ui,sans-serif;--ft:'Comic Neue',Mukta,system-ui,sans-serif;--dots:radial-gradient(circle,rgba(23,19,31,.2) 1.1px,transparent 1.6px) 0 0/7px 7px;--hard:5px 5px 0 var(--ink);font-family:var(--ft);font-weight:700}
+body.comic button,body.comic select,body.comic label,body.comic output,body.comic h1,body.comic h2,body.comic h3,body.comic #here span,body.comic #alt{font-family:var(--fh);font-weight:400;letter-spacing:.04em}
+body.comic [lang=mr]{font-family:Mukta,system-ui,sans-serif;font-weight:800;letter-spacing:0}
+body.comic .line button,body.comic #hud .board p,body.comic dd{font-family:var(--ft);font-weight:700;letter-spacing:0}
+body.comic .board,body.comic .sheet,body.comic #menu,body.comic #ask,body.comic .nt-chat,body.comic .nt-card{border-radius:0;border:3px solid var(--ink);box-shadow:var(--hard)}
+body.comic .board,body.comic #ask{background:var(--dots),var(--board)}
+body.comic #hud .board{transform:rotate(-1.2deg)}
+body.comic #here{transform:rotate(-1deg)}body.comic #here span{font-size:19px}
+body.comic .go{border-radius:0;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font-family:var(--fh);font-weight:400;font-size:25px;letter-spacing:.06em}
+body.comic .go:active,body.comic #menu:active,body.comic #jump:active,body.comic #swing:active,body.comic #down:active,body.comic .nt-btn:active,body.comic .nt-bar button:active,body.comic .sheet footer button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+body.comic #bar{border-top:4px solid var(--ink)}
+body.comic #msg{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1.5deg);max-width:calc(100% - 32px);padding:12px 22px 9px;text-align:center;background:var(--dots),var(--board);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);font:400 24px/1.15 var(--fh);letter-spacing:.04em}
+body.comic #menu{background:var(--board);padding:0 16px;font-size:21px}
+body.comic #ask{font-size:21px}
+body.comic #alt{text-shadow:2px 2px 0 var(--ink),-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink)}body.comic #alt b{font-weight:400;font-size:48px}
+body.comic #hint{background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px 14px;text-shadow:none}
+body.comic .lab{font-family:var(--fh);font-weight:400;font-size:17px;letter-spacing:.04em;text-shadow:2px 2px 0 var(--ink),-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink)}
+body.comic #edge{background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:8px 14px 5px;font:400 22px/1.15 var(--fh)!important;letter-spacing:.04em;text-shadow:none!important}
+body.comic kbd{font:400 16px/1 var(--fh);letter-spacing:.04em;border-radius:0;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:5px 6px 3px}
+body.comic .keys kbd,body.comic #ask kbd{background:var(--board);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+body.comic #pause{background:rgba(36,14,66,.55)}
+@media(pointer:fine){body.comic #pause{background:radial-gradient(circle,rgba(10,4,20,.45) 1.5px,transparent 2px) 0 0/9px 9px,rgba(36,14,66,.55)}}
+body.comic .sheet{padding:10px;display:grid;gap:10px}
+body.comic .sheet header,body.comic .trip,body.comic .sheet footer,body.comic .keys section{border:3px solid var(--ink)}
+body.comic .sheet header{background:var(--dots),var(--board)}
+body.comic h2{font-size:44px;transform:rotate(-1.5deg)}body.comic h3{font-size:24px}
+body.comic .keys{gap:10px;padding:0}body.comic .keys section{padding:16px 18px}
+body.comic .trip{background:var(--paper)}
+body.comic .sheet footer button{text-decoration:none;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:0 14px;background:var(--paper);font-size:19px}
+body.comic input[type=range]{border:2px solid var(--ink);height:14px;border-radius:0}
+body.comic input[type=range]::-webkit-slider-thumb{background:var(--board);border:4px solid var(--ink)}body.comic input[type=range]::-moz-range-thumb{background:var(--board);border:4px solid var(--ink)}
+body.comic select{border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);font-size:18px}
+body.comic #comic{accent-color:var(--red);width:22px;height:22px}
+body.comic #joy{background:radial-gradient(circle,rgba(255,255,255,.6) 1.5px,transparent 2px) 0 0/8px 8px,rgba(23,19,31,.22);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px #fff}
+body.comic #knob{box-shadow:3px 3px 0 var(--ink)}
+body.comic #jump,body.comic #swing,body.comic #down{font-size:24px;letter-spacing:.05em;box-shadow:4px 4px 0 var(--ink)}
+body.comic #swing{background:var(--dots),var(--board)}
+body.comic .nt-bar button{border-radius:0;border:2px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 var(--ink);font:400 16px var(--fh);letter-spacing:.05em}
+body.comic .nt-feed{gap:12px}
+body.comic .nt-feed div{position:relative;border-radius:18px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:700 15px var(--ft);padding:5px 14px}
+body.comic .nt-feed div::after{content:'';position:absolute;left:20px;bottom:-8px;width:12px;height:12px;background:var(--paper);border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+body.comic .nt-chat,body.comic .nt-card{font-family:var(--ft);font-weight:700}
+body.comic .nt-head{background:var(--dots),var(--board);font-size:22px;letter-spacing:.05em;font-family:var(--fh);font-weight:400}
+body.comic .nt-top{background:var(--dots),var(--board);border-bottom-width:3px}body.comic .nt-top h3{font-size:28px;font-weight:400}
+body.comic .nt-card input[type=text],body.comic .nt-form input{border-radius:0;border-width:3px;font-family:var(--ft);font-weight:700}
+body.comic .nt-btn,body.comic .nt-list button{border-radius:0;border-width:3px;box-shadow:3px 3px 0 var(--ink)}
+body.comic .nt-btn{font:400 17px var(--fh);letter-spacing:.05em}body.comic .nt-list button{font-family:var(--ft);font-weight:700}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="labs"></div>
@@ -2632,18 +2679,23 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   // tell the room who you are: your tag (checked with Supabase when signed in) and, if you chose to, your socials
   const intro=async()=>{tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{}});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
   // ---- canvas sprites: the gamer tag, and a speech bubble
-  const rr=(g,x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.fill()};
+  // with the comic look on (body.comic) the tag is a yellow caption box and the bubble an inked speech balloon (blender/patch_comicui.py)
+  const CO=()=>document.body.classList.contains('comic'),INK='#17131f';
+  const rrp=(g,x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()},rr=(g,x,y,w,h,r)=>{rrp(g,x,y,w,h,r);g.fill()};
   const paint=(s,c)=>{if(s.material.map)s.material.map.dispose();s.material.map=new THREE.CanvasTexture(c);s.material.needsUpdate=true};
-  const tag=p=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=256;c.height=64;g.font='600 30px Mukta,system-ui,sans-serif';const tw=Math.min(p.v?150:176,g.measureText(p.name).width),w=tw+(p.v?82:56);
-    g.fillStyle='rgba(20,8,40,.6)';rr(g,128-w/2,8,w,48,24);
-    g.fillStyle='#'+new THREE.Color(p.col).getHexString();g.beginPath();g.arc(128-w/2+22,32,7,0,7);g.fill();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(p.name,128-w/2+36,33,tw);
+  const tag=p=>{const co=CO(),c=document.createElement('canvas'),g=c.getContext('2d');c.width=256;c.height=64;g.font=co?'32px Bangers,Mukta,system-ui,sans-serif':'600 30px Mukta,system-ui,sans-serif';const tw=Math.min(p.v?150:176,g.measureText(p.name).width),w=tw+(p.v?82:56);
+    if(co){const x=128-w/2-2,y=7;g.fillStyle=INK;g.fillRect(x+5,y+5,w,44);g.fillStyle='#ffc91f';g.fillRect(x,y,w,44);g.lineWidth=4;g.strokeStyle=INK;g.strokeRect(x+2,y+2,w-4,40)}
+    else{g.fillStyle='rgba(20,8,40,.6)';rr(g,128-w/2,8,w,48,24)}
+    g.fillStyle='#'+new THREE.Color(p.col).getHexString();g.beginPath();g.arc(128-w/2+22,32,7,0,7);g.fill();if(co){g.lineWidth=3;g.strokeStyle=INK;g.stroke()}g.fillStyle=co?INK:'#fff';g.textBaseline='middle';g.fillText(p.name,128-w/2+36,co?31:33,tw);
     if(p.v){const x=128-w/2+36+tw+16;g.fillStyle='#1d9bf0';g.beginPath();g.arc(x,32,11,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=3.5;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(x-5,32);g.lineTo(x-1.5,36);g.lineTo(x+5.5,27.5);g.stroke()}
     paint(p.av.tag,c)};
-  const bubble=(s,text)=>{const c=document.createElement('canvas'),g=c.getContext('2d'),F='500 28px Mukta,system-ui,sans-serif',W=440;c.width=512;g.font=F;
+  const bubble=(s,text)=>{const co=CO(),c=document.createElement('canvas'),g=c.getContext('2d'),F=co?'700 28px "Comic Neue",Mukta,system-ui,sans-serif':'500 28px Mukta,system-ui,sans-serif',W=440;c.width=512;g.font=F;
     const lines=[];let cur='';for(const w of text.split(' ')){const t=cur?cur+' '+w:w;if(g.measureText(t).width<=W||!cur)cur=t;else{lines.push(cur);cur=w}if(lines.length===3)break}if(cur&&lines.length<3)lines.push(cur);
     if(lines.length===3&&lines.join(' ').length<text.length)lines[2]=lines[2].replace(/.{0,2}$/,'…');
     const lw=Math.min(W,Math.max(...lines.map(l=>g.measureText(l).width))),h=lines.length*36+24;c.height=h+16;g.font=F;
-    g.fillStyle='rgba(255,255,255,.94)';rr(g,256-lw/2-16,0,lw+32,h,18);g.beginPath();g.moveTo(244,h-1);g.lineTo(256,h+14);g.lineTo(268,h-1);g.fill();
+    if(co){const tail=(a,b,t)=>{g.beginPath();g.moveTo(a,h-b);g.lineTo(252,h+t);g.lineTo(512-a-8,h-b)};g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=4;g.lineJoin='round';
+      tail(240,3,13);g.fill();g.stroke();rrp(g,256-lw/2-18,3,lw+36,h-5,22);g.fill();g.stroke();tail(244,6,9);g.fill()}
+    else{g.fillStyle='rgba(255,255,255,.94)';rr(g,256-lw/2-16,0,lw+32,h,18);g.beginPath();g.moveTo(244,h-1);g.lineTo(256,h+14);g.lineTo(268,h-1);g.fill()}
     g.fillStyle='#17131f';g.textBaseline='middle';g.textAlign='center';lines.forEach((l,i)=>g.fillText(l,256,12+18+i*36,W));
     paint(s,c);s.userData.h=c.height/512;s.visible=true};
   const sprite=()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));s.renderOrder=3;return s};
@@ -2660,8 +2712,11 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const drop=id=>{const p=P.get(id);if(!p)return;if(p.av){const a=p.av;G.remove(a.root,a.rope);a.mats.forEach(m=>m.dispose());[a.tag,a.bub].forEach(s=>{s.material.map&&s.material.map.dispose();s.material.dispose()});a.mixer.stopAllAction()}P.delete(id)};
   const add=(id,nm,v,s)=>{let p=P.get(id);if(!p){p={id,name:nm||'Player '+id,v:!!v,s:s&&typeof s==='object'?s:{},col:COL[id%COL.length],snaps:[],last:0,av:null,cur:null,d2:0,said:null};P.set(id,p)}
     else if(nm&&(nm!==p.name||!!v!==p.v)){p.name=nm;p.v=!!v;if(p.av)tag(p)}return p};
+  // the comic switch changed: redraw tags and any bubble on screen, once the comic fonts are in
+  const reink=()=>{const now=performance.now()/1000;for(const p of P.values())if(p.av){tag(p);if(p.said&&now<p.said.until)bubble(p.av.bub,p.said.text)}if(mine.t&&now<mine.until)bubble(mine.b,mine.t)};
+  addEventListener('mdcomic',()=>{const f=document.fonts;(CO()&&f&&f.load?Promise.all([f.load('32px Bangers'),f.load('700 28px "Comic Neue"')]):Promise.resolve()).then(reink,reink)});
   const clear=()=>{for(const id of[...P.keys()])drop(id)};
-  const say=(id,text)=>{const now=performance.now()/1000;if(id===me){bubble(mine.b,text);mine.until=now+SAY;SOCIAL.message({id,name:SOCIAL.me.tag||'You',v:SOCIAL.me.v,col:COL[id%COL.length]},text);return}
+  const say=(id,text)=>{const now=performance.now()/1000;if(id===me){bubble(mine.b,text);mine.t=text;mine.until=now+SAY;SOCIAL.message({id,name:SOCIAL.me.tag||'You',v:SOCIAL.me.v,col:COL[id%COL.length]},text);return}
     const p=P.get(id);if(!p||SOCIAL.blocked(id))return;p.said={text,until:now+SAY};if(p.av)bubble(p.av.bub,text);SOCIAL.message(p,text)};
   // ---- packets: 0 id (the server writes it), 1 flags (1 rope), 4..15 position, 16..23 angles x 10000, 24..30 clip weights x 255, 31..32 walk and run speed x 50, 36..47 rope anchor
   const ang=x=>Math.max(-32767,Math.min(32767,Math.round(Math.atan2(Math.sin(x),Math.cos(x))*1e4)));
@@ -2874,7 +2929,7 @@ const labs=LB.map(([t,la,lo,y])=>{const d=document.createElement('div');d.classN
 const pv=new THREE.Vector3();
 const lq=[];
 const EDGE=[[113.6, 4539.9], [140.8, 4498.9], [167.5, 4457.6], [191.6, 4414.6], [215.2, 4371.3], [237.5, 4327.9], [258.1, 4284.4], [277.4, 4239.8], [296.2, 4194.7], [313.8, 4149.2], [330.8, 4103.5], [344.8, 4056.8], [357.4, 4009.8], [366.8, 3961.9], [376.8, 3912.5], [386.8, 3862.5], [394.2, 3812.5], [400.1, 3762.5], [405.8, 3712.5], [411.1, 3662.5], [413.4, 3612.5], [413.6, 3562.5], [413.4, 3512.5], [412.1, 3462.5], [408.6, 3412.5], [403.5, 3362.5], [396.0, 3312.5], [386.9, 3262.5], [376.8, 3212.7], [366.1, 3164.7], [354.5, 3117.8], [340.4, 3071.2], [324.3, 3025.1], [303.9, 2978.6], [281.5, 2934.4], [259.1, 2890.7]].sort((a,b)=>a[1]-b[1]),edgeX=z=>{let i=1;while(i<EDGE.length-1&&EDGE[i][1]<z)i++;const a=EDGE[i-1],b=EDGE[i],t=Math.max(0,Math.min(1,(z-a[1])/(b[1]-a[1]||1)));return a[0]+(b[0]-a[0])*t};
-let edT=0;const edgeEl=document.createElement('div');edgeEl.style.cssText='position:fixed;z-index:2;left:50%;bottom:120px;transform:translateX(-50%);font-weight:700;font-size:18px;text-shadow:0 1px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center';edgeEl.textContent='Marine Drive ends here for now';document.body.appendChild(edgeEl);
+let edT=0;const edgeEl=document.createElement('div');edgeEl.id='edge';edgeEl.style.cssText='position:fixed;z-index:2;left:50%;bottom:120px;transform:translateX(-50%);font-weight:700;font-size:18px;text-shadow:0 1px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center';edgeEl.textContent='Marine Drive ends here for now';document.body.appendChild(edgeEl);
 const edge=(x,y,z,v)=>{const Z=Math.max(2900,Math.min(4480,z)),e=edgeX(Z),X=Math.max(e-260,Math.min(e+215,x)),Y=Math.min(y,130);if(X!==x)v.x=0;if(Z!==z)v.z=0;if(Y!==y&&v.y>0)v.y=0;const hit=X!==x||Z!==z;if(hit)edT=performance.now();const o=performance.now()-edT<1400&&edT?'1':'0';if(edgeEl.style.opacity!==o)edgeEl.style.opacity=o;return[X,Y,Z]};
 const HERE=[['गिरगाव','Girgaon',18.9496,72.8283],['गिरगाव','Girgaon',18.9475,72.8290],['गिरगाव','Girgaon',18.9485,72.8260],['गिरगाव','Girgaon',18.9513,72.8285],['वांद्रे किल्ला','Bandra Fort',19.0422,72.8189],['बँडस्टँड','Bandstand',19.0470,72.8198],['बँडस्टँड','Bandstand',19.0505,72.8214],['बँडस्टँड','Bandstand',19.0540,72.8228],['माउंट मेरी','Mount Mary',19.0466,72.8226],['हिल रोड','Hill Road',19.0530,72.8275],['कार्टर रोड','Carter Road',19.0610,72.8222],['कार्टर रोड','Carter Road',19.0650,72.8228],['कार्टर रोड','Carter Road',19.0695,72.8226],['पाली हिल','Pali Hill',19.0675,72.8276],['पाली हिल','Pali Hill',19.0640,72.8285],['खार','Khar',19.0700,72.8360],['वांद्रे स्टेशन','Bandra Station',19.0551,72.8398],['मरीन ड्राइव्ह','Marine Drive',18.9430,72.8236],['मरीन ड्राइव्ह','Marine Drive',18.9390,72.8234],['मरीन ड्राइव्ह','Marine Drive',18.9345,72.8228],['नरीमन पॉइंट','Nariman Point',18.9262,72.8225],['कुलाबा कॉजवे','Colaba Causeway',18.9240,72.8319],['कुलाबा कॉजवे','Colaba Causeway',18.9222,72.8311],['चर्चगेट','Churchgate',18.9345,72.8268],['वानखेडे','Wankhede Stadium',18.9389,72.8258],['छत्रपती शिवाजी महाराज टर्मिनस','CSMT',18.9400,72.8350],['फोर्ट','Fort',18.9335,72.8350],['काळा घोडा','Kala Ghoda',18.9280,72.8325],['गेटवे ऑफ इंडिया','Gateway of India',18.9220,72.8343],['कुलाबा','Colaba',18.9100,72.8180],['गिरगाव चौपाटी','Girgaon Chowpatty',18.9545,72.8135],['गिरगाव','Girgaon',18.9530,72.8200],['मलबार हिल','Malabar Hill',18.9550,72.8035],['ग्रँट रोड','Grant Road',18.9640,72.8165],['मुंबई सेंट्रल','Mumbai Central',18.9700,72.8195],['हाजी अली','Haji Ali',18.9810,72.8100],['महालक्ष्मी','Mahalaxmi',18.9825,72.8235],['लोअर परळ','Lower Parel',18.9950,72.8290],['वरळी','Worli',19.0030,72.8165],['सी लिंक','Sea Link',19.0280,72.8150],['दादर','Dadar',19.0180,72.8430],['माहीम','Mahim',19.0400,72.8400],['वांद्रे','Bandra',19.0540,72.8300],['भायखळा','Byculla',18.9760,72.8330],['मशीद बंदर','Masjid Bunder',18.9520,72.8380]].map(h=>[h[0],h[1],L(h[2],h[3])]);let hN=0,hW='';
 const drawLabels=()=>{lq.length=0;labs.forEach(o=>{const{d,p}=o;pv.copy(p).project(cam);o.z=cam.position.distanceTo(p);o.x=(pv.x+1)/2*innerWidth;o.y=(1-pv.y)/2*innerHeight;o.v=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05&&o.z<3000&&o.z>(walk.on?260:0)&&!(walk.on&&o.y<130&&(o.x<420||o.x>innerWidth-190))});
@@ -3015,7 +3070,7 @@ if(/[?&]fps\b/.test(location.search)){const FPSD=document.createElement('div'),g
   ren.info.autoReset=false;let n=0,cs=0,t1=performance.now(),cpu=0;const SL=ren.setAnimationLoop.bind(ren);
   ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{ren.info.reset();const t0=performance.now();cb(t,f);cs+=performance.now()-t0;n++;if(t0-t1>500){const fps=n*1e3/(t0-t1);cpu=cs/n;n=0;cs=0;t1=t0;
     FPSD.textContent=fps.toFixed(0)+' fps  frame '+(1e3/fps).toFixed(1)+' ms  script '+cpu.toFixed(1)+' ms\n'+Math.round(innerWidth*ren.getPixelRatio()*rs)+'x'+Math.round(innerHeight*ren.getPixelRatio()*rs)+'  scale '+rs.toFixed(2)+'  glow '+(noGlow?'off':'on')+'  low fx '+(LQ.on?'on':'off')+'\n'+ren.info.render.calls+' draws  '+(ren.info.render.triangles/1e3|0)+'k tris\n'+GPU}}))}
-let COMIC=false;{const cb=$('#comic'),set=on=>{COMIC=on;cb.checked=on;mFinal.uniforms.uCo.value=on?1:0;document.body.classList.toggle('comic',on);try{localStorage.setItem('mdComic',on?'1':'0')}catch(_){}};
+let COMIC=false;{const cb=$('#comic'),set=on=>{COMIC=on;cb.checked=on;mFinal.uniforms.uCo.value=on?1:0;document.body.classList.toggle('comic',on);dispatchEvent(new Event('mdcomic'));try{localStorage.setItem('mdComic',on?'1':'0')}catch(_){}};
  let st='';try{st=localStorage.getItem('mdComic')||''}catch(_){}set(/[?&]comic\b/.test(location.search)||st==='1');cb.addEventListener('change',()=>set(cb.checked))}
 let bw=1,bh=1,rs=1,ftA=16,lastT=performance.now(),lastAdj=0;const adj={t:0,r:1,hold:0};
 const sRT=new THREE.WebGLRenderTarget(SHR,SHR,{depthBuffer:true,depthTexture:new THREE.DepthTexture(SHR,SHR,THREE.UnsignedIntType)});U.uSh.value=sRT.depthTexture;

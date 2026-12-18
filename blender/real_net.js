@@ -18,18 +18,23 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   // tell the room who you are: your tag (checked with Supabase when signed in) and, if you chose to, your socials
   const intro=async()=>{tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{}});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
   // ---- canvas sprites: the gamer tag, and a speech bubble
-  const rr=(g,x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.fill()};
+  // with the comic look on (body.comic) the tag is a yellow caption box and the bubble an inked speech balloon (blender/patch_comicui.py)
+  const CO=()=>document.body.classList.contains('comic'),INK='#17131f';
+  const rrp=(g,x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()},rr=(g,x,y,w,h,r)=>{rrp(g,x,y,w,h,r);g.fill()};
   const paint=(s,c)=>{if(s.material.map)s.material.map.dispose();s.material.map=new THREE.CanvasTexture(c);s.material.needsUpdate=true};
-  const tag=p=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=256;c.height=64;g.font='600 30px Mukta,system-ui,sans-serif';const tw=Math.min(p.v?150:176,g.measureText(p.name).width),w=tw+(p.v?82:56);
-    g.fillStyle='rgba(20,8,40,.6)';rr(g,128-w/2,8,w,48,24);
-    g.fillStyle='#'+new THREE.Color(p.col).getHexString();g.beginPath();g.arc(128-w/2+22,32,7,0,7);g.fill();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(p.name,128-w/2+36,33,tw);
+  const tag=p=>{const co=CO(),c=document.createElement('canvas'),g=c.getContext('2d');c.width=256;c.height=64;g.font=co?'32px Bangers,Mukta,system-ui,sans-serif':'600 30px Mukta,system-ui,sans-serif';const tw=Math.min(p.v?150:176,g.measureText(p.name).width),w=tw+(p.v?82:56);
+    if(co){const x=128-w/2-2,y=7;g.fillStyle=INK;g.fillRect(x+5,y+5,w,44);g.fillStyle='#ffc91f';g.fillRect(x,y,w,44);g.lineWidth=4;g.strokeStyle=INK;g.strokeRect(x+2,y+2,w-4,40)}
+    else{g.fillStyle='rgba(20,8,40,.6)';rr(g,128-w/2,8,w,48,24)}
+    g.fillStyle='#'+new THREE.Color(p.col).getHexString();g.beginPath();g.arc(128-w/2+22,32,7,0,7);g.fill();if(co){g.lineWidth=3;g.strokeStyle=INK;g.stroke()}g.fillStyle=co?INK:'#fff';g.textBaseline='middle';g.fillText(p.name,128-w/2+36,co?31:33,tw);
     if(p.v){const x=128-w/2+36+tw+16;g.fillStyle='#1d9bf0';g.beginPath();g.arc(x,32,11,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=3.5;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(x-5,32);g.lineTo(x-1.5,36);g.lineTo(x+5.5,27.5);g.stroke()}
     paint(p.av.tag,c)};
-  const bubble=(s,text)=>{const c=document.createElement('canvas'),g=c.getContext('2d'),F='500 28px Mukta,system-ui,sans-serif',W=440;c.width=512;g.font=F;
+  const bubble=(s,text)=>{const co=CO(),c=document.createElement('canvas'),g=c.getContext('2d'),F=co?'700 28px "Comic Neue",Mukta,system-ui,sans-serif':'500 28px Mukta,system-ui,sans-serif',W=440;c.width=512;g.font=F;
     const lines=[];let cur='';for(const w of text.split(' ')){const t=cur?cur+' '+w:w;if(g.measureText(t).width<=W||!cur)cur=t;else{lines.push(cur);cur=w}if(lines.length===3)break}if(cur&&lines.length<3)lines.push(cur);
     if(lines.length===3&&lines.join(' ').length<text.length)lines[2]=lines[2].replace(/.{0,2}$/,'…');
     const lw=Math.min(W,Math.max(...lines.map(l=>g.measureText(l).width))),h=lines.length*36+24;c.height=h+16;g.font=F;
-    g.fillStyle='rgba(255,255,255,.94)';rr(g,256-lw/2-16,0,lw+32,h,18);g.beginPath();g.moveTo(244,h-1);g.lineTo(256,h+14);g.lineTo(268,h-1);g.fill();
+    if(co){const tail=(a,b,t)=>{g.beginPath();g.moveTo(a,h-b);g.lineTo(252,h+t);g.lineTo(512-a-8,h-b)};g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=4;g.lineJoin='round';
+      tail(240,3,13);g.fill();g.stroke();rrp(g,256-lw/2-18,3,lw+36,h-5,22);g.fill();g.stroke();tail(244,6,9);g.fill()}
+    else{g.fillStyle='rgba(255,255,255,.94)';rr(g,256-lw/2-16,0,lw+32,h,18);g.beginPath();g.moveTo(244,h-1);g.lineTo(256,h+14);g.lineTo(268,h-1);g.fill()}
     g.fillStyle='#17131f';g.textBaseline='middle';g.textAlign='center';lines.forEach((l,i)=>g.fillText(l,256,12+18+i*36,W));
     paint(s,c);s.userData.h=c.height/512;s.visible=true};
   const sprite=()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));s.renderOrder=3;return s};
@@ -46,8 +51,11 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const drop=id=>{const p=P.get(id);if(!p)return;if(p.av){const a=p.av;G.remove(a.root,a.rope);a.mats.forEach(m=>m.dispose());[a.tag,a.bub].forEach(s=>{s.material.map&&s.material.map.dispose();s.material.dispose()});a.mixer.stopAllAction()}P.delete(id)};
   const add=(id,nm,v,s)=>{let p=P.get(id);if(!p){p={id,name:nm||'Player '+id,v:!!v,s:s&&typeof s==='object'?s:{},col:COL[id%COL.length],snaps:[],last:0,av:null,cur:null,d2:0,said:null};P.set(id,p)}
     else if(nm&&(nm!==p.name||!!v!==p.v)){p.name=nm;p.v=!!v;if(p.av)tag(p)}return p};
+  // the comic switch changed: redraw tags and any bubble on screen, once the comic fonts are in
+  const reink=()=>{const now=performance.now()/1000;for(const p of P.values())if(p.av){tag(p);if(p.said&&now<p.said.until)bubble(p.av.bub,p.said.text)}if(mine.t&&now<mine.until)bubble(mine.b,mine.t)};
+  addEventListener('mdcomic',()=>{const f=document.fonts;(CO()&&f&&f.load?Promise.all([f.load('32px Bangers'),f.load('700 28px "Comic Neue"')]):Promise.resolve()).then(reink,reink)});
   const clear=()=>{for(const id of[...P.keys()])drop(id)};
-  const say=(id,text)=>{const now=performance.now()/1000;if(id===me){bubble(mine.b,text);mine.until=now+SAY;SOCIAL.message({id,name:SOCIAL.me.tag||'You',v:SOCIAL.me.v,col:COL[id%COL.length]},text);return}
+  const say=(id,text)=>{const now=performance.now()/1000;if(id===me){bubble(mine.b,text);mine.t=text;mine.until=now+SAY;SOCIAL.message({id,name:SOCIAL.me.tag||'You',v:SOCIAL.me.v,col:COL[id%COL.length]},text);return}
     const p=P.get(id);if(!p||SOCIAL.blocked(id))return;p.said={text,until:now+SAY};if(p.av)bubble(p.av.bub,text);SOCIAL.message(p,text)};
   // ---- packets: 0 id (the server writes it), 1 flags (1 rope), 4..15 position, 16..23 angles x 10000, 24..30 clip weights x 255, 31..32 walk and run speed x 50, 36..47 rope anchor
   const ang=x=>Math.max(-32767,Math.min(32767,Math.round(Math.atan2(Math.sin(x),Math.cos(x))*1e4)));
