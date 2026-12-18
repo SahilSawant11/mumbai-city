@@ -136,6 +136,19 @@ R("const hold=(el,on,off)=>","""{let jid=null;
  const up=e=>{if(e.pointerId!==jid)return;jid=null;e.stopPropagation();joyEnd();knob.style.background='';joy.style.left=joy.style.top=joy.style.bottom='';look.moved=99};
  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
 const hold=(el,on,off)=>""")
+# phones: let go of each decoded picture once it is on the GPU, and halve the sky.
+# Cars, people, ground and the hero keep about 250 MB of decoded pictures in page
+# memory otherwise, which is what made iPhone Safari close the tab.
+R("const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;\n",
+  "const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;\n"
+  "// phones: once a picture is on the GPU, drop the decoded copy kept in page memory\n"
+  "if(LITE){const LD=THREE.TextureLoader.prototype.load,DOT=document.createElement('canvas');DOT.width=DOT.height=1;\n"
+  "  THREE.TextureLoader.prototype.load=function(u,ok,pr,er){const t=LD.call(this,u,ok,pr,er);t.onUpdate=()=>{t.image=DOT;t.onUpdate=null};return t}}\n"
+  "// phones: half-size sky (every other texel), and no page copy once uploaded\n"
+  "const halfSky=t=>{const I=t.image,W=I.width,w=W>>1,h=I.height>>1,D=I.data,k=D.length/(W*I.height),o=new D.constructor(w*h*k);\n"
+  "  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*2*W+x*2)*k,j=(y*w+x)*k;for(let c=0;c<k;c++)o[j+c]=D[i+c]}\n"
+  "  t.image={data:o,width:w,height:h};t.onUpdate=()=>{t.image={data:null,width:w,height:h};t.onUpdate=null}};\n")
+R("t.generateMipmaps=false;U.tSky.value=t;","t.generateMipmaps=false;if(LITE)halfSky(t);U.tSky.value=t;")
 # ---------------------------------------------------------------- comic look (menu switch, or ?comic): ink outlines from depth, flat colour bands, halftone dots in the shade,
 # a bolder dusk grade, misprinted colour edges (not on phones) and the hero animated on twos. All in the last screen pass, so off costs nothing
 R('<button id="leave">Back to the title screen</button></footer>','<label><input id="comic" type="checkbox"> Comic look</label><button id="leave">Back to the title screen</button></footer>')
