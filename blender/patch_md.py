@@ -73,8 +73,8 @@ R("  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;","  [nx,ny,nz]=edge(nx,
 R("const ren=new THREE.WebGLRenderer({canvas:cv,antialias:false});\nren.setPixelRatio(Math.min(devicePixelRatio,2));",
 """const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;
 let ren;try{const o={alpha:false,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'default'},gl=cv.getContext('webgl2',o)||cv.getContext('webgl',o);if(!gl)throw Error('no WebGL');
-  // phones: report a 2048 px texture limit, so three.js shrinks any image or canvas texture bigger than that before upload (the ground paint is held to 1024 below)
-  if(LITE){const gp=gl.getParameter.bind(gl);gl.getParameter=q=>q===gl.MAX_TEXTURE_SIZE?Math.min(2048,gp(q)):gp(q)}
+  // phones: report a 1024 px texture limit (2048 brought the iPhone reloads back), so three.js shrinks any image or canvas texture bigger than that before upload (the ground paint is held to 1024 below)
+  if(LITE){const gp=gl.getParameter.bind(gl);gl.getParameter=q=>q===gl.MAX_TEXTURE_SIZE?Math.min(1024,gp(q)):gp(q)}
   ren=new THREE.WebGLRenderer({canvas:cv,context:gl,antialias:false})}catch(e){msg.textContent='This browser cannot show 3D. Check that WebGL is turned on, or try another browser.';throw e}
 ren.setPixelRatio(LITE?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,2));let noGlow=0;""")
 # phones: when the frame rate drops, turn the glow off first, then lower resolution, never below 1 pixel per CSS pixel
@@ -95,8 +95,8 @@ for key,n in (("const SHF=`",6),("q.xy+=jt/2048.",4)):
 # ground paint stays at 1024 px on phones
 R("paint(M.x0,M.z0,WX,WZ,2048)","paint(M.x0,M.z0,WX,WZ,LITE?1024:2048)")
 R("Math.min(3072,ren.capabilities.maxTextureSize)","(LITE?1024:Math.min(3072,ren.capabilities.maxTextureSize))",2)
-# wall atlas: 384 px tiles become 288 px on phones (two 64-layer arrays, about 100 MB of GPU memory down to 57), and the CPU copy is dropped once uploaded
-R("const S=A[0].width/8,n=S*S*4,c=document.createElement('canvas');c.width=A[0].width;c.height=S;","const WA=LITE?A[0].width*3>>2:A[0].width,S=WA/8,n=S*S*4,c=document.createElement('canvas');c.width=WA;c.height=S;")
+# wall atlas: 384 px tiles become 192 px on phones (two 64-layer arrays, about 100 MB of GPU memory down to 25; 288 px brought the reloads back), and the CPU copy is dropped once uploaded
+R("const S=A[0].width/8,n=S*S*4,c=document.createElement('canvas');c.width=A[0].width;c.height=S;","const WA=LITE?A[0].width>>1:A[0].width,S=WA/8,n=S*S*4,c=document.createElement('canvas');c.width=WA;c.height=S;")
 R("const D=A.map(i=>{g.drawImage(i,0,-r*S);","const D=A.map(i=>{g.drawImage(i,0,-r*S,WA,WA);")
 R("t.unpackAlignment=4;t.needsUpdate=true;return t};tu.tA.value=mk(a)","t.unpackAlignment=4;t.needsUpdate=true;if(LITE)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t};tu.tA.value=mk(a)")
 open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))
