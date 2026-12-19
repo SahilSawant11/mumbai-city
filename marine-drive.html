@@ -39,7 +39,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 #here{display:none;position:fixed;z-index:2;left:max(20px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));padding:13px 22px 11px;text-align:center;min-width:170px}
 #here b{display:block;font-size:25px;line-height:1.1;font-weight:800}#here span{font-weight:700;font-size:16px;line-height:1.15}
 #alt{display:none;position:fixed;z-index:2;left:50%;bottom:26px;transform:translateX(-50%);font-size:17px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 1px 8px rgba(30,12,55,.9)}#alt b{font-size:42px;font-weight:800;line-height:1}
-#moves{display:none;position:fixed;right:120px;bottom:40px;z-index:2;touch-action:none;width:68px;height:68px;border-radius:50%;background:var(--paper);color:var(--ink);border:4px solid var(--ink);font-weight:800;font-size:15px}#mvs{display:none;position:fixed;right:118px;bottom:122px;z-index:2;flex-direction:column;gap:8px}#mvs button{width:72px;height:46px;border-radius:23px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);font-weight:800;font-size:16px;touch-action:none}@media(pointer:coarse){.walking:not(.flying) #moves{display:block}.walking:not(.flying) #mvs.on{display:flex}}body.comic #moves,body.comic #mvs button{font-family:Bangers,Mukta,system-ui,sans-serif;font-size:19px;letter-spacing:.05em;box-shadow:3px 3px 0 var(--ink)}body.comic #moves:active,body.comic #mvs button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}#hint{display:none;position:fixed;z-index:2;left:max(20px,env(safe-area-inset-left));bottom:22px;transition:opacity .6s;text-shadow:0 1px 6px rgba(30,12,55,.95)}#hint.off{opacity:0}
+#mvs{display:none}#mvs button{position:fixed;z-index:2;touch-action:none;padding:0;border-radius:50%;background:var(--paper);color:var(--ink);border:3px solid var(--ink);font-weight:800;font-size:13px;width:52px;height:52px}#mvs [data-mv=punch]{right:118px;bottom:36px;width:74px;height:74px;border-width:4px;font-size:16px}#mvs [data-mv=kick]{right:127px;bottom:122px;width:58px;height:58px;font-size:14px}#mvs [data-mv=hug]{right:40px;bottom:228px}#mvs [data-mv=sit]{right:40px;bottom:290px}@media(pointer:coarse){.walking:not(.flying) #mvs{display:block}}body.comic #mvs button{font-family:Bangers,Mukta,system-ui,sans-serif;font-size:17px;letter-spacing:.05em;box-shadow:3px 3px 0 var(--ink)}body.comic #mvs [data-mv=punch]{font-size:21px;background:var(--dots),var(--board)}body.comic #mvs button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}#hint{display:none;position:fixed;z-index:2;left:max(20px,env(safe-area-inset-left));bottom:22px;transition:opacity .6s;text-shadow:0 1px 6px rgba(30,12,55,.95)}#hint.off{opacity:0}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;margin:0;align-items:center}dt{display:flex;gap:4px;justify-content:flex-end}dd{margin:0;font-weight:700}
 kbd{font:800 15px/1 Mukta,sans-serif;background:#fff;color:var(--ink);border-radius:4px;min-width:27px;padding:6px 7px 5px;text-align:center;text-shadow:none;box-shadow:0 3px 0 var(--ink)}.keys kbd{background:var(--ink);color:#fff;box-shadow:none}
 #menu{display:none;position:fixed;z-index:2;right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));background:var(--paper);color:var(--ink);border-radius:5px;padding:0 18px;box-shadow:0 8px 22px rgba(20,8,40,.4)}
@@ -122,7 +122,7 @@ body.comic .nt-btn{font:400 17px var(--fh);letter-spacing:.05em}body.comic .nt-l
 <div id="here" class="board"><b lang="mr"></b><span></span></div><div id="alt"></div>
 <button id="menu">Menu</button>
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
-<button id="jump">Jump</button><button id="down" type="button">Down</button><button id="swing">Fly</button><button id="moves" type="button" aria-expanded="false">Moves</button><div id="mvs"><button type="button" data-mv="hug">Hug</button><button type="button" data-mv="sit">Sit</button><button type="button" data-mv="kick">Kick</button><button type="button" data-mv="punch">Punch</button></div>
+<button id="jump">Jump</button><button id="down" type="button">Down</button><button id="swing">Fly</button><div id="mvs"><button type="button" data-mv="punch">Punch</button><button type="button" data-mv="kick">Kick</button><button type="button" data-mv="hug">Hug</button><button type="button" data-mv="sit">Sit</button></div>
 <div id="hint"></div><button id="ask"></button>
 <div id="pause" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="sheet"><header><h2 id="pt">Taking a break</h2><button id="resume" class="go">Keep roaming</button></header>
 <div class="keys"><section><h3>On foot</h3><dl id="kf"></dl></section><section><h3>In the air</h3><dl id="ka"></dl></section></div>
@@ -552,6 +552,13 @@ const mdCrowd=({promP,promW0,objTop,onRoad})=>{
     else if(r==='photo'){const[a,b]=g.A;set(a,CLP.text);a.want=0;b.t-=dt;if(b.t<0){b.t=3+R()*4;b.cl=pick([CLP.wave,CLP.idle,CLP.laugh,CLP.idle])}set(b,b.cl||0);b.want=0}
     else{const a=g.A[0];a.t-=dt;if(a.t<0){a.t=4+R()*7;a.cl=r==='gaze'?pick([CLP.idle,CLP.look,CLP.look,CLP.phone,CLP.text]):r==='vendor'?pick([CLP.talk,CLP.idle,CLP.look,CLP.listen]):pick([CLP.idle,CLP.look,CLP.talk,CLP.listen,CLP.text]);a.want=r==='gaze'?(R()-.5)*1.2:0}set(a,a.cl||0);turn(a,dt);
       if(r==='buyer'&&g.c.on&&!g.stay){g.t-=dt;if(g.t<0){g.c.use[g.i]=0;const q=inv(a.x,a.z);g.role='walk';g.st=0;g.t=20+R()*20;g.v=1.15;g.dir=R()<.5?1:-1;a.fix=false;a.wk=CLP.walk;a.s=q[0];a.o=q[1];g.s=q[0];g.o=Math.max(-2,Math.min(2,a.o+1.2));G.push(g);ST.splice(ST.indexOf(g),1)}}}};
+  // hit by the player (blender/real_moves.js): stagger back, then turn and tell them off; the rest of the group stares
+  const hurt=(g,dt)=>{let left=false;for(const a of g.A){const w=a.ow;a.v=0;a.look=1;
+      if(!w){a.fy=Math.atan2(hp.x-a.x,hp.z-a.z);if(!a.sit)set(a,CLP.look);turn(a,dt,4);continue}
+      w.t+=dt;if(w.t<.35&&!a.fix&&!a.sit){const k=dt*(1-w.t/.35)*4.5*w.f,nx=a.x+w.dx*k,nz=a.z+w.dz*k;if(objTop(nx,nz,.16)<=.75){a.x=nx;a.z=nz;const q=inv(a.x,a.z);a.s=q[0];a.o=q[1]}}
+      a.tl=w.t<.45?Math.sin(Math.PI*w.t/.45)*(a.sit?.15:.4):0;a.fy=Math.atan2(hp.x-a.x,hp.z-a.z);turn(a,dt,w.t<.45?2:6);set(a,w.t<.45?(a.sit?2:CLP.idle):a.sit?CLP.sittalk:CLP.talk);
+      if(w.t>3.2){a.ow=null;a.tl=0;if(a.fix&&a.home!=null)a.fy=a.home}else left=true}
+    if(!left)g.A.forEach(a=>{a.look=0;a.tl=0})};
   // the waving passer-by: you stand still and face somebody close
   const greet=(a,g,dt)=>{if(a.hi>0){a.hi-=dt;a.fy=Math.atan2(hp.x-a.x,hp.z-a.z);turn(a,dt,5);set(a,a.hi>.5?CLP.wave:CLP.idle);a.v=0;return true}return false};
   const want=()=>Math.max(2,Math.round(NG*LIFE.p));
@@ -564,12 +571,12 @@ const mdCrowd=({promP,promW0,objTop,onRoad})=>{
     near=[];for(const L of[G,ST])for(const g of L)if(!g.gone)for(const a of g.A)if(!a.sit&&Math.abs(a.s-hS)<70)near.push(a);
     cam.getWorldDirection(fw);const fl=Math.hypot(fw.x,fw.z)||1,fx=fw.x/fl,fz=fw.z/fl,still=walk.on&&Math.hypot(walk.v.x,walk.v.z)<.4&&hp.y<3;
     for(const L of[G,ST])for(let gi=L.length-1;gi>=0;gi--){const g=L[gi],d0=Math.hypot(g.A[0].x-c.x,g.A[0].z-c.z);if(g.c&&L===ST){if(g.gone!==!LIFE.cart&&(fst||g.A.every(a=>lifeOut(a.x,a.z,110))))g.gone=!LIFE.cart;if(g.gone)continue}if(d0>165)continue;g.lod=(g.lod||0)+dt;if(d0>60&&(gi+scan)%3){}else{const w=g.A[0];let hi=false;for(const a of g.A)if(a.hi>0)hi=true;
-          if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}
+          let hu=false;for(const a of g.A)if(a.ow)hu=true;if(hu)hurt(g,Math.min(g.lod,.2));else if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}
       for(const a of g.A){if(a.bl<1)a.bl=Math.min(1,a.bl+dt*2.8);const X=a.x-c.x,Z=a.z-c.z,d2=X*X+Z*Z;if(d2>150*150||(X*fx+Z*fz<-9&&d2>144))continue;
         const z=d2<60*60?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;if(a.look&&walk.on&&z){a.lt=Math.max(a.lt,.3)}
         if(still&&a.see&&!a.sit&&!(a.hi>0)&&(a.hc||0)<scan&&(a.x-hp.x)**2+(a.z-hp.z)**2<20&&g.role!=='jog'&&g.st!==9){a.hc=scan+900;if(R()<.22)a.hi=2.9}
         if(walk.on&&!a.sit)shove(a.x,a.z,a.y);
-        const nr=d2<23*23&&MN[a.k].count<CN,m=nr?MN[a.k]:MF[a.k];if(m.count>=(nr?CN:CF))continue;const i=m.count++;o.position.set(a.x,a.y,a.z);o.rotation.set(0,a.yaw,0);o.scale.setScalar(a.sc);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,a.c);m.geometry.attributes.aP.setXYZW(i,a.ph,a.clip===1?1:a.clip,z,a.bl<1?-(a.prev+1+a.bl*.98):1)}}
+        const nr=d2<23*23&&MN[a.k].count<CN,m=nr?MN[a.k]:MF[a.k];if(m.count>=(nr?CN:CF))continue;const i=m.count++;o.position.set(a.x,a.y,a.z);o.rotation.set(-(a.tl||0),a.yaw,0,'YXZ');o.scale.setScalar(a.sc);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,a.c);m.geometry.attributes.aP.setXYZW(i,a.ph,a.clip===1?1:a.clip,z,a.bl<1?-(a.prev+1+a.bl*.98):1)}}
     scan++;MF.concat(MN).forEach(m=>{if(m.count){m.instanceMatrix.needsUpdate=m.geometry.attributes.aP.needsUpdate=m.instanceColor.needsUpdate=true}})};
   step.G=G;step.ST=ST;step.at=at;step.P=P;step.carts=carts;step.LEN=LEN;return step};
 // Marine Drive buildings with real depth, and one material for all their parts (colour alpha: 0 plaster, .5 glass, 1 metal and cloth)
@@ -2585,15 +2592,15 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
    const spawn=(a,R0)=>{const c=cam.position;for(let t=0;t<8;t++){const r=R0+Math.random()*(140-R0),q=Math.random()*6.283,A=G.get(Math.floor((c.x+Math.cos(q)*r)/GS)+','+Math.floor((c.z+Math.sin(q)*r)/GS));if(!A)continue;const j=(Math.random()*A.length/2|0)*2;a.w=A[j];a.s=Math.max(0,A[j+1]+Math.random()*10-5);a.side=Math.random()<.5?1:-1;if(Math.random()<.9){const w=W[a.w];let i=1;while(i<w.cum.length-1&&w.cum[i]<a.s)i++;const l=w.l,L2=w.cum[i]-w.cum[i-1]||1,t=(a.s-w.cum[i-1])/L2,dx=(l[2*i]-l[2*i-2])/L2,dz=(l[2*i+1]-l[2*i-1])/L2;let md=false;for(let q=2;q<=9&&!md;q+=1.7){const o=(w.w/2+q)*a.side;md=onRoad(l[2*i-2]+dx*L2*t+dz*o,l[2*i-1]+dz*L2*t-dx*o,.1,w.l)}if(md){a.w=-1;continue}}a.dir=Math.random()<.5?1:-1;a.o=a.to=.7+Math.random()*1.6;a.bad=0;a.nw=true;a.tn=0;return}a.w=-1};
    if(location.hash==='#walk')window.onRoadCount=()=>{let n=0,bad=0;const v=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),mm=new THREE.Matrix4();M3.forEach(m=>{for(let i=0;i<NW/NT;i++){m.getMatrixAt(i,mm);mm.decompose(v,q,sc);if(sc.x<.1)continue;n++;if(onRoad(v.x,v.z,0))bad++}});return[n,bad]};
    let pdt=.016;const pSet=(at,n,a,amp)=>{if(a.wk==null)a.wk=Math.random()<.14?7:1;const p=co.position,d=(p.x-cam.position.x)**2+(p.z-cam.position.z)**2;at.setXYZW(n,a.ph,amp>.5?a.wk:8,d<1600?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)};
-   crowd=(dt,first)=>{pdt=Math.min(dt,.05);const c=cam.position,on=c.y<230;M3.concat(H3).forEach(m=>{m.visible=on});XP.length=0;if(!on)return;cf++;const LW=Math.round(NW*LIFE.w),LX=Math.round((NC2-NW)*LIFE.w);
+   crowd=(dt,first)=>{crowd.Q=Q;pdt=Math.min(dt,.05);const c=cam.position,on=c.y<230;M3.concat(H3).forEach(m=>{m.visible=on});XP.length=0;if(!on)return;cf++;const LW=Math.round(NW*LIFE.w),LX=Math.round((NC2-NW)*LIFE.w);
      for(let k=0;k<NC2;k++){const a=Q[k],ty=k%NT;let m=M3[ty],j=k/NT|0;if(k===0)H3.forEach(h=>{h.count=0});let sc=0,amp=1;const wn=k<NW?k<LW:k-NW<LX;if(k>=NW){if(!wn&&a.x&&!a.go&&(first||lifeOut(a.x[0],a.x[1],120)))a.x=null;if(wn||a.x){sc=cross(a,dt,first);amp=a.amp||0}}else if(a.w<0&&wn)spawn(a,first?5:60);
-       if(k<NW&&a.w>=0){const w=W[a.w];a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1;if(a.s<0||a.s>w.len){a.dir*=-1;a.s=Math.max(0,Math.min(w.len,a.s))}
+       if(k<NW&&a.w>=0){const w=W[a.w],hu=a.hu>0;if(hu)a.hu-=dt;else{a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1}if(a.s<0||a.s>w.len){a.dir*=-1;a.s=Math.max(0,Math.min(w.len,a.s))}
          let i=1;while(i<w.cum.length-1&&w.cum[i]<a.s)i++;const l=w.l,L2=w.cum[i]-w.cum[i-1]||1,t=(a.s-w.cum[i-1])/L2,dx=(l[2*i]-l[2*i-2])/L2,dz=(l[2*i+1]-l[2*i-1])/L2;
          a.o+=(a.to-a.o)*Math.min(1,dt*2);const of=(w.w/2+a.o)*a.side,x=l[2*i-2]+dx*L2*t+dz*of,z=l[2*i-1]+dz*L2*t-dx*of;
          // look one stride ahead and step round whatever is there
          const ax=x+dx*a.dir*1.2,az=z+dz*a.dir*1.2;const chk=a.nw||(k+cf)%4===0;a.nw=false;if(chk&&objTop(ax,az,.3)>0)a.to=a.o>1.6?.35:2.9;
          if(chk&&(inB(x,z)||!isLand(x,z)||onRoad(x,z,.1)))a.bad=9;else if(chk&&!(a.tn>0)&&(onRoad(ax,az,.25)||inB(ax,az))){a.dir*=-1;a.tn=1.5}a.tn=(a.tn||0)-dt;if(a.bad>2||(x-c.x)**2+(z-c.z)**2>155*155||!wn&&(first||lifeOut(x,z,110)))a.w=-1;
-         else{const y=hgt(x,z)+.54;if(walk.on)shove(x,z,y);co.position.set(x,y,z);co.rotation.set(0,Math.atan2(dx*a.dir,dz*a.dir),0);sc=a.sc}}
+         else{const y=hgt(x,z)+.54;if(walk.on)shove(x,z,y);const e=2-(a.hu||0),dd=hu?.7*Math.min(1,e/.2)*Math.min(1,a.hu/.6):0;co.position.set(x+(a.kx||0)*dd,y,z+(a.kz||0)*dd);a.px=co.position.x;a.pz=co.position.z;a.py=y;co.rotation.set(hu?-Math.max(0,a.hu-1.4)*.55:0,hu?a.hy:Math.atan2(dx*a.dir,dz*a.dir),0,'YXZ');sc=a.sc}}
        if(sc&&walk.on&&(co.position.x-c.x)**2+(co.position.z-c.z)**2<.6*.6&&Math.abs(c.y-co.position.y)<4)sc=0;
        if(sc&&H3[ty].count<8&&(co.position.x-c.x)**2+(co.position.y-c.y)**2+(co.position.z-c.z)**2<24*24){const h=H3[ty],n=h.count++;co.scale.setScalar(sc);co.updateMatrix();h.setMatrixAt(n,co.matrix);h.setColorAt(n,PC[k]);pSet(h.geometry.attributes.aP,n,a,amp);sc=0}
        co.scale.setScalar(sc||1e-4);co.updateMatrix();m.setMatrixAt(j,co.matrix);pSet(m.geometry.attributes.aP,j,a,amp)}
@@ -2952,7 +2959,10 @@ const SOCIAL=(()=>{const Q=new URLSearchParams(location.search),coarse=matchMedi
     bar:(t,on)=>{if(pBtn.textContent!==t)pBtn.textContent=t;const d=on?'flex':'none';if(bar.style.display!==d){bar.style.display=d;if(!on){closeChat();feed.textContent=''}}},
     connected:()=>{ready.then(()=>{if(me.signed&&!me.v&&!asked){asked=true;profile('Pick a gamer tag to finish signing in.')}})}}})();
 // ---- moves (blender/real_moves.js, added to marine-drive.html by blender/patch_moves.py): punch, kick, sit and hug.
-// Keys R punch (left and right in turn), T kick, X sit or stand, H hug; on phones the Moves button opens the same four.
+// Keys R punch (left and right in turn), T kick, X sit or stand, H hug; on phones the four buttons sit by Jump and Fly.
+// Punches and kicks turn you to the nearest person in front (anyone near you on a phone) and step you in if they're just out
+// of reach. They land on other players and on the crowd: the promenade people stagger back, then turn and tell you off, and
+// pavement walkers stop and lean back.
 // Sit takes the nearest bench or the Marine Drive sea wall within about 2 m (on the wall you face the sea, legs over the
 // edge), otherwise the ground. Hug: press H near another player and open your arms; when they press H too you both step in.
 // A punch or kick that lands makes the other player stagger back (no health, no knockouts; players you blocked can't push you).
@@ -3020,11 +3030,24 @@ const MOVES=(()=>{
   // other players near you: [p, distance, x, z] (blocked ones left out)
   const others=R=>{const n=net(),h=hero.position,L=[];if(!n||!n.id)return L;for(const p of n.players.values()){const c=p.cur;if(!c||!p.av||!p.av.root.visible||SOCIAL.blocked(p.id))continue;
     const dx=c.x-h.x,dz=c.z-h.z,d=Math.hypot(dx,dz);if(d<R&&Math.abs(c.y-h.y)<1.6)L.push([p,d,dx,dz])}return L.sort((a,b)=>a[1]-b[1])};
-  // the player in front of you within reach, turning you to face them
-  const ahead=R=>{const[fx,fz]=fwd();for(const[p,d,dx,dz]of others(R+.6))if(d<.05||(dx*fx+dz*fz)/d>.35){if(d>.05)walk.yaw=Math.atan2(dx,dz);return d<R?p:null}return null};
+  // what a punch or kick can land on: other players (k 0), the promenade crowd (k 1, mdPeople) and pavement walkers (k 2, crowd)
+  const targets=R=>{const h=hero.position,L=[];for(const[p,d,dx,dz]of others(R))L.push({k:0,p,d,dx,dz});
+    if(typeof mdPeople!=='undefined'&&mdPeople&&mdPeople.G)for(const G of[mdPeople.G,mdPeople.ST])for(const g of G){if(g.gone)continue;const a0=g.A[0];if(Math.abs(a0.x-h.x)>R+5||Math.abs(a0.z-h.z)>R+5)continue;
+      for(const a of g.A){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(d<R&&Math.abs(a.y-h.y)<1.6)L.push({k:1,a,d,dx,dz})}}
+    if(typeof crowd!=='undefined'&&crowd&&crowd.Q)for(const a of crowd.Q){if(!(a.w>=0)||a.px==null)continue;const dx=a.px-h.x,dz=a.pz-h.z,d=Math.hypot(dx,dz);if(d<R&&Math.abs(a.py-h.y)<1.6)L.push({k:2,a,d,dx,dz})}
+    return L.sort((a,b)=>a.d-b.d)};
+  const TOUCH=matchMedia('(pointer:coarse)').matches;
+  // turn to the nearest one in front (any side on a phone); step in when they're just out of reach. Returns it if within reach.
+  const aim=(R,lunge)=>{const[fx,fz]=fwd();for(const t of targets(R+(TOUCH?1.3:.8))){if(t.d>.05&&!TOUCH&&(t.dx*fx+t.dz*fz)/t.d<.2)continue;
+      if(t.d>.05){walk.yaw=Math.atan2(t.dx,t.dz);hero.rotation.y=walk.yaw}if(lunge&&t.d>R-.2){const k=Math.min(4.5,(t.d-R+.5)*4.5);walk.v.x+=t.dx/t.d*k;walk.v.z+=t.dz/t.d*k}return t.d<R+.25?t:null}return null};
+  // a hit lands: the player sees it in your next packets (who, and the hit count going up); crowd people react here
+  const strike=(t,kick)=>{const n=net(),d=t.d||1,dx=t.dx/d,dz=t.dz/d,pw=(x,y,z)=>{if(n&&n.pow)n.pow(x,y,z,kick)};
+    if(t.k===0){S.tg=t.p.id;S.hs=(S.hs+1)&255;const c=t.p.cur;pw(c.x,c.y+1.9,c.z)}
+    else if(t.k===1){const a=t.a;a.ow={t:0,dx,dz,f:kick?1.4:1};pw(a.x,a.y+1.7,a.z)}
+    else{const a=t.a;a.hu=2;a.hy=Math.atan2(-dx,-dz);a.kx=dx*(kick?1.3:1);a.kz=dz*(kick?1.3:1);pw(a.px,a.py+1.7,a.pz)}};
   // a punch can follow a punch once it's on its way back, or the guard, a seat or open arms
-  const punch=()=>{if(!able()||!walk.onG)return;if(S.m===1||S.m===2?S.t<.2:S.m===3||S.m===8||S.m===9&&S.t<.4)return;S.side=-(S.side||1);start(S.side>0?1:2);ahead(1.2)};
-  const kick=()=>{if(!able()||!walk.onG||S.m===3||S.m===9)return;start(3);ahead(1.5)};
+  const punch=()=>{if(!able()||!walk.onG)return;if(S.m===1||S.m===2?S.t<.2:S.m===3||S.m===8||S.m===9&&S.t<.4)return;S.side=-(S.side||1);start(S.side>0?1:2);aim(1.25,true)};
+  const kick=()=>{if(!able()||!walk.onG||S.m===3||S.m===9)return;start(3);aim(1.55,true)};
   // seats: the sea wall top (o from the wall line, + inland; the top runs 1.35 .. -1.15, sea face beyond) and benches
   let WL=null;
   const seat=()=>{const h=hero.position;let best=null,bd=2.3;
@@ -3062,14 +3085,14 @@ const MOVES=(()=>{
     p.lerp(tgt,k);v.set(0,0,0);walk.onG=true;if(!leaving)walk.yaw+=Math.atan2(Math.sin(S.yaw-walk.yaw),Math.cos(S.yaw-walk.yaw))*k;hero.rotation.y=walk.yaw};
   const me=dt=>{if(!HA.G)return;if(!HB)HB=bones(HA.G.scene);const up=HA.up;HA.up=0;
     // a landed punch or kick: who, counted so the other player sees each hit once
-    if((S.m===1||S.m===2)&&!S.hp&&S.t>=.12||S.m===3&&!S.hp&&S.t>=.3){S.hp=1;const p=ahead(S.m===3?1.5:1.2),n=net();if(p){S.tg=p.id;S.hs=(S.hs+1)&255;const c=p.cur;if(n.pow)n.pow(c.x,c.y+1.9,c.z,S.m===3)}}
+    if((S.m===1||S.m===2)&&!S.hp&&S.t>=.12||S.m===3&&!S.hp&&S.t>=.3){S.hp=1;const t=aim(S.m===3?1.55:1.25,false);if(t)strike(t,S.m===3)}
     // with the comic look the clips step on twos, so the poses do too
     S.acc=(S.acc||0)+dt;if(up||!COMIC){show(S,HB,HA.G.scene,S.acc);S.acc=0}};
   // ---- the packet
   const out=()=>({m:S.m,t:SIT(S.m)?S.t%2.513:Math.min(2.55,S.t),w:S.w,tg:S.tg,hs:S.hs});
   // a packet from another player: hug requests to you, and hits on you
   const got=(p,s)=>{const n=net(),id=n&&n.id;if(!id)return;
-    if(s.mv===7&&s.tg===id&&!S.asked.get(p.id)){S.asked.set(p.id,1);if(!(S.m===7&&S.tg===p.id))toast(p.name+' wants a hug. '+(matchMedia('(pointer:coarse)').matches?'Tap Moves, then Hug.':'Press H.'))}
+    if(s.mv===7&&s.tg===id&&!S.asked.get(p.id)){S.asked.set(p.id,1);if(!(S.m===7&&S.tg===p.id))toast(p.name+' wants a hug. '+(TOUCH?'Tap Hug.':'Press H.'))}
     else if(!(s.mv===7&&s.tg===id))S.asked.delete(p.id);
     if(p.hs==null){p.hs=s.hs;return}if(s.hs===p.hs)return;p.hs=s.hs;
     if(s.tg!==id||!(s.mv===1||s.mv===2||s.mv===3||s.mv===10)||SOCIAL.blocked(p.id))return;
@@ -3079,8 +3102,7 @@ const MOVES=(()=>{
   // ---- keys and the phone buttons
   addEventListener('keydown',e=>{if(!walk.on||walk.pause||e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;
     const f={KeyR:punch,KeyT:kick,KeyX:sit,KeyH:hug}[e.code];if(f){e.preventDefault();f()}});
-  const ui=()=>{const b=document.getElementById('moves'),box=document.getElementById('mvs');if(!b||!box)return;
-    b.addEventListener('click',()=>{const on=!box.classList.contains('on');box.classList.toggle('on',on);b.setAttribute('aria-expanded',on)});
+  const ui=()=>{const box=document.getElementById('mvs');if(!box)return;
     box.querySelectorAll('[data-mv]').forEach(x=>x.addEventListener('pointerdown',e=>{e.preventDefault();ACT[x.dataset.mv]()}))};
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',ui);else setTimeout(ui,0);
   // how far the camera's aim comes down while you sit

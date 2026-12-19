@@ -1,5 +1,8 @@
 // ---- moves (blender/real_moves.js, added to marine-drive.html by blender/patch_moves.py): punch, kick, sit and hug.
-// Keys R punch (left and right in turn), T kick, X sit or stand, H hug; on phones the Moves button opens the same four.
+// Keys R punch (left and right in turn), T kick, X sit or stand, H hug; on phones the four buttons sit by Jump and Fly.
+// Punches and kicks turn you to the nearest person in front (anyone near you on a phone) and step you in if they're just out
+// of reach. They land on other players and on the crowd: the promenade people stagger back, then turn and tell you off, and
+// pavement walkers stop and lean back.
 // Sit takes the nearest bench or the Marine Drive sea wall within about 2 m (on the wall you face the sea, legs over the
 // edge), otherwise the ground. Hug: press H near another player and open your arms; when they press H too you both step in.
 // A punch or kick that lands makes the other player stagger back (no health, no knockouts; players you blocked can't push you).
@@ -67,11 +70,24 @@ const MOVES=(()=>{
   // other players near you: [p, distance, x, z] (blocked ones left out)
   const others=R=>{const n=net(),h=hero.position,L=[];if(!n||!n.id)return L;for(const p of n.players.values()){const c=p.cur;if(!c||!p.av||!p.av.root.visible||SOCIAL.blocked(p.id))continue;
     const dx=c.x-h.x,dz=c.z-h.z,d=Math.hypot(dx,dz);if(d<R&&Math.abs(c.y-h.y)<1.6)L.push([p,d,dx,dz])}return L.sort((a,b)=>a[1]-b[1])};
-  // the player in front of you within reach, turning you to face them
-  const ahead=R=>{const[fx,fz]=fwd();for(const[p,d,dx,dz]of others(R+.6))if(d<.05||(dx*fx+dz*fz)/d>.35){if(d>.05)walk.yaw=Math.atan2(dx,dz);return d<R?p:null}return null};
+  // what a punch or kick can land on: other players (k 0), the promenade crowd (k 1, mdPeople) and pavement walkers (k 2, crowd)
+  const targets=R=>{const h=hero.position,L=[];for(const[p,d,dx,dz]of others(R))L.push({k:0,p,d,dx,dz});
+    if(typeof mdPeople!=='undefined'&&mdPeople&&mdPeople.G)for(const G of[mdPeople.G,mdPeople.ST])for(const g of G){if(g.gone)continue;const a0=g.A[0];if(Math.abs(a0.x-h.x)>R+5||Math.abs(a0.z-h.z)>R+5)continue;
+      for(const a of g.A){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(d<R&&Math.abs(a.y-h.y)<1.6)L.push({k:1,a,d,dx,dz})}}
+    if(typeof crowd!=='undefined'&&crowd&&crowd.Q)for(const a of crowd.Q){if(!(a.w>=0)||a.px==null)continue;const dx=a.px-h.x,dz=a.pz-h.z,d=Math.hypot(dx,dz);if(d<R&&Math.abs(a.py-h.y)<1.6)L.push({k:2,a,d,dx,dz})}
+    return L.sort((a,b)=>a.d-b.d)};
+  const TOUCH=matchMedia('(pointer:coarse)').matches;
+  // turn to the nearest one in front (any side on a phone); step in when they're just out of reach. Returns it if within reach.
+  const aim=(R,lunge)=>{const[fx,fz]=fwd();for(const t of targets(R+(TOUCH?1.3:.8))){if(t.d>.05&&!TOUCH&&(t.dx*fx+t.dz*fz)/t.d<.2)continue;
+      if(t.d>.05){walk.yaw=Math.atan2(t.dx,t.dz);hero.rotation.y=walk.yaw}if(lunge&&t.d>R-.2){const k=Math.min(4.5,(t.d-R+.5)*4.5);walk.v.x+=t.dx/t.d*k;walk.v.z+=t.dz/t.d*k}return t.d<R+.25?t:null}return null};
+  // a hit lands: the player sees it in your next packets (who, and the hit count going up); crowd people react here
+  const strike=(t,kick)=>{const n=net(),d=t.d||1,dx=t.dx/d,dz=t.dz/d,pw=(x,y,z)=>{if(n&&n.pow)n.pow(x,y,z,kick)};
+    if(t.k===0){S.tg=t.p.id;S.hs=(S.hs+1)&255;const c=t.p.cur;pw(c.x,c.y+1.9,c.z)}
+    else if(t.k===1){const a=t.a;a.ow={t:0,dx,dz,f:kick?1.4:1};pw(a.x,a.y+1.7,a.z)}
+    else{const a=t.a;a.hu=2;a.hy=Math.atan2(-dx,-dz);a.kx=dx*(kick?1.3:1);a.kz=dz*(kick?1.3:1);pw(a.px,a.py+1.7,a.pz)}};
   // a punch can follow a punch once it's on its way back, or the guard, a seat or open arms
-  const punch=()=>{if(!able()||!walk.onG)return;if(S.m===1||S.m===2?S.t<.2:S.m===3||S.m===8||S.m===9&&S.t<.4)return;S.side=-(S.side||1);start(S.side>0?1:2);ahead(1.2)};
-  const kick=()=>{if(!able()||!walk.onG||S.m===3||S.m===9)return;start(3);ahead(1.5)};
+  const punch=()=>{if(!able()||!walk.onG)return;if(S.m===1||S.m===2?S.t<.2:S.m===3||S.m===8||S.m===9&&S.t<.4)return;S.side=-(S.side||1);start(S.side>0?1:2);aim(1.25,true)};
+  const kick=()=>{if(!able()||!walk.onG||S.m===3||S.m===9)return;start(3);aim(1.55,true)};
   // seats: the sea wall top (o from the wall line, + inland; the top runs 1.35 .. -1.15, sea face beyond) and benches
   let WL=null;
   const seat=()=>{const h=hero.position;let best=null,bd=2.3;
@@ -109,14 +125,14 @@ const MOVES=(()=>{
     p.lerp(tgt,k);v.set(0,0,0);walk.onG=true;if(!leaving)walk.yaw+=Math.atan2(Math.sin(S.yaw-walk.yaw),Math.cos(S.yaw-walk.yaw))*k;hero.rotation.y=walk.yaw};
   const me=dt=>{if(!HA.G)return;if(!HB)HB=bones(HA.G.scene);const up=HA.up;HA.up=0;
     // a landed punch or kick: who, counted so the other player sees each hit once
-    if((S.m===1||S.m===2)&&!S.hp&&S.t>=.12||S.m===3&&!S.hp&&S.t>=.3){S.hp=1;const p=ahead(S.m===3?1.5:1.2),n=net();if(p){S.tg=p.id;S.hs=(S.hs+1)&255;const c=p.cur;if(n.pow)n.pow(c.x,c.y+1.9,c.z,S.m===3)}}
+    if((S.m===1||S.m===2)&&!S.hp&&S.t>=.12||S.m===3&&!S.hp&&S.t>=.3){S.hp=1;const t=aim(S.m===3?1.55:1.25,false);if(t)strike(t,S.m===3)}
     // with the comic look the clips step on twos, so the poses do too
     S.acc=(S.acc||0)+dt;if(up||!COMIC){show(S,HB,HA.G.scene,S.acc);S.acc=0}};
   // ---- the packet
   const out=()=>({m:S.m,t:SIT(S.m)?S.t%2.513:Math.min(2.55,S.t),w:S.w,tg:S.tg,hs:S.hs});
   // a packet from another player: hug requests to you, and hits on you
   const got=(p,s)=>{const n=net(),id=n&&n.id;if(!id)return;
-    if(s.mv===7&&s.tg===id&&!S.asked.get(p.id)){S.asked.set(p.id,1);if(!(S.m===7&&S.tg===p.id))toast(p.name+' wants a hug. '+(matchMedia('(pointer:coarse)').matches?'Tap Moves, then Hug.':'Press H.'))}
+    if(s.mv===7&&s.tg===id&&!S.asked.get(p.id)){S.asked.set(p.id,1);if(!(S.m===7&&S.tg===p.id))toast(p.name+' wants a hug. '+(TOUCH?'Tap Hug.':'Press H.'))}
     else if(!(s.mv===7&&s.tg===id))S.asked.delete(p.id);
     if(p.hs==null){p.hs=s.hs;return}if(s.hs===p.hs)return;p.hs=s.hs;
     if(s.tg!==id||!(s.mv===1||s.mv===2||s.mv===3||s.mv===10)||SOCIAL.blocked(p.id))return;
@@ -126,8 +142,7 @@ const MOVES=(()=>{
   // ---- keys and the phone buttons
   addEventListener('keydown',e=>{if(!walk.on||walk.pause||e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;
     const f={KeyR:punch,KeyT:kick,KeyX:sit,KeyH:hug}[e.code];if(f){e.preventDefault();f()}});
-  const ui=()=>{const b=document.getElementById('moves'),box=document.getElementById('mvs');if(!b||!box)return;
-    b.addEventListener('click',()=>{const on=!box.classList.contains('on');box.classList.toggle('on',on);b.setAttribute('aria-expanded',on)});
+  const ui=()=>{const box=document.getElementById('mvs');if(!box)return;
     box.querySelectorAll('[data-mv]').forEach(x=>x.addEventListener('pointerdown',e=>{e.preventDefault();ACT[x.dataset.mv]()}))};
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',ui);else setTimeout(ui,0);
   // how far the camera's aim comes down while you sit
