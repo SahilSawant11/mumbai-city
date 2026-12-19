@@ -14,7 +14,7 @@ const P=[
  ['Jump and fly',K('Space')+' to jump. '+K('F')+' to fly over the city, again to land.',
   'Flick up to jump. Flick up again in the air to fly, double tap to land.','fly',''],
  ['Throw down',K('R')+' punch, '+K('T')+' kick, '+K('X')+' sit, '+K('H')+' hug. Hits find the nearest person.',
-  'Tap to punch, flick sideways to kick. Flick down to sit, press and hold to hug.','pow',''],
+  'Tap to punch, double tap to kick. Flick down to sit, press and hold to hug.','pow',''],
  ['Say hi',K('Enter')+' to chat. '+K('V')+' turns on voice for players near you.',
   'Chat, voice and players are in the menu. Tap the yellow dot, or tap with two fingers.','talk','#menu']];
 const IC={
@@ -43,7 +43,7 @@ const css=`
 #tut .tg{min-height:40px;padding:3px 18px 0;font:600 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);background:var(--dots),var(--yel);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink)}
 #tut .tg:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 #tut.in{animation:tutin .18s ease-out}
-#tut.touch .tg{display:none}#tut .tt{display:none;font:600 15px/1 var(--fh);letter-spacing:.06em;opacity:.7;white-space:nowrap}#tut.touch .tt{display:block}
+#tut.touch .tg{display:none}#tut.touch p{line-height:1.4}#tut .tt{display:none;font:600 15px/1 var(--fh);letter-spacing:.06em;opacity:.7;white-space:nowrap}#tut.touch .tt{display:block}
 .tut-hl{outline:3px solid var(--yel)!important;outline-offset:4px;animation:tuth .9s steps(2) infinite}
 @keyframes tutt{to{transform:scaleX(1)}}
 @keyframes tutin{from{transform:translate(-50%,10px);opacity:0}}
@@ -62,7 +62,7 @@ const touch=()=>TUT.touch!=null?TUT.touch:matchMedia('(pointer:coarse)').matches
 const unhl=()=>{hl.forEach(e=>e.classList.remove('tut-hl'));hl=[]};
 const show=n=>{clearTimeout(tm);unhl();i=n;const p=P[n],t=touch();
  q('h3').textContent=p[0];q('.tn').textContent=(n+1)+' / '+P.length;q('p').innerHTML=t?p[2]:p[1];q('svg').innerHTML=IC[p[3]];
- q('.tg').textContent=n===P.length-1?'Play':'Next';el.classList.toggle('touch',t);
+ q('.tg').textContent=n===P.length-1?'Play':'Next';el.classList.toggle('touch',t);q('.tt').textContent=n===P.length-1?'Tap to play':'Tap for next';
  bars.forEach((b,k)=>{b.classList.toggle('d',k<n);b.classList.remove('on')});void el.offsetWidth;bars[n].classList.add('on');
  el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
  if(t&&p[4]){hl=[...D.querySelectorAll(p[4])].filter(e=>e.getClientRects().length);hl.forEach(e=>e.classList.add('tut-hl'))}
