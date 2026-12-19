@@ -175,7 +175,7 @@ body .nt-feed{top:auto;bottom:max(150px,env(safe-area-inset-bottom));left:max(24
 body .nt-feed div{padding:2px 0;border:0;border-radius:0;background:none;color:var(--paper);font:700 15px/1.35 var(--ft);text-shadow:var(--out);max-width:100%}
 body .nt-feed b{font:400 17px/1 var(--fh);letter-spacing:.04em;margin-right:4px}
 @media(min-width:701px) and (pointer:fine){body .nt-chat{left:max(24px,env(safe-area-inset-left));transform:none;bottom:24px;width:min(360px,calc(100% - 48px));height:min(46vh,380px)}}
-@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(140px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:14px}.nt-feed div:nth-last-child(n+5){display:none}}
+@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(124px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:14px}.nt-feed div:nth-last-child(n+5){display:none}}
 @media(pointer:coarse) and (max-height:500px){body .nt-feed{top:56px;width:min(240px,40vw)}.nt-feed div:nth-last-child(n+4){display:none}}
 /* phone controls: as few as possible. Jump and Punch only; Fly, Kick, Hug and Sit sit behind a small dots button */
 #joy{width:112px;height:112px;background:radial-gradient(circle,rgba(255,246,224,.45) 1.3px,transparent 1.8px) 0 0/8px 8px,rgba(17,16,20,.14);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px rgba(255,246,224,.6);opacity:.8}
@@ -202,6 +202,14 @@ body.more #more{background:var(--yel)}
  body .nt-bar{right:calc(max(16px,env(safe-area-inset-right)) + 50px);gap:6px}.nt-bar button{height:40px;min-height:40px;padding:0 11px;font-size:15px}}
 @media(pointer:coarse) and (max-height:500px){#ask{bottom:20px}#here{top:12px;left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 56px)}#here span{font-size:20px}#here b{font-size:13px}.walking.flying #alt{top:56px}
  #swing{bottom:150px}#mvs [data-mv=kick]{bottom:192px}#mvs [data-mv=hug]{right:104px;bottom:150px}#mvs [data-mv=sit]{right:104px;bottom:192px}}
+/* no buttons over the game: right-hand buttons gone on phones (gestures instead), Players / Chat / Voice moved into the pause menu */
+body .nt-bar{display:none!important}
+@media(pointer:coarse){#jump,#swing,#down,#mvs,#more{display:none!important}#ask{bottom:40px}}
+#menu{width:44px!important;height:44px!important;min-height:44px!important;background:none!important;border:0!important;box-shadow:none!important}
+#menu i{left:12px!important;top:12px!important;width:20px!important;height:20px!important;border-radius:50%;background:var(--yel)!important;border:3px solid var(--ink);box-shadow:2px 2px 0 var(--ink)!important}
+#menu:active i{background:var(--paper)!important}
+@media(pointer:coarse){body.nodot #menu{display:none!important}}
+#mvo[aria-pressed=true]{background:var(--dots),var(--yel)}
 /* standby */
 body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
 #idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:none;transform-origin:left bottom}
@@ -278,9 +286,9 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 <div id="pause" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="sheet"><header><h2 id="pt">Paused</h2><button id="resume" class="go">Keep roaming</button></header>
 <div class="tabs" role="group" aria-label="Show controls for"><button type="button" data-k="key" aria-pressed="true">Keyboard</button><button type="button" data-k="touch" aria-pressed="false">Touch</button></div>
 <div class="keys" id="kkey"><section><h3>On foot</h3><dl id="kf"></dl></section><section><h3>In the air</h3><dl id="ka"></dl></section></div>
-<div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag the left side</dd><dt>Look</dt><dd>Drag the right side</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Jump</dt><dd>Tap Jump (Up in the air)</dd><dt>Fly / Land</dt><dd>Tap ··· then Fly</dd><dt>Go down</dt><dd>Hold Down while flying</dd><dt>Punch</dt><dd>Tap, aims at the nearest person</dd><dt>Kick, Hug, Sit</dt><dd>Tap ··· then the move</dd><dt>Board</dt><dd>Tap the prompt</dd><dt>Pause</dt><dd>Pause button, top right</dd></dl></section></div>
+<div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag on the left</dd><dt>Look</dt><dd>Drag on the right</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Punch</dt><dd>Tap on the right</dd><dt>Kick</dt><dd>Flick sideways</dd><dt>Jump</dt><dd>Flick up</dd><dt>Fly</dt><dd>Flick up again while in the air</dd><dt>Sit</dt><dd>Flick down</dd><dt>Hug</dt><dd>Press and hold</dd><dt>Up, down</dt><dd>Flick up or down while flying</dd><dt>Land</dt><dd>Double tap while flying</dd><dt>Menu</dt><dd>Two-finger tap, or the dot top right</dd><dt>Board</dt><dd>Tap the prompt</dd></dl></section></div>
 <div class="trip"><h3>Get off at</h3><div id="stops" class="line"></div></div>
-<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
+<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -3584,6 +3592,39 @@ $('#resume').addEventListener('click',()=>{pause(false);showKeys()});$('#menu').
  tb.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.k)));pick(matchMedia('(pointer:coarse)').matches?'touch':'key')}
 {const mb=$('#more'),set=o=>{document.body.classList.toggle('more',o);mb.setAttribute('aria-expanded',o)};mb.addEventListener('click',()=>set(!document.body.classList.contains('more')));
  document.querySelectorAll('#mvs [data-mv]:not([data-mv=punch]),#swing').forEach(b=>b.addEventListener('pointerup',()=>setTimeout(()=>set(false),120))) }
+// no buttons over the game: Players, Chat and Voice (when online) live in the pause menu; the corner dot or a two-finger tap opens it.
+// MENU_DOT=false keeps only the two-finger tap on phones.
+const MENU_DOT=true;
+{const B=document.body;B.classList.toggle('nodot',!MENU_DOT);
+ const bar=()=>document.querySelector('.nt-bar'),pick=f=>{const b=bar();return b?[...b.querySelectorAll('button')].find(f):null},
+  pl=()=>pick((b,i)=>i===0),ch=()=>pick(b=>/^chat/i.test(b.textContent)),vo=()=>pick(b=>/^voice/i.test(b.textContent)),
+  M={mpl:pl,mch:ch,mvo:vo};
+ const sync=()=>{const b=bar(),on=!!b&&b.style.display==='flex';for(const id in M){const e=$('#'+id),t=on&&M[id]();e.hidden=!t;
+   if(t&&id==='mpl')e.textContent=t.textContent;if(t&&id==='mvo')e.setAttribute('aria-pressed',t.getAttribute('aria-pressed')||'false')}};
+ setInterval(()=>{if(walk.pause)sync()},400);
+ $('#mpl').addEventListener('click',()=>{const t=pl();pause(false);if(t)t.click()});
+ $('#mch').addEventListener('click',()=>{const t=ch();pause(false);if(t)t.click()});
+ $('#mvo').addEventListener('click',()=>{const t=vo();if(t)t.click();setTimeout(sync,50)})}
+// phones: no buttons on the right. Tap punches, flick sideways kicks, flick up jumps (again in the air to fly), flick down sits,
+// press and hold hugs; while flying flick up or down to climb or drop and double tap to land; two-finger tap opens the menu.
+// Dragging still turns the camera; a flick puts the camera back where it was.
+if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=0,lastTap=0;
+ const press=(k,ms)=>{walk.keys[k]=true;setTimeout(()=>{walk.keys[k]=false},ms)},
+  mv=m=>{const b=document.querySelector('#mvs [data-mv='+m+']');if(b)b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))},
+  fly=()=>$('#swing').click();
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||walk.pause||e.target!==cv)return;
+  const p={x:e.clientX,y:e.clientY,t:performance.now(),yaw:look.yaw,pitch:look.pitch,max:0};P.set(e.pointerId,p);
+  if(P.size>=2){multi=1;multiT=performance.now();P.forEach(q=>clearTimeout(q.hold))}
+  else p.hold=setTimeout(()=>{if(P.get(e.pointerId)===p&&p.max<12&&!multi){p.done=1;if(!walk.fly)mv('hug')}},550)});
+ addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(p)p.max=Math.max(p.max,Math.hypot(e.clientX-p.x,e.clientY-p.y))});
+ addEventListener('pointerup',e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);clearTimeout(p.hold);
+  if(multi){if(!P.size){if(performance.now()-multiT<400&&p.max<24)pause(true);multi=0}return}
+  if(p.done)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,dt=performance.now()-p.t,d=Math.hypot(dx,dy);
+  if(d<12&&dt<300){if(walk.fly){const n=performance.now();if(n-lastTap<330){lastTap=0;fly()}else lastTap=n}else mv('punch');return}
+  if(dt<320&&d>55){look.yaw=p.yaw;look.pitch=p.pitch;
+   if(Math.abs(dy)>Math.abs(dx)*1.2){if(dy<0){if(walk.fly)press('Space',650);else if(walk.onG)press('Space',160);else fly()}else{if(walk.fly)press('KeyC',650);else mv('sit')}}
+   else if(!walk.fly)mv('kick')}});
+ addEventListener('pointercancel',e=>{const p=P.get(e.pointerId);if(p){clearTimeout(p.hold);P.delete(e.pointerId)}if(!P.size)multi=0})}
 // sound: every Web Audio context the game makes plays through one gain, so the pause menu's Sound button mutes them all; remembered on this device
 {const W=window,AC0=W.AudioContext||W.webkitAudioContext,G=[];let off=false;try{off=localStorage.getItem('mdMute')==='1'}catch(_){}
  if(AC0){const AC1=function(...a){const c=new AC0(...a),d=c.destination,g=c.createGain();g.gain.value=off?0:1;g.connect(d);Object.defineProperty(c,'destination',{get:()=>g});G.push(g);return c};AC1.prototype=AC0.prototype;W.AudioContext=AC1;if(W.webkitAudioContext)W.webkitAudioContext=AC1}
