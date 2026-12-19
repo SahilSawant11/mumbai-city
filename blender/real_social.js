@@ -83,7 +83,7 @@ const SOCIAL=(()=>{const Q=new URLSearchParams(location.search),coarse=matchMedi
   const line=(p,text)=>{const l=E('p');if(p){const w=E('button','nt-who',p.name);w.style.color='#'+new THREE.Color(p.col).offsetHSL(0,0,-.18).getHexString();w.addEventListener('click',()=>p.id===hooks.me()?profile():card(p));l.append(w);if(p.v)l.append(tick(),' ')}else l.className='sys';l.append(text);
     const end=log.scrollHeight-log.scrollTop-log.clientHeight<40;log.append(l);while(log.childElementCount>60)log.firstChild.remove();if(end)log.scrollTop=log.scrollHeight};
   const message=(p,text)=>{if(blocked.has(p.id)||muted.has(p.id))return;line(p,text);if(isOpen())return;cBtn.classList.add('nt-new');
-    const f=E('div','',p.name+': '+text);feed.append(f);while(feed.childElementCount>3)feed.firstChild.remove();setTimeout(()=>{f.style.opacity=0;setTimeout(()=>f.remove(),700)},7000)};
+    const f=E('div'),n=E('b','',p.name);n.style.color='#'+new THREE.Color(p.col).offsetHSL(0,0,.12).getHexString();f.append(n,' '+text);feed.append(f);while(feed.childElementCount>6)feed.firstChild.remove();setTimeout(()=>{f.style.opacity=0;setTimeout(()=>f.remove(),700)},10000)};
   const note=t=>line(null,t);
   // ---- sheets: one at a time over the game
   const closeModal=()=>{modal.classList.remove('open');modal.textContent=''};
