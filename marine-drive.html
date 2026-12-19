@@ -288,7 +288,7 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 <div class="keys" id="kkey"><section><h3>On foot</h3><dl id="kf"></dl></section><section><h3>In the air</h3><dl id="ka"></dl></section></div>
 <div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag on the left</dd><dt>Look</dt><dd>Drag on the right, any speed</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Punch</dt><dd>Tap on the right</dd><dt>Kick</dt><dd>Double tap</dd><dt>Jump</dt><dd>Flick up</dd><dt>Fly</dt><dd>Flick up again while in the air</dd><dt>Sit</dt><dd>Flick down</dd><dt>Hug</dt><dd>Press and hold</dd><dt>Up, down</dt><dd>Flick up or down while flying</dd><dt>Land</dt><dd>Double tap while flying</dd><dt>Menu</dt><dd>Two-finger tap, or the dot top right</dd><dt>Board</dt><dd>Tap the prompt</dd></dl></section></div>
 <div class="trip"><h3>Get off at</h3><div id="stops" class="line"></div></div>
-<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
+<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="prof" type="button">Profile</button><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -3152,7 +3152,7 @@ const SOCIAL=(()=>{const Q=new URLSearchParams(location.search),coarse=matchMedi
     if(e.code==='Escape'&&busy){e.stopImmediatePropagation();e.preventDefault();closeChat();closeModal();return}
     if(busy&&e.target.tagName!=='INPUT'&&/^(Key[A-Z]|Space|Arrow)/.test(e.code)){e.stopImmediatePropagation();return}
     if((e.code==='Enter'||e.code==='NumpadEnter')&&!busy&&bar.style.display!=='none'&&e.target.tagName!=='INPUT'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();openChat()}},true);
-  return{me,hooks,ready,token,message,note,card,profile,
+  return{me,hooks,ready,token,message,note,card,profile,save,handle,ok:(k,h)=>SITES.some(([q,,,re])=>q===k&&re.test(h)),
     get auth(){return auth},
     blocked:id=>blocked.has(id),
     muted:id=>muted.has(id),
@@ -4004,13 +4004,13 @@ const IC={
  pow:'<path d="M24 5l4 9 9-5-2 10 10 3-9 6 6 8-10-1-1 10-6-8-7 7-1-10-10 1 6-8-9-5 10-3-3-10 9 5z"/>',
  talk:'<path d="M7 10h34v22H22l-9 8v-8H7z"/><path d="M14 18h20M14 24h12"/>'};
 const css=`
-#tut{position:fixed;z-index:6;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 64px);width:min(380px,calc(100% - 28px));transform:translateX(-50%);
+#tut,#tutme{position:fixed;z-index:6;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 64px);width:min(380px,calc(100% - 28px));transform:translateX(-50%);
  color:var(--ink);background:var(--dots),var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:26px 16px 14px;font:800 16px/1.35 var(--ft)}
-#tut[hidden]{display:none}
-#tut h3{position:absolute;left:-3px;top:-19px;margin:0;padding:6px 12px 2px;font:600 30px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;
+#tut[hidden],#tutme[hidden]{display:none}
+#tut h3,#tutme h3{position:absolute;left:-3px;top:-19px;margin:0;padding:6px 12px 2px;font:600 30px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;
  background:var(--dots),var(--yel);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
 #tut .tn{position:absolute;right:52px;top:-13px;padding:3px 7px 0;font:600 17px/1 var(--fh);letter-spacing:.06em;background:var(--ink);color:var(--paper)}
-#tut .tx{position:absolute;right:6px;top:4px;min-height:32px;padding:0 6px;font:600 16px/1 var(--fh);letter-spacing:.06em;color:var(--ink);opacity:.7;background:none;border:0;box-shadow:none}
+#tut .tx,#tutme .tx{position:absolute;right:6px;top:4px;min-height:32px;padding:0 6px;font:600 16px/1 var(--fh);letter-spacing:.06em;color:var(--ink);opacity:.7;background:none;border:0;box-shadow:none}
 #tut .tc{display:flex;gap:12px;align-items:center;margin-top:6px}
 #tut svg{flex:none;width:54px;height:54px;background:var(--yel);border:3px solid var(--ink);fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 #tut p{margin:0;line-height:1.75}
@@ -4021,16 +4021,22 @@ const css=`
 #tut .tb i.d{background:var(--ink)}
 #tut .tb i b{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
 #tut .tb i.on b{animation:tutt var(--tt) linear forwards}
-#tut .tg{min-height:40px;padding:3px 18px 0;font:600 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);background:var(--dots),var(--yel);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink)}
-#tut .tg:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
-#tut.in{animation:tutin .18s ease-out}
+#tut .tg,#tutme .tg{min-height:40px;padding:3px 18px 0;font:600 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);background:var(--dots),var(--yel);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink)}
+#tut .tg:active,#tutme .tg:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+#tut.in,#tutme.in{animation:tutin .18s ease-out}
 #tut.touch .tg{display:none}#tut.touch p{line-height:1.4}#tut .tt{display:none;font:600 15px/1 var(--fh);letter-spacing:.06em;opacity:.7;white-space:nowrap}#tut.touch .tt{display:block}
 .tut-hl{outline:3px solid var(--yel)!important;outline-offset:4px;animation:tuth .9s steps(2) infinite}
+#tutme form{margin:4px 0 0;display:grid;gap:8px}
+#tutme label{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:8px;font:600 18px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase}
+#tutme input{min-width:0;height:40px;padding:4px 10px;font:800 16px/1 var(--ft);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:0;box-shadow:inset 2px 2px 0 rgba(17,16,20,.12)}
+#tutme small{display:block;font:700 13px/1.3 var(--ft);opacity:.75}
+#tutme .te{min-height:1em;margin:0;font:800 14px/1.3 var(--ft);color:var(--red)}
+#tutme .tf{display:flex;align-items:center;justify-content:space-between;gap:12px}
 @keyframes tutt{to{transform:scaleX(1)}}
 @keyframes tutin{from{transform:translate(-50%,10px);opacity:0}}
 @keyframes tuth{50%{outline-color:var(--ink)}}
-@media(pointer:coarse){#tut{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 205px);font-size:15px}#tut h3{font-size:27px}}
-@media(prefers-reduced-motion:reduce){#tut.in,.tut-hl{animation:none}#tut .tb i.on b{animation:none;transform:scaleX(1)}}`;
+@media(pointer:coarse){#tutme{top:calc(max(12px,env(safe-area-inset-top)) + 56px)}#tutme input{font-size:16px}#tut{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 205px);font-size:15px}#tut h3{font-size:27px}}
+@media(prefers-reduced-motion:reduce){#tutme.in,#tut.in,.tut-hl{animation:none}#tut .tb i.on b{animation:none;transform:scaleX(1)}}`;
 const st=D.createElement('style');st.textContent=css;D.head.append(st);
 const el=D.createElement('div');el.id='tut';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','How to play');
 el.innerHTML='<h3></h3><span class="tn"></span><button type="button" class="tx">Skip</button><div class="tc"><svg viewBox="0 0 48 48" aria-hidden="true"></svg><p></p></div>'+
@@ -4049,20 +4055,42 @@ const show=n=>{clearTimeout(tm);unhl();i=n;const p=P[n],t=touch();
  if(t&&p[4]){hl=[...D.querySelectorAll(p[4])].filter(e=>e.getClientRects().length);hl.forEach(e=>e.classList.add('tut-hl'))}
  if(!TUT.freeze)tm=setTimeout(next,MS)};
 const end=()=>{clearTimeout(tm);unhl();el.hidden=true;i=-1;B.classList.remove('tut');try{localStorage.setItem('mdTut','1')}catch(_){}};
-const next=()=>{i<P.length-1?show(i+1):end()};
+const next=()=>{if(i<P.length-1)show(i+1);else{const first=!TUT.again;end();if(first)TUT.me()}};
 // after a click the button lets go of focus, so Space and Enter go to the game (jump, chat) and not to the card
-const bl=f=>e=>{e.currentTarget.blur();f()};q('.tg').addEventListener('click',bl(next));q('.tx').addEventListener('click',bl(end));
+const bl=f=>e=>{e.currentTarget.blur();f()};q('.tg').addEventListener('click',bl(next));q('.tx').addEventListener('click',bl(()=>{const first=!TUT.again;end();if(first)TUT.me()}));
 // phones: no Next button, a tap anywhere on the card goes on. The card keeps its touches so they don't punch or flick in the game
 ['pointerdown','pointerup','touchstart','touchend'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
 el.addEventListener('click',e=>{if(el.classList.contains('touch')&&!e.target.closest('.tx'))next()});
-TUT.start=(n=0)=>{el.hidden=false;B.classList.add('tut');show(n)};TUT.end=end;
+TUT.start=(n=0,again)=>{TUT.again=!!again;el.hidden=false;B.classList.add('tut');show(n)};TUT.end=end;
+// ---- right after the first tutorial: your name and, if you like, Instagram and X. Uses the same profile as the menu's Profile
+// (SOCIAL in blender/real_social.js: the same name rules, handle checks and storage). Skip keeps the name you have.
+const me=D.createElement('div');me.id='tutme';me.hidden=true;me.setAttribute('role','dialog');me.setAttribute('aria-label','Your name');
+me.innerHTML='<h3>Who are you?</h3><button type="button" class="tx">Skip</button><form autocomplete="off"><label>Name<input name="n" maxlength="16" placeholder="your name" autocapitalize="off" spellcheck="false"></label>'+
+ '<small>Shown above your player. You can change it any time in the menu, under Profile.</small>'+
+ '<label>Instagram<input name="instagram" maxlength="120" placeholder="@handle (optional)" autocapitalize="off" spellcheck="false"></label>'+
+ '<label>X<input name="x" maxlength="120" placeholder="@handle (optional)" autocapitalize="off" spellcheck="false"></label>'+
+ '<p class="te"></p><div class="tf"><small>Socials you add show on your player card.</small><button class="tg">Done</button></div></form>';
+B.append(me);const fe=(f,k)=>f.elements.namedItem(k);
+['pointerdown','pointerup','touchstart','touchend'].forEach(t=>me.addEventListener(t,e=>e.stopPropagation()));
+const meEnd=()=>{me.hidden=true;B.classList.remove('tut');if(D.activeElement)D.activeElement.blur()};
+me.querySelector('.tx').addEventListener('click',meEnd);
+me.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const S=self.SOCIAL,f=e.target,er=me.querySelector('.te'),bt=me.querySelector('.tg');if(!S||!S.save)return meEnd();
+ const s={...S.me.s};for(const k of['instagram','x']){const h=S.handle(k,fe(f,k).value);if(!h){delete s[k];continue}if(!S.ok(k,h)){er.textContent='That '+(k==='x'?'X':'Instagram')+' handle doesn\'t look right.';return}s[k]=h}
+ if(Object.keys(s).length>3){er.textContent='Up to 3 socials. Change the others under Profile in the menu.';return}
+ const n=fe(f,'n').value.trim()||S.me.tag,added=['instagram','x'].some(k=>fe(f,k).value.trim());bt.disabled=true;er.textContent='';
+ const x=await S.save(n,s,S.me.share||added);bt.disabled=false;if(x)er.textContent=x;else meEnd()});
+TUT.me=()=>{const S=self.SOCIAL;if(!S||!S.save||!B.classList.contains('walking'))return;const f=me.querySelector('form');
+ fe(f,'n').value=S.me.tag||'';fe(f,'instagram').value=S.me.s.instagram||'';fe(f,'x').value=S.me.s.x||'';me.querySelector('.te').textContent='';
+ me.hidden=false;B.classList.add('tut');me.classList.remove('in');void me.offsetWidth;me.classList.add('in')};
 let seen='';try{seen=localStorage.getItem('mdTut')||''}catch(_){}
 // first time the player is in the city: wait a moment so the place name lands first
 if(!seen&&!/[?&]notut/.test(location.search)){const mo=new MutationObserver(()=>{if(B.classList.contains('walking')){mo.disconnect();setTimeout(()=>{if(B.classList.contains('walking')&&i<0)TUT.start()},1400)}});mo.observe(B,{attributes:true,attributeFilter:['class']})}
 // pause menu: How to play shows it again
-const hp=D.getElementById('howto');if(hp)hp.addEventListener('click',()=>{const r=D.getElementById('resume');if(r)r.click();TUT.start()});
+const hp=D.getElementById('howto');if(hp)hp.addEventListener('click',()=>{const r=D.getElementById('resume');if(r)r.click();TUT.start(0,true)});
+// pause menu: Profile edits your name and socials any time (the full profile sheet: all six sites, show or hide them, sign-in)
+const pf=D.getElementById('prof');if(pf)pf.addEventListener('click',()=>{const r=D.getElementById('resume');if(r)r.click();if(self.SOCIAL)SOCIAL.profile()});
 // leaving to the title screen closes it
-new MutationObserver(()=>{if(i>=0&&!B.classList.contains('walking'))end()}).observe(B,{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{if(!B.classList.contains('walking')){if(i>=0)end();if(!me.hidden)meEnd()}}).observe(B,{attributes:true,attributeFilter:['class']});
 }
 </script>
 </body></html>
