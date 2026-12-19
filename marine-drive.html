@@ -380,30 +380,33 @@ uniform float uDay;
 uniform float uMorn;
 #endif
 vec3 skyB(vec3 d,vec3 sun,float n){float y=max(d.y,0.),w=pow(max(dot(normalize(d.xz+1e-5),normalize(sun.xz)),0.),1.6);
-vec3 lo=mix(vec3(1.15,.32,.64),vec3(1.75,.72,.24),w),mi=mix(vec3(.90,.24,.68),vec3(1.45,.38,.42),w),hi=mix(vec3(.48,.20,.82),vec3(.70,.24,.74),w*.8),tp=vec3(.17,.10,.48);
-lo=mix(lo,mix(vec3(1.18,.78,.74),vec3(1.46,.88,.56),w),uMorn);mi=mix(mi,mix(vec3(.86,.66,.86),vec3(1.12,.74,.70),w),uMorn);hi=mix(hi,vec3(.58,.56,.86),uMorn);tp=mix(tp,vec3(.32,.38,.72),uMorn);
-lo=mix(lo,mix(vec3(.78,.90,1.02),vec3(1.04,.98,.86),w),uDay);mi=mix(mi,mix(vec3(.46,.72,1.02),vec3(.74,.84,.96),w),uDay);hi=mix(hi,vec3(.24,.52,.98),uDay);tp=mix(tp,vec3(.10,.30,.90),uDay);
+vec3 lo=mix(vec3(1.00,.54,.62),vec3(1.42,.78,.44),w),mi=mix(vec3(.76,.48,.64),vec3(1.12,.56,.52),w),hi=mix(vec3(.48,.40,.68),vec3(.60,.42,.66),w*.8),tp=vec3(.22,.23,.46);
+lo=mix(lo,mix(vec3(1.12,.80,.76),vec3(1.38,.88,.62),w),uMorn);mi=mix(mi,mix(vec3(.82,.68,.82),vec3(1.06,.76,.72),w),uMorn);hi=mix(hi,vec3(.56,.56,.80),uMorn);tp=mix(tp,vec3(.32,.38,.66),uMorn);
+lo=mix(lo,mix(vec3(.82,.88,.96),vec3(1.02,.97,.88),w),uDay);mi=mix(mi,mix(vec3(.56,.72,.92),vec3(.80,.84,.90),w),uDay);hi=mix(hi,vec3(.38,.56,.86),uDay);tp=mix(tp,vec3(.24,.40,.78),uDay);
 vec3 c=mix(lo,mi,smoothstep(.0,.13,y));c=mix(c,hi,smoothstep(.10,.34,y));c=mix(c,tp,smoothstep(.30,.80,y));
-vec3 nt=mix(vec3(.12,.065,.20),vec3(.028,.022,.085),smoothstep(0.,.42,y))+(vec3(.07,.02,.045)+vec3(.04,.015,0.)*(1.-smoothstep(0.,.04,y)))*(1.-smoothstep(0.,.14,y))+vec3(.10,.03,.04)*w*(1.-smoothstep(0.,.2,y));
+vec3 nt=mix(vec3(.12,.075,.18),vec3(.025,.025,.075),smoothstep(0.,.42,y))+(vec3(.06,.025,.04)+vec3(.035,.015,0.)*(1.-smoothstep(0.,.04,y)))*(1.-smoothstep(0.,.14,y))+vec3(.08,.03,.04)*w*(1.-smoothstep(0.,.2,y));
 return mix(c,nt,smoothstep(.05,1.,n));}`;
-const sky=new THREE.Mesh(new THREE.SphereGeometry(30000,32,16),new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,extensions:{derivatives:true},
+const sky=new THREE.Mesh(new THREE.SphereGeometry(30000,32,16),new THREE.ShaderMaterial({uniforms:U,defines:LITE?{LITE:1}:{},side:THREE.BackSide,depthWrite:false,extensions:{derivatives:true},
 vertexShader:`varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
 fragmentShader:`uniform sampler2D tSky;uniform float uSkyOn;uniform vec3 uSun,uSunCol,uZen,uHor,uFog;uniform float uNight,uT;varying vec3 vD;
 ${NOISE}${SKYB}
 void main(){vec3 d=normalize(vD);float y=d.y,s=max(dot(d,uSun),0.),w=pow(max(dot(normalize(d.xz+1e-5),normalize(uSun.xz)),0.),1.4),dk=1.-smoothstep(.05,.9,uNight);
-float yb=(floor(y*14.)+smoothstep(.35,.65,fract(y*14.)))/14.;vec3 c=skyB(vec3(d.x,mix(y,yb,.5*step(0.,y)),d.z),uSun,uNight);
-vec2 cp=d.xz/(max(y,0.)+.20)+vec2(uT*.0022,0.);
-vec2 cq=vec2(cp.x*.86+cp.y*.5,cp.y*.86-cp.x*.5);float c1=fbm(cq*vec2(.34,1.9)+vec2(0.,3.)),c2=fbm(cq*vec2(.7,4.2)+11.);
-float hz=smoothstep(.02,.14,y),cm=c1*.72+c2*.34,cv=smoothstep(.49,.55,cm)*hz,rim=smoothstep(.49,.51,cm)*(1.-smoothstep(.51,.55,cm));
-float lt=smoothstep(.45,.55,clamp((c1-fbm(cq*vec2(.34,1.9)+vec2(.10,3.22)))*3.+.5,0.,1.));lt=max(lt,w*(1.-smoothstep(.05,.3,y))*(1.-uDay));
-vec3 cs=mix(vec3(.44,.25,.62),vec3(.66,.30,.54),w),cl=mix(vec3(1.25,.52,.74),vec3(1.60,.86,.46),w);
-cs=mix(cs,vec3(.64,.54,.80),uMorn);cl=mix(cl,vec3(1.32,.92,.80),uMorn);cs=mix(cs,vec3(.62,.72,.90),uDay);cl=mix(cl,vec3(1.02,1.01,.98),uDay);
-cs=mix(vec3(.045,.035,.10),cs,dk);cl=mix(vec3(.20,.09,.18),cl,dk);
-c=mix(c,mix(cs,cl,lt),cv*mix(.85,.5,uNight)*(1.-.35*smoothstep(.5,.95,y)));c*=1.-.3*rim*hz;
-float sd=smoothstep(.9972,.9977,s);c+=dk*(mix(vec3(1.5,.55,.35)*.5,vec3(.30,.26,.18)*.7,uDay)*pow(s,12.)+mix(vec3(1.7,.9,.5),vec3(1.2,1.1,.9),uDay)*pow(s,60.)*.7+vec3(1.6,.95,.45)*pow(s,300.)*.8);
-c=mix(c,mix(vec3(3.,2.5,1.7),vec3(3.2,3.,2.6),uDay),sd*dk*(1.-cv*.7));
+vec3 c=skyB(d,uSun,uNight);
+vec2 cp=d.xz/(max(y,0.)+.08)*.55+vec2(uT*.0016,uT*.0005),sv=normalize(uSun.xz+1e-4)*vec2(.9,1.5)*.22;
+float wp=fbm(cp*.45+5.3);vec2 q2=(cp+vec2(wp-.5,(wp-.5)*.6)*1.6)*vec2(.9,1.5);float dn=fbm(q2),d2=fbm(q2+sv);
+float hz=smoothstep(.0,.18,y),cv=smoothstep(.44,.72,dn)*hz,lt=mix(clamp(.55+(dn-d2)*4.,0.,1.),1.,.35*w);
+vec3 cs=mix(vec3(.52,.40,.62),vec3(.68,.44,.56),w),cl=mix(vec3(1.12,.70,.76),vec3(1.40,.92,.66),w);
+cs=mix(cs,vec3(.64,.56,.76),uMorn);cl=mix(cl,vec3(1.25,.98,.88),uMorn);cs=mix(cs,vec3(.66,.72,.84),uDay);cl=mix(cl,vec3(1.,1.,.98),uDay);
+cs=mix(vec3(.05,.045,.09),cs,dk);cl=mix(vec3(.16,.10,.16),cl,dk);
+vec3 cc=mix(cs,cl,lt)+cl*.5*pow(s,6.)*(1.-smoothstep(0.,.6,cv))*dk;cc=mix(c,cc,.35+.65*smoothstep(0.,.35,y));
+c=mix(c,cc,cv*mix(.9,.55,uNight));
+#ifndef LITE
+float ci=fbm(cp*vec2(.18,1.6)+vec2(7.,1.));c=mix(c,mix(c,cl,.55),smoothstep(.55,.85,ci)*smoothstep(.12,.45,y)*.28*dk);
+#endif
+float sd=smoothstep(.9972,.9977,s);c+=dk*(mix(vec3(1.3,.6,.4)*.45,vec3(.30,.26,.18)*.7,uDay)*pow(s,12.)+mix(vec3(1.5,.9,.55),vec3(1.2,1.1,.9),uDay)*pow(s,60.)*.6+vec3(1.6,.95,.45)*pow(s,300.)*.8);
+c=mix(c,mix(vec3(3.,2.6,1.9),vec3(3.2,3.,2.6),uDay),sd*dk*(1.-cv*.8));
 vec3 q=floor(d*400.);c+=step(.9982,fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5))*smoothstep(.35,1.,uNight)*smoothstep(.05,.3,y)*(1.-cv)*.9;
-float mo=max(dot(d,normalize(vec3(.62,.32,.2))),0.);c+=(vec3(.95,.93,1.)*(smoothstep(.9993,.9995,mo)*1.7+pow(mo,80.)*.16)+vec3(.55,.45,.85)*pow(mo,12.)*.10)*smoothstep(.3,.9,uNight);
+float mo=max(dot(d,normalize(vec3(.62,.32,.2))),0.);c+=(vec3(.95,.93,1.)*(smoothstep(.9993,.9995,mo)*1.7+pow(mo,80.)*.16)+vec3(.50,.45,.75)*pow(mo,12.)*.08)*smoothstep(.3,.9,uNight);
 c=pow(max(c,vec3(0.)),vec3(2.2));
 gl_FragColor=vec4(c,1.);}`}));
 sky.renderOrder=-1;sky.userData.noCast=true;scene.add(sky);
@@ -480,9 +483,9 @@ const mkPts=(pos,colFn,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute(
 
 const hemi=new THREE.HemisphereLight(0x8d93dc,0x6a4658,.82),sunL=new THREE.DirectionalLight(0xffab62,1.95);scene.add(hemi,sunL,sunL.target);
 const greyM=new THREE.MeshBasicMaterial({color:0xb9aeb4}),rockM=new THREE.MeshBasicMaterial({color:0x7a716c});
-const K={day:{zen:0x5a86c8,hor:0xd8dde6,fog:0xc9cfdc,sun:0x9c7f57,amb:0xa3aab2,br:0xc9c6bf,rk:0x8b8780,hs:0xdfe6ee,hg:0xb3a894,sl:0xffe2b8},
-  dusk:{zen:0x4e4a9a,hor:0xff8a6e,fog:0xa985b8,sun:0xff8c48,amb:0x70769a,br:0xb9aeb4,rk:0x7a716c,hs:0x8d93dc,hg:0x6a4658,sl:0xffab62},
-  night:{zen:0x0a0820,hor:0x3a2358,fog:0x1d1838,sun:0x1a1020,amb:0x3b404e,br:0x3a3550,rk:0x24222c,hs:0x8d93dc,hg:0x6a4658,sl:0xffab62}};
+const K={day:{zen:0x6086b8,hor:0xd8dde6,fog:0xc9cfdc,sun:0x9c7f57,amb:0xa3aab2,br:0xc9c6bf,rk:0x8b8780,hs:0xdfe6ee,hg:0xb3a894,sl:0xffe2b8},
+  dusk:{zen:0x55608f,hor:0xff9468,fog:0xa889ac,sun:0xff8c48,amb:0x70769a,br:0xb9aeb4,rk:0x7a716c,hs:0x8d93dc,hg:0x6a4658,sl:0xffab62},
+  night:{zen:0x070818,hor:0x30234f,fog:0x1b1733,sun:0x1a1020,amb:0x3b404e,br:0x3a3550,rk:0x24222c,hs:0x8d93dc,hg:0x6a4658,sl:0xffab62}};
 const tmp=C3(),S_DAY=new THREE.Vector3(-.80,.36,.48).normalize(),S_DUSK=new THREE.Vector3(-.80,.25,.54).normalize();let sunMoved=false;
 // slider: 0 late afternoon, .5 sunset, 1 night
 const setT=t=>{const d=Math.max(0,1-t*2),n=d>0?.08:.08+.92*(t*2-1),mixK=(c,k)=>c.set(K.dusk[k]).lerp(tmp.set(K.day[k]),d).lerp(tmp.set(K.night[k]),n*(1-d));U.uNight.value=n*(1-d);U.uDay.value=d;
