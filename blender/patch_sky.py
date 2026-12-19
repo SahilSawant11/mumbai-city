@@ -1,8 +1,9 @@
-# marine-drive.html: a soft, painted sky (swingverse.io was the cue). Run last (blender/md.sh does).
-# Sunset is dusty violet into rose and peach with a big glowing sun; day a soft blue; dawn peach and lilac; night deep indigo
-# with a faint city glow, stars and a hazy moon. Clouds come from a painted cloud picture (assets/sky/clouds.webp, made by
-# blender/paint_sky.py) in three painted tones, undersides catching a low sun, and a light brush grain over the whole sky; thin edges glow near the sun and far clouds melt into the horizon.
-# No noise in the sky shader any more, so it is cheaper than before. The photographed sky (assets/real/sky.hdr, 4.4 MB) is no longer loaded, so phones carry less.
+# marine-drive.html: a hand-painted sky. The two sunset paintings are Swingverse's (github.com/earthtojake/swingverse, art/,
+# MIT License, credited in assets/sky/LICENSE.txt and on screen), mapped the way Swingverse maps them: one painting on the
+# sun's side and one opposite, blended by how far you face the sun, rows spaced like 1-exp(-3.76*height). Here the sun moves,
+# so both turn with it. Toned for our colour grade (x.9, saturation 1.2). By day the sky is our soft blue with the paintings'
+# clouds as white; at night deep indigo with their clouds faintly lit. Phones load smaller copies, a few seconds after start.
+# The photographed sky (assets/real/sky.hdr, 4.4 MB) is no longer loaded.
 import os
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P=ROOT+'/marine-drive.html'; s=open(P).read()
@@ -21,9 +22,14 @@ def between(a,b,new):
 R("""// The photographed sky, turned so its sun sits where the page's sun is
 new THREE.RGBELoader().setDataType(THREE.HalfFloatType).load('assets/real/sky.hdr',t=>{t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;if(LITE)halfSky(t);U.tSky.value=t;U.uSkyOn.value=1});
 ""","""U.uMorn={value:0};
-// the painted clouds (blender/paint_sky.py): red thickness, green and blue which way it thickens, for lighting
-U.tCl={value:new THREE.DataTexture(new Uint8Array([0,128,128,128]),1,1,THREE.RGBAFormat)};U.tCl.value.needsUpdate=true;
-new THREE.TextureLoader().load('assets/sky/clouds.webp',t=>{t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;U.tCl.value=t});
+// the sky paintings (Swingverse, MIT): one for the sun's side, one for the other side
+U.tPS={value:new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat)};U.tPS.value.needsUpdate=true;U.tPE={value:U.tPS.value};U.uPOn={value:0};
+{let n=0;const ld=(k,f)=>new THREE.TextureLoader().load('assets/sky/'+f+(LITE?'-phone':'')+'.webp',t=>{t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;U[k].value=t;if(++n===2)U.uPOn.value=1});
+ const go=()=>{ld('tPS','sundown');ld('tPE','east')};LITE?setTimeout(go,3000):go()}
+// credit for the paintings, beside the map credit
+{const add=()=>{const c=document.getElementById('cred');if(c&&!c.querySelector('.skycr')){const a=document.createElement('a');a.className='skycr';a.href='assets/sky/LICENSE.txt';a.textContent=' · Sky paintings © Thompson Labs (Swingverse), MIT';c.appendChild(a)}
+ for(const p of document.querySelectorAll('p.credit'))if(!p.querySelector('.skycr')){const a=document.createElement('a');a.className='skycr';a.href='assets/sky/LICENSE.txt';a.textContent='Sky paintings © 2026 Thompson Labs LLC (Swingverse), MIT License.';p.append(' ',a)}};
+ document.readyState==='loading'?addEventListener('DOMContentLoaded',add):add()}
 """)
 R("if(m!==dayM){dayM=m;","if(m!==dayM){dayM=m;U.uMorn.value=m;")
 R("uDay:U.uDay,uT:U.uT,uCo:","uDay:U.uDay,uMorn:U.uMorn,uT:U.uT,uCo:")
@@ -48,17 +54,15 @@ return mix(c,nt,smoothstep(.05,1.,n));}`;""")
 
 # the sky dome
 between("vec2 cp=d.xz/(max(y,0.)+.20)+vec2(uT*.0022,0.);","gl_FragColor=vec4(c,1.);}`}));",r"""vec3 c=skyB(d,uSun,uNight);
-float az=atan(d.z,d.x),el=asin(clamp(y,0.,1.));vec4 ct=texture2D(tCl,vec2(fract(az/6.2831853+uT*.00004),(1.-exp(-3.8*el))/.99744));
-c*=1.+(ct.a-.5)*.05*(1.-.5*uNight)*smoothstep(0.,.05,y);
-vec2 rd=normalize(d.xz+1e-5),gw=(ct.g*2.-1.)*vec2(-rd.y,rd.x)-(ct.b*2.-1.)*rd;
-float hz=smoothstep(0.,.03,y),cv=ct.r*hz,lt=clamp(.45-dot(gw,normalize(uSun.xz+1e-5))*1.+(ct.b*2.-1.)*1.4*(1.-uDay),0.,1.);lt=mix(mix(lt,1.,.30*w),.8,uDay*.4);
-vec3 cs=mix(vec3(.34,.24,.50),vec3(.46,.26,.48),w),cm=mix(vec3(.80,.46,.66),vec3(1.05,.52,.54),w),cl=mix(vec3(1.30,.62,.66),vec3(1.62,.76,.46),w);
-cs=mix(cs,vec3(.60,.52,.74),uMorn);cm=mix(cm,vec3(.95,.78,.84),uMorn);cl=mix(cl,vec3(1.30,.95,.82),uMorn);
-cs=mix(cs,vec3(.66,.72,.86),uDay);cm=mix(cm,vec3(.86,.90,.96),uDay);cl=mix(cl,vec3(1.02,1.02,1.),uDay);
-cs=mix(vec3(.04,.035,.08),cs,dk);cm=mix(vec3(.09,.06,.12),cm,dk);cl=mix(vec3(.17,.10,.16),cl,dk);
-vec3 cc=mix(mix(cs,cm,smoothstep(.15,.5,lt)),cl,smoothstep(.5,.85,lt))*(1.+(ct.a-.5)*.18);
-cc+=cl*.5*pow(s,6.)*(1.-smoothstep(0.,.6,cv))*dk;cc=mix(c,cc,.35+.65*smoothstep(0.,.35,y));
-c=mix(c,cc,cv*mix(.95,.55,uNight));
+float el=asin(clamp(y,-1.,1.));vec2 rd=normalize(d.xz+1e-5),sn=normalize(uSun.xz+1e-5);
+float rel=atan(rd.x*sn.y-rd.y*sn.x,dot(rd,sn)),west=smoothstep(-.29,.66,dot(rd,sn)),rel2=rel-sign(rel)*3.1415927;
+vec3 zen=vec3(.117,.167,.406),pS=texture2D(tPS,vec2(.685+rel*.229,clamp(.136+.9*(1.-exp(-3.76*max(-.08,el))),.015,.996))).rgb,pE=texture2D(tPE,vec2(.445+rel2*.224,clamp(.014+1.32*el,.015,.997))).rgb;
+vec3 pp=mix(pE,mix(pS,zen,smoothstep(.382,.88,el)),west);pp=mix(pp,zen,smoothstep(.817,1.445,el));pp=mix(pp,vec3(.26,.227,.446),1.-smoothstep(-.16,.012,el));
+float pl=dot(pp,vec3(.31,.56,.13)),cv=clamp((pl-.45)*1.5,0.,1.)*(1.-smoothstep(.54,1.05,el));
+vec3 dsk=pp*.9;dsk=max(mix(vec3(dot(dsk,vec3(.2126,.7152,.0722))),dsk,1.2),0.);
+float m=clamp((pp.r-pp.b)*1.6+.15,0.,1.)*smoothstep(.03,.16,el)*(1.-smoothstep(.6,1.,el));
+vec3 dy=mix(c,mix(c,vec3(1.02,1.02,1.),.75),m*.8),nc=c+vec3(.10,.08,.16)*cv;
+c=mix(c,mix(mix(dsk,dy,uDay),nc,smoothstep(.05,1.,uNight)),uPOn);
 float sd=smoothstep(.9972,.9977,s);c+=dk*(mix(vec3(1.3,.6,.4)*.45,vec3(.30,.26,.18)*.7,uDay)*pow(s,12.)+mix(vec3(1.5,.9,.55),vec3(1.2,1.1,.9),uDay)*pow(s,60.)*.6+vec3(1.6,.95,.45)*pow(s,300.)*.8);
 c=mix(c,mix(vec3(3.,2.6,1.9),vec3(3.2,3.,2.6),uDay),sd*dk*(1.-cv*.8));
 vec3 q=floor(d*400.);c+=step(.9982,fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5))*smoothstep(.35,1.,uNight)*smoothstep(.05,.3,y)*(1.-cv)*.9;
@@ -66,7 +70,7 @@ float mo=max(dot(d,normalize(vec3(.62,.32,.2))),0.);c+=(vec3(.95,.93,1.)*(smooth
 c=pow(max(c,vec3(0.)),vec3(2.2));
 gl_FragColor=vec4(c,1.);}`}));""")
 
-R("fragmentShader:`uniform sampler2D tSky;uniform float uSkyOn;uniform vec3 uSun","fragmentShader:`uniform sampler2D tSky,tCl;uniform float uSkyOn;uniform vec3 uSun")
+R("fragmentShader:`uniform sampler2D tSky;uniform float uSkyOn;uniform vec3 uSun","fragmentShader:`uniform sampler2D tSky,tPS,tPE;uniform float uSkyOn,uPOn;uniform vec3 uSun")
 # the comic look (pause menu switch), a notch quieter: softer colour steps, lighter dots, fainter colour fringes and ink
 R("c=mix(c,hu*max(lq,.04),.75);l=lu3(c);","c=mix(c,hu*max(lq,.04),.55);l=lu3(c);")
 R("c=mix(vec3(l),c,1.3);","c=mix(vec3(l),c,1.18);")
