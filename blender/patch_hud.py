@@ -159,6 +159,8 @@ R("cam.lookAt(aim)}}\n  MOVES.shakeCam(cam,dt);","cam.lookAt(aim)}}\n  MOVES.sha
 # player names in chat were darkened for a white panel; the panel is dark now
 R(".offsetHSL(0,0,-.18).getHexString()",".offsetHSL(0,0,.12).getHexString()")
 
+# the social layer is a top-level const, so `self.SOCIAL` is undefined in other code; expose it (the pause menu's Profile button checks self.SOCIAL)
+R("asked=true;profile('Pick a gamer tag to finish signing in.')}})}}})();","asked=true;profile('Pick a gamer tag to finish signing in.')}})}}})();self.SOCIAL=SOCIAL;")
 CSS=r"""
 /* ---- hud style (blender/patch_hud.py): an original comic-book look. Ink outlines, flat print colours, halftone dots,
    yellow caption boxes. Lettering: Teko SemiBold and Nunito (both SIL OFL). */
@@ -270,7 +272,7 @@ body.idle #idl{opacity:1;transition:opacity 1.8s .6s}
 @media(max-width:600px){#idl{left:20px;bottom:30px}#idl span{font-size:44px}#idl b{font-size:15px}}
 @media(prefers-reduced-motion:reduce){body.idle #idl{transition:none}}
 /* pause menu */
-body:not(.admin) .trip,body:not(.admin) .sheet footer label{display:none}
+.trip{display:none!important}body:not(.admin) .sheet footer label{display:none}
 body.admin .sheet header h2::after{content:'Admin';display:inline-block;margin-left:14px;padding:4px 8px 2px;vertical-align:middle;font:400 16px/1 var(--fh);letter-spacing:.08em;color:var(--paper);background:var(--red);border:2px solid var(--ink);-webkit-text-stroke:0;text-shadow:none;transform:none}
 #pause{background:rgba(26,14,46,.6)}
 @media(pointer:fine){#pause{background:radial-gradient(circle,rgba(10,4,20,.42) 1.5px,transparent 2px) 0 0/9px 9px,rgba(26,14,46,.55)}}
