@@ -87,12 +87,18 @@ R("const z=d2<60*60?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;","const z=d2
 # pavement walkers: the hit motion when punched, lying limp when kicked (blender/people_fight.py); no head turn meanwhile
 R("at.setXYZW(n,a.ph,amp>.5?a.wk:8,d<1600?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)","at.setXYZW(n,a.ph,a.hu>0?(a.kd?(3-a.hu<1.6?22:0):21):amp>.5?a.wk:8,d<1600&&!(a.hu>0)?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)")
 R("const w=W[a.w],hu=a.hu>0;if(hu)a.hu-=dt;else{","const w=W[a.w],hu=a.hu>0;if(hu){a.hu-=dt;if(!a.kd)a.ph=6.2832*Math.min(.9,(2-a.hu)/.55)}else{")
-# the fight motions: added to the crowd's motion texture after people.bin's own frames (clips 18 to 22)
-R("const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),fetch('assets/real/people/people.bin?v=3').then(r=>r.arrayBuffer())]).then(([J,B])=>{PPJ=J;let o=0;const n=J.w*J.h*4,v=new Int16Array(B,0,n);o=n*2;",
+# the fight motions (blender/people_fight.py) in a small texture of their own, read when the frame number is past people.bin's
+# own frames (clips 18 to 22). Its own texture rather than a bigger copy of the main one, so loading needs no extra memory on phones.
+R("const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),fetch('assets/real/people/people.bin?v=3').then(r=>r.arrayBuffer())]).then(([J,B])=>{PPJ=J;",
   "const FCL={fguard:[346,8,1.25],fwalk:[354,16,0],fpunch:[370,12,0],fhit:[382,10,0],fdown:[392,4,.6]};"
-  "const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),fetch('assets/real/people/people.bin?v=3').then(r=>r.arrayBuffer()),fetch('assets/real/people/fight.bin?v=1').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)]).then(([J,B,FB])=>{let o=0;const n=J.w*J.h*4;let v=new Int16Array(B,0,n);o=n*2;"
-  "{const used=Math.floor(J.w*J.h/(J.nb*2))*J.nb*2;if(FB&&used/(J.nb*2)===FCL.fguard[0]){const f=new Int16Array(FB),h=Math.ceil((used+f.length/4)/J.w),v2=new Int16Array(J.w*h*4);v2.set(v.subarray(0,used*4));v2.set(f,used*4);v=v2;J={...J,h,clips:{...J.clips,...FCL}}}"
+  "const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),fetch('assets/real/people/people.bin?v=3').then(r=>r.arrayBuffer()),fetch('assets/real/people/fight.bin?v=1').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)]).then(([J,B,FB])=>{"
+  "{const f0=Math.floor(J.w*J.h/(J.nb*2));if(FB&&f0===FCL.fguard[0]){const f=new Int16Array(FB),h=Math.ceil(f.length/4/J.w),d=new Int16Array(J.w*h*4);d.set(f);const t=new THREE.DataTexture(d,J.w,h,THREE.RGBAIntegerFormat,THREE.ShortType);"
+  "t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;PPU.tF.value=t;PPU.uF0.value=f0;J={...J,clips:{...J.clips,...FCL}}}"
   "else{const c=J.clips;J={...J,clips:{...c,fguard:c.idle,fwalk:c.walk,fpunch:c.talk,fhit:c.look,fdown:c.idle}}}}PPJ=J;")
+R("uniform isampler2D tV;uniform int nb;","uniform isampler2D tV,tF;uniform int nb,uF0;")
+R(" vec4 bT(int f,float b,int k){int i=(f*nb+int(b+.5))*2+k;return vec4(texelFetch(tV,ivec2(i%2048,i/2048),0))/32767.;}",
+  " vec4 bT(int f,float b,int k){if(f>=uF0){int i=((f-uF0)*nb+int(b+.5))*2+k;return vec4(texelFetch(tF,ivec2(i%2048,i/2048),0))/32767.;}int i=(f*nb+int(b+.5))*2+k;return vec4(texelFetch(tV,ivec2(i%2048,i/2048),0))/32767.;}")
 R("uniform vec3 uCl[18];","uniform vec3 uCl[24];")
-R("uCl:{value:Array.from({length:18},","uCl:{value:Array.from({length:24},")
+R("PPU={tV:{value:null},nb:{value:1},uCl:{value:Array.from({length:18},",
+  "PPU={tV:{value:null},tF:{value:(()=>{const t=new THREE.DataTexture(new Int16Array(4),1,1,THREE.RGBAIntegerFormat,THREE.ShortType);t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t})()},uF0:{value:100000},nb:{value:1},uCl:{value:Array.from({length:24},")
 open(P,'w').write(s); print('patch_moves ok',len(s))
