@@ -208,6 +208,8 @@ body.idle #idl{opacity:1;transition:opacity 1.8s .6s}
 @media(max-width:600px){#idl{left:20px;bottom:30px}#idl span{font-size:38px}#idl b{font-size:16px}}
 @media(prefers-reduced-motion:reduce){body.idle #idl{transition:none}}
 /* pause menu */
+body:not(.admin) .trip,body:not(.admin) .sheet footer label{display:none}
+body.admin .sheet header h2::after{content:'Admin';display:inline-block;margin-left:14px;padding:4px 8px 3px;vertical-align:middle;font:700 12px/1 var(--ft);letter-spacing:.2em;color:var(--ink);background:var(--neon);text-shadow:none;transform:skew(8deg)}
 #pause{background:rgba(8,5,18,.74)}
 @media(pointer:fine){#pause{background:radial-gradient(circle,rgba(255,61,129,.16) 1.4px,transparent 1.9px) 0 0/9px 9px,rgba(8,5,18,.74)}}
 .sheet{clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);overflow:visible}
@@ -3466,6 +3468,9 @@ $('#resume').addEventListener('click',()=>{pause(false);showKeys()});$('#menu').
  tb.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.k)));pick(matchMedia('(pointer:coarse)').matches?'touch':'key')}
 {const mb=$('#more'),set=o=>{document.body.classList.toggle('more',o);mb.setAttribute('aria-expanded',o)};mb.addEventListener('click',()=>set(!document.body.classList.contains('more')));
  document.querySelectorAll('#mvs [data-mv]:not([data-mv=punch]),#swing').forEach(b=>b.addEventListener('pointerup',()=>setTimeout(()=>set(false),120))) }
+// admin: the pause menu's "Get off at" stops and its settings (time, clock speed, comic look) show only on a device that opened the game with ?admin once (?admin=0 turns it off). It only hides menus; it is not security
+{let a='';try{const q=location.search.match(/[?&]admin(?:=([^&]*))?(?:&|$)/);if(q){a=q[1]==='0'?'':'1';localStorage.setItem('mdAdmin',a)}else a=localStorage.getItem('mdAdmin')||''}catch(_){}
+ document.body.classList.toggle('admin',a==='1')}
 // full screen: the Fullscreen API where there is one; iPhone Safari has none for pages, so there the tip says to add it to the home screen
 {const d=document,el=d.documentElement,B=d.body,can=!!(el.requestFullscreen||el.webkitRequestFullscreen),app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
   on=()=>!!(d.fullscreenElement||d.webkitFullscreenElement),
