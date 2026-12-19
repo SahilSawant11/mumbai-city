@@ -103,7 +103,7 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
   tog=()=>{try{if(on()){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}}catch(_){}};
  B.classList.toggle('nofs',!can||app);B.classList.toggle('app',app);
  if(can){$('#fs').addEventListener('click',tog);$('#fs2').addEventListener('click',tog);d.addEventListener('fullscreenchange',lab);d.addEventListener('webkitfullscreenchange',lab);lab()}}
-// standby: after 8 s with no input everything fades, the camera drifts slowly round you and the place name and game time sit in a corner like a wallpaper; any touch, key, click or mouse move brings it all back
+// standby: after 8 s with no input everything fades, text included (no names, tags or captions), and the camera drifts slowly round you like a wallpaper; any touch, key, click or mouse move brings it all back
 {const I=self.IDLE={on:false},B=document.body,T=8000,W=$('#idl');let last=performance.now();
  const wake=()=>{last=performance.now();if(I.on){I.on=false;B.classList.remove('idle')}};
  ['pointerdown','keydown','wheel','touchstart'].forEach(t=>addEventListener(t,wake,{capture:true,passive:true}));
@@ -122,6 +122,9 @@ R("'700 28px \"Comic Neue\",Mukta,system-ui,sans-serif'","'800 26px Nunito,Mukta
 R("f.load('700 28px \"Comic Neue\"')","f.load('800 26px Nunito')")
 R("' Bangers,Mukta,system-ui,sans-serif'","' Teko,Mukta,system-ui,sans-serif'")
 R("g.rotate(-.12);g.font=","g.font=")
+# standby shows no text at all: the name tags and speech bubbles over players hide too
+R("t.material.opacity=o;t.visible=true}","t.material.opacity=o;t.visible=!(self.IDLE&&self.IDLE.on)}")
+R("b.material.opacity=o;b.visible=true}","b.material.opacity=o;b.visible=!(self.IDLE&&self.IDLE.on)}")
 # player names in chat were darkened for a white panel; the panel is dark now
 R(".offsetHSL(0,0,-.18).getHexString()",".offsetHSL(0,0,.12).getHexString()")
 
@@ -225,7 +228,8 @@ body .nt-bar{display:none!important}
 @media(pointer:coarse){body.nodot #menu{display:none!important}}
 #mvo[aria-pressed=true]{background:var(--dots),var(--yel)}
 /* standby */
-body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
+body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs,body.idle #toast,body.idle #cred,body.idle .nt-chat{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
+#idl{display:none!important}
 #idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:none;transform-origin:left bottom}
 body.idle #idl{opacity:1;transition:opacity 1.8s .6s}
 #idl b{display:inline-block;margin-bottom:6px;padding:2px 10px 0;font:800 18px/1.2 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
