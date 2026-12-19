@@ -1,7 +1,7 @@
 # marine-drive.html: a soft, painted sky (swingverse.io was the cue). Run last (blender/md.sh does).
 # Sunset is dusty violet into rose and peach with a big glowing sun; day a soft blue; dawn peach and lilac; night deep indigo
 # with a faint city glow, stars and a hazy moon. Clouds come from a painted cloud picture (assets/sky/clouds.webp, made by
-# blender/paint_sky.py), lit from wherever the sun is, with thin edges glowing near it and far ones melting into the horizon.
+# blender/paint_sky.py) in three painted tones, undersides catching a low sun, and a light brush grain over the whole sky; thin edges glow near the sun and far clouds melt into the horizon.
 # No noise in the sky shader any more, so it is cheaper than before. The photographed sky (assets/real/sky.hdr, 4.4 MB) is no longer loaded, so phones carry less.
 import os
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,7 +22,7 @@ R("""// The photographed sky, turned so its sun sits where the page's sun is
 new THREE.RGBELoader().setDataType(THREE.HalfFloatType).load('assets/real/sky.hdr',t=>{t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;if(LITE)halfSky(t);U.tSky.value=t;U.uSkyOn.value=1});
 ""","""U.uMorn={value:0};
 // the painted clouds (blender/paint_sky.py): red thickness, green and blue which way it thickens, for lighting
-U.tCl={value:new THREE.DataTexture(new Uint8Array([0,128,128,255]),1,1,THREE.RGBAFormat)};U.tCl.value.needsUpdate=true;
+U.tCl={value:new THREE.DataTexture(new Uint8Array([0,128,128,128]),1,1,THREE.RGBAFormat)};U.tCl.value.needsUpdate=true;
 new THREE.TextureLoader().load('assets/sky/clouds.webp',t=>{t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;U.tCl.value=t});
 """)
 R("if(m!==dayM){dayM=m;","if(m!==dayM){dayM=m;U.uMorn.value=m;")
@@ -48,14 +48,17 @@ return mix(c,nt,smoothstep(.05,1.,n));}`;""")
 
 # the sky dome
 between("vec2 cp=d.xz/(max(y,0.)+.20)+vec2(uT*.0022,0.);","gl_FragColor=vec4(c,1.);}`}));",r"""vec3 c=skyB(d,uSun,uNight);
-float az=atan(d.z,d.x);vec3 ct=texture2D(tCl,vec2(fract(az/6.2831853+uT*.00004),asin(clamp(y,0.,1.))/1.5707963)).rgb;
+float az=atan(d.z,d.x),el=asin(clamp(y,0.,1.));vec4 ct=texture2D(tCl,vec2(fract(az/6.2831853+uT*.00004),(1.-exp(-3.8*el))/.99744));
+c*=1.+(ct.a-.5)*.05*(1.-.5*uNight)*smoothstep(0.,.05,y);
 vec2 rd=normalize(d.xz+1e-5),gw=(ct.g*2.-1.)*vec2(-rd.y,rd.x)-(ct.b*2.-1.)*rd;
-float hz=smoothstep(0.,.03,y),cv=ct.r*hz,lt=clamp(.55-dot(gw,normalize(uSun.xz+1e-5))*.9,0.,1.);lt=mix(mix(lt,1.,.35*w),.8,uDay*.4);
-vec3 cs=mix(vec3(.52,.40,.62),vec3(.68,.44,.56),w),cl=mix(vec3(1.12,.70,.76),vec3(1.40,.92,.66),w);
-cs=mix(cs,vec3(.64,.56,.76),uMorn);cl=mix(cl,vec3(1.25,.98,.88),uMorn);cs=mix(cs,vec3(.66,.72,.84),uDay);cl=mix(cl,vec3(1.,1.,.98),uDay);
-cs=mix(vec3(.05,.045,.09),cs,dk);cl=mix(vec3(.16,.10,.16),cl,dk);
-vec3 cc=mix(cs,cl,lt)+cl*.5*pow(s,6.)*(1.-smoothstep(0.,.6,cv))*dk;cc=mix(c,cc,.35+.65*smoothstep(0.,.35,y));
-c=mix(c,cc,cv*mix(.92,.55,uNight));
+float hz=smoothstep(0.,.03,y),cv=ct.r*hz,lt=clamp(.45-dot(gw,normalize(uSun.xz+1e-5))*1.+(ct.b*2.-1.)*1.4*(1.-uDay),0.,1.);lt=mix(mix(lt,1.,.30*w),.8,uDay*.4);
+vec3 cs=mix(vec3(.34,.24,.50),vec3(.46,.26,.48),w),cm=mix(vec3(.80,.46,.66),vec3(1.05,.52,.54),w),cl=mix(vec3(1.30,.62,.66),vec3(1.62,.76,.46),w);
+cs=mix(cs,vec3(.60,.52,.74),uMorn);cm=mix(cm,vec3(.95,.78,.84),uMorn);cl=mix(cl,vec3(1.30,.95,.82),uMorn);
+cs=mix(cs,vec3(.66,.72,.86),uDay);cm=mix(cm,vec3(.86,.90,.96),uDay);cl=mix(cl,vec3(1.02,1.02,1.),uDay);
+cs=mix(vec3(.04,.035,.08),cs,dk);cm=mix(vec3(.09,.06,.12),cm,dk);cl=mix(vec3(.17,.10,.16),cl,dk);
+vec3 cc=mix(mix(cs,cm,smoothstep(.15,.5,lt)),cl,smoothstep(.5,.85,lt))*(1.+(ct.a-.5)*.18);
+cc+=cl*.5*pow(s,6.)*(1.-smoothstep(0.,.6,cv))*dk;cc=mix(c,cc,.35+.65*smoothstep(0.,.35,y));
+c=mix(c,cc,cv*mix(.95,.55,uNight));
 float sd=smoothstep(.9972,.9977,s);c+=dk*(mix(vec3(1.3,.6,.4)*.45,vec3(.30,.26,.18)*.7,uDay)*pow(s,12.)+mix(vec3(1.5,.9,.55),vec3(1.2,1.1,.9),uDay)*pow(s,60.)*.6+vec3(1.6,.95,.45)*pow(s,300.)*.8);
 c=mix(c,mix(vec3(3.,2.6,1.9),vec3(3.2,3.,2.6),uDay),sd*dk*(1.-cv*.8));
 vec3 q=floor(d*400.);c+=step(.9982,fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5))*smoothstep(.35,1.,uNight)*smoothstep(.05,.3,y)*(1.-cv)*.9;
