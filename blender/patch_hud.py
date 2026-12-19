@@ -306,6 +306,9 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 @media(max-width:600px){.logo{font-size:58px}.logo span{font-size:20px}#hud{left:20px;bottom:44px}h2{font-size:40px}.keys{grid-template-columns:minmax(0,1fr)}#ktouch dl{grid-template-columns:110px minmax(0,1fr)}}
 @media(max-height:520px){.logo{font-size:48px}.logo span{font-size:17px;margin-bottom:4px}.tag{display:none}#hud{bottom:30px}.logo{margin-bottom:16px}.go{min-height:50px;font-size:26px}}
 @media(prefers-reduced-motion:reduce){#here,.go{transition:none}}
+
+/* no controls card: the pause menu's Keyboard/Touch list and the in-game hint are gone; the first-launch tutorial teaches the controls */
+.tabs,#kkey,#ktouch,#hint{display:none!important}
 """
 R('</style></head>',CSS+'</style></head>')
 open(P,'w').write(s)
