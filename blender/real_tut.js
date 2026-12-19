@@ -17,7 +17,7 @@ const P=[
  ['Say hi',K('Enter')+' to chat. '+K('V')+' turns on voice, so players near you can hear you.',
   'Tap Chat to type. Tap Voice to talk to players near you.','talk','.nt-bar button',/^(Chat|Voice)/]];
 const IC={
- walk:'<path d="M14 30c0-6 3-9 6-9s4 4 3 8-3 9-5 9-4-3-4-8z"/><path d="M28 17c0-5 2-8 5-8s4 3 3 7-2 8-4 8-4-2-4-7z"/><path d="M15 43h8M28 29h8"/>',
+ walk:'<circle cx="24" cy="24" r="15"/><circle cx="28" cy="20" r="5"/><path d="M24 3v4M24 41v4M3 24h4M41 24h4"/>',
  fly:'<path d="M8 40c6-14 14-22 32-28"/><path d="M33 9l8 3-4 8"/><path d="M8 46h10M24 46h4"/>',
  pow:'<path d="M24 5l4 9 9-5-2 10 10 3-9 6 6 8-10-1-1 10-6-8-7 7-1-10-10 1 6-8-9-5 10-3-3-10 9 5z"/>',
  talk:'<path d="M7 10h34v22H22l-9 8v-8H7z"/><path d="M14 18h20M14 24h12"/>'};
@@ -46,7 +46,7 @@ const css=`
 @keyframes tutt{to{transform:scaleX(1)}}
 @keyframes tutin{from{transform:translate(-50%,10px);opacity:0}}
 @keyframes tuth{50%{outline-color:var(--ink)}}
-@media(pointer:coarse){#tut{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 190px);font-size:15px}#tut h3{font-size:27px}}
+@media(pointer:coarse){#tut{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 205px);font-size:15px}#tut h3{font-size:27px}}
 @media(prefers-reduced-motion:reduce){#tut.in,.tut-hl{animation:none}#tut .tb i.on b{animation:none;transform:scaleX(1)}}`;
 const st=D.createElement('style');st.textContent=css;D.head.append(st);
 const el=D.createElement('div');el.id='tut';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','How to play');
@@ -63,7 +63,7 @@ const show=n=>{clearTimeout(tm);unhl();i=n;const p=P[n],t=touch();
  q('.tg').textContent=n===P.length-1?'Play':'Next';
  bars.forEach((b,k)=>{b.classList.toggle('d',k<n);b.classList.remove('on')});void el.offsetWidth;bars[n].classList.add('on');
  el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
- if(t){hl=[...D.querySelectorAll(p[4])].filter(e=>e.offsetParent&&(!p[5]||p[5].test(e.textContent.trim())));hl.forEach(e=>e.classList.add('tut-hl'))}
+ if(t){hl=[...D.querySelectorAll(p[4])].filter(e=>e.getClientRects().length&&(!p[5]||p[5].test(e.textContent.trim())));hl.forEach(e=>e.classList.add('tut-hl'))}
  if(!TUT.freeze)tm=setTimeout(next,MS)};
 const end=()=>{clearTimeout(tm);unhl();el.hidden=true;i=-1;B.classList.remove('tut');try{localStorage.setItem('mdTut','1')}catch(_){}};
 const next=()=>{i<P.length-1?show(i+1):end()};
