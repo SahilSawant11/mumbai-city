@@ -329,4 +329,16 @@ if(S!=='title'){B.classList.add('walking');document.body.append(bar,feed);$('#he
 if(S==='phonefly'||S==='fly'){B.classList.add('flying');$('#alt').innerHTML='<b>86 m</b>42 km/h';$('#swing').textContent='Land';$('#jump').textContent='Up';$('#ask').style.display='none'}
 if(S.startsWith('pause'))B.classList.add('paused');if(S==='phonemore')B.classList.add('more');
 if(S==='chat'){const c=document.createElement('div');c.className='nt-chat open';c.innerHTML='<div class="nt-head">Chat<button class="nt-x">×</button></div><div class="nt-log"><p class="sys">Ravi joined</p><p><button class="nt-who" style="color:#ff9a7a">Asha</button>race you to Nariman Point</p><p><button class="nt-who" style="color:#7ac8ff">Ravi</button>look at that sunset</p></div><form class="nt-form"><input placeholder="Say something"><button class="nt-btn">Send</button></form>';document.body.append(c)}
-</script></body></html>
+</script></body></html><link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Oswald:wght@700&family=Teko:wght@600&display=swap" rel="stylesheet">
+<script>
+if(S==='fonts'){const F=[['Anton','400','Anton','SIL Open Font License'],['Bebas Neue','400','Bebas Neue','SIL Open Font License'],['Oswald','700','Oswald Bold','SIL Open Font License'],['Teko','600','Teko SemiBold','SIL Open Font License']];
+ document.body.innerHTML='<div id="bg"></div><div class="fx">'+F.map(([f,w,n,l],i)=>`<div class="fc"><b class="fn">${i+1}</b><div class="ft" style="font-family:'${f}';font-weight:${w}">Marine Drive</div><div class="fr"><span class="fp" style="font-family:'${f}';font-weight:${w}">&#9654; Play</span><span class="fb" style="font-family:'${f}';font-weight:${w}">3 players here</span><span class="fb" style="font-family:'${f}';font-weight:${w}">Board the local train</span></div><p class="fl">${n} · ${l}</p></div>`).join('')+'</div>';
+ const st=document.createElement('style');st.textContent=`body{overflow:auto}.fx{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:22px}
+ .fc{position:relative;background:rgba(17,16,20,.55);border:3px solid #111014;padding:18px 20px 12px}
+ .fn{position:absolute;left:-3px;top:-3px;background:#ffd21f;color:#111014;border:3px solid #111014;font:800 22px/1 Nunito,sans-serif;padding:6px 12px 4px}
+ .ft{margin:22px 0 0 6px;font-size:66px;line-height:1;text-transform:uppercase;color:#ffd21f;-webkit-text-stroke:3px #111014;paint-order:stroke fill;text-shadow:5px 6px 0 #111014;transform:rotate(-3deg);transform-origin:left bottom;letter-spacing:.01em}
+ .fr{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
+ .fp{background:#ffd21f;color:#111014;border:3px solid #111014;box-shadow:4px 4px 0 #111014,7px 7px 0 #e8262a;padding:8px 18px 6px;font-size:26px;text-transform:uppercase}
+ .fb{background:#fff6e0;color:#111014;border:3px solid #111014;box-shadow:3px 3px 0 #111014;padding:7px 12px 5px;font-size:18px;text-transform:uppercase;letter-spacing:.03em}
+ .fl{margin:14px 0 0;font:700 14px Nunito,sans-serif;color:#fff6e0}`;document.head.append(st)}
+</script>
