@@ -96,7 +96,7 @@ const SOCIAL=(()=>{const Q=new URLSearchParams(location.search),coarse=matchMedi
       SITES.forEach(([k,label,base])=>{if(!s[k])return;g.append(E('span','nt-sub',label));if(base){const a=E('a','','@'+s[k]);a.href=base+encodeURIComponent(s[k]);a.target='_blank';a.rel='noopener noreferrer nofollow';g.append(a,E('span'))}
         else{const c=E('button','nt-btn q','Copy');g.append(E('strong','',s[k]),c);c.addEventListener('click',()=>{try{navigator.clipboard.writeText(s[k]).then(()=>{c.textContent='Copied'},()=>{})}catch(_){}})}});b.append(g)}
     const row=E('div','nt-row'),mb=E('button','nt-btn q',muted.has(p.id)?'Unmute':'Mute'),bb=E('button','nt-btn q',blocked.has(p.id)?'Unblock':'Block'),rb=E('button','nt-btn q','Report');row.append(mb,bb,rb);b.append(row);
-    const info=E('p','nt-sub','Mute hides their messages. Block also hides them and their player until you leave. Only you see this.');b.append(info);
+    const info=E('p','nt-sub','Mute hides their messages and voice. Block also hides them and their player and cuts their voice until you leave. Only you see this.');b.append(info);
     mb.addEventListener('click',()=>{muted.has(p.id)?muted.delete(p.id):muted.add(p.id);mb.textContent=muted.has(p.id)?'Unmute':'Mute'});
     bb.addEventListener('click',()=>{blocked.has(p.id)?blocked.delete(p.id):blocked.add(p.id);bb.textContent=blocked.has(p.id)?'Unblock':'Block'});
     let sure=false;rb.addEventListener('click',()=>{if(!sure){sure=true;rb.textContent='Send report';info.textContent='This sends '+p.name+'\'s last few messages to the game\'s owner.';return}
@@ -127,6 +127,9 @@ const SOCIAL=(()=>{const Q=new URLSearchParams(location.search),coarse=matchMedi
   return{me,hooks,ready,token,message,note,card,profile,
     get auth(){return auth},
     blocked:id=>blocked.has(id),
+    muted:id=>muted.has(id),
+    // the badge row, where Voice (blender/real_voice.js) puts its button
+    barEl:bar,
     left:id=>{muted.delete(id);blocked.delete(id)},
     // the badge: text, and whether multiplayer is showing at all
     bar:(t,on)=>{if(pBtn.textContent!==t)pBtn.textContent=t;const d=on?'flex':'none';if(bar.style.display!==d){bar.style.display=d;if(!on){closeChat();feed.textContent=''}}},
