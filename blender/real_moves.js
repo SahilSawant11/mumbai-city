@@ -14,7 +14,7 @@
 const MOVES=(()=>{
   const C={punchL:1,punchR:2,kick:3,sitG:4,sitB:5,sitW:6,want:7,hug:8,hit:9,guard:10};
   // length, fade in, fade out (seconds); what follows a punch is the guard
-  const T={1:[.42,.05,0],2:[.42,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.35,.3],6:[1e9,.35,.3],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
+  const T={1:[.42,.05,0],2:[.42,.05,0],11:[.5,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.35,.3],6:[1e9,.35,.3],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
   const SIT=m=>m>=4&&m<=6,HOLD=m=>SIT(m)||m===8;
   // ---- poses: limb directions (body frame) and turns [x pitch forward, y turn left, z]; drop lowers the body (m)
   // Each move is a few key poses with timing: a wind-up, a fast snap (eased out), a short hold, a recovery.
@@ -28,6 +28,9 @@ const MOVES=(()=>{
   const CRS0=O(GUARD,{armR:[-.4,-.6,-.1],foreR:[.12,.85,.35],chest:[.04,-.3,0],hips:[0,-.4,0],head:[.04,.68,0],drop:.11}),
     CRS=O(GUARD,{armR:[-.06,.08,1],foreR:[-.02,.06,1],chest:[.14,.5,0],hips:[0,.15,0],head:[.06,-.62,0],spine:[.14,0,0],thighR:[-.1,-.96,-.32],shinR:[0,-1,-.12],thighL:[.12,-.88,.42],shinL:[.04,-1,.04],drop:.12});
   // front snap kick with the rear leg: knee up, snap out leaning back with the arms for balance, knee back, foot down
+  // the left hook that ends a combo: load the hips to the right, then swing the bent arm across with the whole body
+  const HK0=O(GUARD,{armL:[.55,-.45,.35],foreL:[.1,.85,.45],chest:[.04,.3,0],hips:[0,-.1,0],head:[.04,.1,0],drop:.12}),
+    HK=O(GUARD,{armL:[.75,.14,.55],foreL:[-.78,.06,.62],chest:[.1,-.75,0],hips:[0,-.45,0],head:[.06,1.05,0],spine:[.1,0,0],thighL:[.14,-.92,.34],shinL:[.05,-1,0],drop:.12});
   const KA={armL:[.45,-.5,.55],foreL:[-.2,.7,.65],armR:[-.6,-.55,-.35],foreR:[-.25,-.5,-.3]};
   const KCH=O(KA,{thighL:[.08,-.98,.12],shinL:[.03,-1,-.1],thighR:[-.06,-.05,1],shinR:[0,-1,.18],hips:[0,.1,0],spine:[-.12,0,0],head:[.1,0,0],drop:.07}),
     KSN=O(KA,{thighL:[.08,-.98,.08],shinL:[.03,-1,-.12],thighR:[-.03,.38,1],shinR:[0,.5,1],hips:[0,.2,0],spine:[-.38,0,0],head:[.3,-.1,0],drop:.05});
@@ -42,8 +45,8 @@ const MOVES=(()=>{
   // key poses [time, pose, 'o' for a snap] played through
   const seq=K=>t=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const[a,A]=K[i-1],[b,B,e]=K[i];return mixP(A,B,(t-a)/(b-a),e)}return K[K.length-1][1]};
   const SEQ={1:seq([[0,GUARD],[.05,JAB0],[.1,JAB,'o'],[.2,JAB],[.42,GUARD]]),2:seq([[0,GUARD],[.07,CRS0],[.13,CRS,'o'],[.22,CRS],[.42,GUARD]]),
-    3:seq([[0,GUARD],[.12,KCH],[.22,KSN,'o'],[.34,KSN],[.48,KCH],[.72,GUARD]]),9:seq([[0,HIT1],[.06,HIT0,'o'],[.28,HIT1],[.55,HIT1]])};
-  const STRIKE={1:.1,2:.13,3:.22};
+    3:seq([[0,GUARD],[.12,KCH],[.22,KSN,'o'],[.34,KSN],[.48,KCH],[.72,GUARD]]),11:seq([[0,GUARD],[.07,HK0],[.15,HK,'o'],[.25,HK],[.5,GUARD]]),9:seq([[0,HIT1],[.06,HIT0,'o'],[.28,HIT1],[.55,HIT1]])};
+  const STRIKE={1:.1,2:.13,3:.22,11:.15},PUNCH=m=>m===1||m===2||m===11;
   // open arms, a little bounce while you wait
   const wantP=t=>{const b=Math.sin(t*6)*.06;return{armL:[.85,.25+b,.45],foreL:[.55,.45+b,.7],armR:[-.85,.25+b,.45],foreR:[-.55,.45+b,.7],spine:[-.05,0,0],head:[-.08,0,0]}};
   // the hug: one arm over the shoulder, one under; chin over their shoulder, a slight sway, a couple of pats on the back
@@ -74,7 +77,7 @@ const MOVES=(()=>{
   // ---- your own hero
   const S=Object.assign(track(),{len:0,fi:.1,fo:.1,tg:0,hs:0,hp:0,pin:null,from:null,yaw:0,lone:0,lost:0,asked:new Map()});
   let HB=null;
-  const start=(m,o)=>{const[l,fi,fo]=T[m];if(m!==S.m&&S.m&&S.w>.02){S.pm=S.m;S.pt=S.t;S.pw=S.w}S.m=m;S.t=0;S.len=o&&o.len||l;S.fi=fi;S.fo=fo;if(!(m===1||m===2||m===10))S.w=0;S.hp=0;S.pin=o&&o.pin||null;S.tg=o&&o.tg||0;if(o&&o.yaw!=null)S.yaw=o.yaw};
+  const start=(m,o)=>{const[l,fi,fo]=T[m];if(m!==S.m&&S.m&&S.w>.02){S.pm=S.m;S.pt=S.t;S.pw=S.w}S.m=m;S.t=0;S.len=o&&o.len||l;S.fi=fi;S.fo=fo;if(!(PUNCH(m)||m===10))S.w=0;S.hp=0;S.pin=o&&o.pin||null;S.tg=o&&o.tg||0;if(o&&o.yaw!=null)S.yaw=o.yaw};
   const stop=()=>{if(S.m&&S.len>S.t+S.fo)S.len=S.t+S.fo};
   const clear=()=>{S.m=S.pm=0;S.w=S.pw=0;S.pin=null;S.tg=0;if(HA.G)HA.G.scene.position.y=-1};
   const net=()=>typeof NET!=='undefined'&&NET?NET:null,pl=id=>{const n=net();return n&&id?n.players.get(id):null};
@@ -94,13 +97,16 @@ const MOVES=(()=>{
   const aim=(R,lunge)=>{const[fx,fz]=fwd();for(const t of targets(R+(TOUCH?1.3:.8))){if(t.d>.05&&!TOUCH&&(t.dx*fx+t.dz*fz)/t.d<.2)continue;
       if(t.d>.05){walk.yaw=Math.atan2(t.dx,t.dz);hero.rotation.y=walk.yaw}if(lunge&&t.d>R-.2){const k=Math.min(4.5,(t.d-R+.5)*4.5);walk.v.x+=t.dx/t.d*k;walk.v.z+=t.dz/t.d*k}return t.d<R+.25?t:null}return null};
   // a hit lands: the player sees it in your next packets (who, and the hit count going up); crowd people react here
-  const strike=(t,kick)=>{const n=net(),d=t.d||1,dx=t.dx/d,dz=t.dz/d,pw=(x,y,z)=>{if(n&&n.pow)n.pow(x,y,z,kick)};S.freeze=kick?.09:.07;S.shake=kick?.6:.42;flash();
+  // heavy: the kick or the hook at the end of a combo
+  const strike=(t,heavy)=>{const n=net(),d=t.d||1,dx=t.dx/d,dz=t.dz/d,kick=heavy,pw=(x,y,z)=>{if(n&&n.pow)n.pow(x,y,z,kick)};S.freeze=kick?.09:.07;S.shake=kick?.6:.42;flash();sfx(kick?2:1);
     if(t.k===0){S.tg=t.p.id;S.hs=(S.hs+1)&255;const c=t.p.cur;pw(c.x,c.y+1.9,c.z)}
-    else if(t.k===1){const a=t.a;a.ow={t:0,dx,dz,f:kick?1.4:1};pw(a.x,a.y+1.7,a.z)}
+    else if(t.k===1){const a=t.a,w=a.ow&&a.ow.st?a.ow:(a.ow={hits:0});w.hit=1;w.dx=dx;w.dz=dz;w.f=kick?1.4:1;w.hits++;pw(a.x,a.y+1.7,a.z)}
     else{const a=t.a;a.hu=kick?3:2;a.kd=kick;a.hy=Math.atan2(-dx,-dz);a.kx=dx*(kick?1.3:1);a.kz=dz*(kick?1.3:1);pw(a.px,a.py+1.7,a.pz)}};
   // a punch can follow a punch once it's on its way back, or the guard, a seat or open arms
-  const punch=()=>{if(!able()||!walk.onG)return;if(S.m===1||S.m===2?S.t<.2:S.m===3||S.m===8||S.m===9&&S.t<.4)return;S.side=-(S.side||1);start(S.side>0?1:2);aim(1.25,true)};
-  const kick=()=>{if(!able()||!walk.onG||S.m===3||S.m===9)return;start(3);aim(1.55,true)};
+  // jab, cross, then a hook to finish, as long as each press comes before the guard drops
+  const punch=()=>{if(!able()||!walk.onG)return;if(PUNCH(S.m)?S.t<.2:S.m===3||S.m===8||S.m===9&&S.t<.4)return;
+    const nx=PUNCH(S.m)||S.m===10&&S.w>.3?{1:2,2:11,11:1,10:S.last===1?2:S.last===2?11:1}[S.m]:1;S.last=nx;start(nx);aim(1.25,true);sfx(0)};
+  const kick=()=>{if(!able()||!walk.onG||S.m===3||S.m===9)return;start(3);aim(1.55,true);setTimeout(()=>sfx(0),120)};
   // seats: the sea wall top (o from the wall line, + inland; the top runs 1.35 .. -1.15, sea face beyond) and benches
   let WL=null;
   const seat=()=>{const h=hero.position;let best=null,bd=2.3;
@@ -120,12 +126,20 @@ const MOVES=(()=>{
   // a hit landed on you (seen in the attacker's packet): stagger away from them
   const hitMe=(dx,dz)=>{if(!walk.on||walk.fly||walk.ride||walk.boat)return;const d=Math.hypot(dx,dz)||1;if(walk.swing)walk.swing=null;
     start(9);S.freeze=.05;S.shake=.75;flash();walk.v.x+=dx/d*5;walk.v.z+=dz/d*5;walk.v.y=Math.max(walk.v.y,3.5);walk.onG=false;walk.yaw=Math.atan2(-dx,-dz)};
+  // a crowd person's punch lands on you
+  const npcHit=(x,y,z)=>{const h=hero.position;if(S.m===9&&S.t<.3)return false;hitMe(h.x-x,h.z-z);sfx(1);const n=net();if(n&&n.pow)n.pow(h.x,h.y+1.9,h.z,false);return true};
+  // ---- sounds, made on the spot: a whoosh for a swing, a thud for a hit (bigger for a kick or hook)
+  let AC=null,NZ=null;const sfx=k=>{try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const b=AC.createBuffer(1,AC.sampleRate*.4,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;NZ=b}
+    if(AC.state==='suspended')AC.resume();const t=AC.currentTime,src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=NZ;src.connect(f);f.connect(g);g.connect(AC.destination);
+    if(k===0){f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(2600,t+.14);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.18);src.start(t);src.stop(t+.2);return}
+    f.type='lowpass';f.frequency.value=k===2?700:1100;g.gain.setValueAtTime(k===2?.7:.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);src.start(t);src.stop(t+.18);
+    const o=AC.createOscillator(),og=AC.createGain();o.type='sine';o.frequency.setValueAtTime(k===2?95:130,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);og.gain.setValueAtTime(k===2?.8:.55,t);og.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(og);og.connect(AC.destination);o.start(t);o.stop(t+.24)}catch(_){}};
   // ---- each frame, from stepWalk: before the step, while reading the controls, after the position is set, after the clips
   const pre=dt=>{if(!HA.G)return;S.dt=dt;if(!WL&&MOVES.wall)WL=MOVES.wall;
     if(!able()){if(S.m||S.pw)clear();return}
     if(S.shake>0)S.shake=Math.max(0,S.shake-dt*2.6);
     if(!S.m)return;if(S.freeze>0){S.freeze-=dt;return}S.t+=dt;const fade=Math.min(1,dt/Math.max(.01,S.fi));
-    if(S.t>=S.len){if(S.m===1||S.m===2){start(10);S.w=1}else{S.m=0;S.w=0;S.pin=null;S.tg=0;return}}
+    if(S.t>=S.len){if(PUNCH(S.m)){start(10);S.w=1}else{S.m=0;S.w=0;S.pin=null;S.tg=0;return}}
     const out=S.fo>0?Math.max(0,Math.min(1,(S.len-S.t)/S.fo)):1;S.w=Math.min(out,S.w+fade);
     // the hug: once you both want it, step in; it ends when either of you lets go
     if(S.m===7&&S.tg){const p=pl(S.tg),c=p&&p.cur,n=net();if(!c||!n.id){stop();return}
@@ -139,7 +153,7 @@ const MOVES=(()=>{
     p.lerp(tgt,k);v.set(0,0,0);walk.onG=true;if(!leaving)walk.yaw+=Math.atan2(Math.sin(S.yaw-walk.yaw),Math.cos(S.yaw-walk.yaw))*k;hero.rotation.y=walk.yaw};
   const me=dt=>{if(!HA.G)return;if(!HB)HB=bones(HA.G.scene);const up=HA.up;HA.up=0;
     // a landed punch or kick: who, counted so the other player sees each hit once
-    if(STRIKE[S.m]&&!S.hp&&S.t>=STRIKE[S.m]){S.hp=1;const t=aim(S.m===3?1.55:1.25,false);if(t)strike(t,S.m===3)}
+    if(STRIKE[S.m]&&!S.hp&&S.t>=STRIKE[S.m]){S.hp=1;const t=aim(S.m===3?1.55:1.25,false);if(t)strike(t,S.m===3||S.m===11)}
     // with the comic look the clips step on twos, so the poses do too
     const lw=1-Math.min(1,Math.hypot(walk.v.x,walk.v.z)/2.5);S.acc=(S.acc||0)+dt;if(up||!COMIC){show(S,HB,HA.G.scene,S.acc,lw);S.acc=0}};
   // ---- the packet
@@ -149,8 +163,8 @@ const MOVES=(()=>{
     if(s.mv===7&&s.tg===id&&!S.asked.get(p.id)){S.asked.set(p.id,1);if(!(S.m===7&&S.tg===p.id))toast(p.name+' wants a hug. '+(TOUCH?'Tap Hug.':'Press H.'))}
     else if(!(s.mv===7&&s.tg===id))S.asked.delete(p.id);
     if(p.hs==null){p.hs=s.hs;return}if(s.hs===p.hs)return;p.hs=s.hs;
-    if(s.tg!==id||!(s.mv===1||s.mv===2||s.mv===3||s.mv===10)||SOCIAL.blocked(p.id))return;
-    const h=hero.position,dx=h.x-s.x,dz=h.z-s.z;if(dx*dx+dz*dz>3.5*3.5||Math.abs(h.y-s.y)>2)return;hitMe(dx,dz);if(n.pow)n.pow(h.x,h.y+1.9,h.z,s.mv===3)};
+    if(s.tg!==id||!(PUNCH(s.mv)||s.mv===3||s.mv===10)||SOCIAL.blocked(p.id))return;
+    const h=hero.position,dx=h.x-s.x,dz=h.z-s.z;if(dx*dx+dz*dz>3.5*3.5||Math.abs(h.y-s.y)>2)return;hitMe(dx,dz);sfx(s.mv===3||s.mv===11?2:1);if(n.pow)n.pow(h.x,h.y+1.9,h.z,s.mv===3||s.mv===11)};
   // another player's avatar: their move, from their packets
   const them=(a,c,dt)=>{if(!a.B)a.B=bones(a.sc)||0;const k=a.mv||(a.mv=track());set(k,c.mv||0,c.mt||0,c.mw||0);show(k,a.B||null,a.sc,dt,1-Math.min(1,(c.w[1]||0)+(c.w[2]||0)))};
   // ---- keys and the phone buttons
@@ -161,7 +175,7 @@ const MOVES=(()=>{
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',ui);else setTimeout(ui,0);
   // ---- effects
   // streaks off the fist (or the kicking foot) through the snap; drawn by the flight trails
-  const streak=()=>{const m=S.m,t=S.t;if(!walk.on)return 0;if(m===1||m===2)return t>.03&&t<.24?1-Math.max(0,t-.16)/.08:0;if(m===3)return t>.13&&t<.4?1-Math.max(0,t-.32)/.08:0;return 0};
+  const streak=()=>{const m=S.m,t=S.t;if(!walk.on)return 0;if(PUNCH(m))return t>.03&&t<.26?1-Math.max(0,t-.18)/.08:0;if(m===3)return t>.13&&t<.4?1-Math.max(0,t-.32)/.08:0;return 0};
   // a kicked crowd person: down on their back over .3 s, lying till 1.6 s, back up by 2.2 s (elapsed time in, lean back out)
   const down=e=>e<.3?1.45*snap(e/.3):e<1.6?1.45:e<2.2?1.45*(1-ease((e-1.6)/.6)):0;
   const limbs=()=>S.m===3?['handL','footR']:['handL','handR'];
@@ -172,4 +186,4 @@ const MOVES=(()=>{
     fl.style.transition='none';fl.style.opacity='.42';requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.style.transition='opacity .14s ease-out';fl.style.opacity='0'}))};
   // how far the camera's aim comes down while you sit
   const low=()=>HA.G?Math.max(0,-1-HA.G.scene.position.y)*.6:0;
-  return{C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,act:ACT,wall:null,get state(){return S}}})();
+  return{C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,npcHit,act:ACT,wall:null,get state(){return S}}})();

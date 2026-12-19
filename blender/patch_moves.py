@@ -47,23 +47,52 @@ R("#hint{display:none;",
   "@media(pointer:coarse){.walking:not(.flying) #mvs{display:block}}"
   "body.comic #mvs button{font-family:Bangers,Mukta,system-ui,sans-serif;font-size:17px;letter-spacing:.05em;box-shadow:3px 3px 0 var(--ink)}body.comic #mvs [data-mv=punch]{font-size:21px;background:var(--dots),var(--board)}body.comic #mvs button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}"
   "#hint{display:none;")
-# ---- the crowd can be hit (MOVES sets a.ow on a promenade person, a.hu on a pavement walker)
+# ---- the crowd fights back (MOVES sets a.ow.hit on a promenade person, a.hu on a pavement walker)
 R("  // the waving passer-by: you stand still and face somebody close",
-"""  // hit by the player (blender/real_moves.js): stagger back, then turn and tell them off; the rest of the group stares
-  const hurt=(g,dt)=>{let left=false;for(const a of g.A){const w=a.ow;a.v=0;a.look=1;
-      if(!w){a.fy=Math.atan2(hp.x-a.x,hp.z-a.z);if(!a.sit)set(a,CLP.look);turn(a,dt,4);continue}
-      w.t+=dt;if(w.t<.35&&!a.fix&&!a.sit){const k=dt*(1-w.t/.35)*4.5*w.f,nx=a.x+w.dx*k,nz=a.z+w.dz*k;if(objTop(nx,nz,.16)<=.75){a.x=nx;a.z=nz;const q=inv(a.x,a.z);a.s=q[0];a.o=q[1]}}
-      // a kick puts them on their back for a moment (not those sitting); a punch rocks them back
-      const kd=w.f>1.2&&!a.sit,st=kd?2.2:.45;a.tl=kd?MOVES.down(w.t):w.t<.45?Math.sin(Math.PI*w.t/.45)*(a.sit?.15:.4):0;if(!kd||w.t>2.2)a.fy=Math.atan2(hp.x-a.x,hp.z-a.z);turn(a,dt,w.t<st?2:6);set(a,w.t<st?(a.sit?2:CLP.idle):a.sit?CLP.sittalk:CLP.talk);
-      if(w.t>st+2.8){a.ow=null;a.tl=0;if(a.fix&&a.home!=null)a.fy=a.home}else left=true}
+"""  // ---- a fight. blender/real_moves.js lands the hits and sets a.ow.hit (with the direction and how heavy). A punch staggers
+  // them; a kick, the hook that ends a combo or a third hit knocks them down. Then most put their fists up and come at you
+  // (fight motions from blender/people_fight.py), the rest run off; they give up after a while or once you're well away,
+  // and tell you off. People sitting, vendors and anyone fixed in place only rock back and tell you off.
+  const FG=18,FW=19,FP=20,FH=21,FD=22,TAU=6.2832;
+  const fset=(a,c,b)=>{if(a.clip!==c){a.prev=a.clip;a.clip=c;a.bl=b}};
+  const walkTo=(a,ux,uz,sp,dt)=>{const nx=a.x+ux*sp*dt,nz=a.z+uz*sp*dt;if(objTop(nx,nz,.2)>.75||onRoad(nx,nz,.1))return 0;a.x=nx;a.z=nz;const q=inv(a.x,a.z);a.s=q[0];a.o=q[1];return sp*dt};
+  const brawl=(g,dt)=>{let left=false;for(const a of g.A){const w=a.ow;a.v=0;
+      if(!w){a.look=1;a.fy=Math.atan2(hp.x-a.x,hp.z-a.z);if(!a.sit)set(a,CLP.look);turn(a,dt,4);continue}
+      left=true;const dx=hp.x-a.x,dz=hp.z-a.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,still=a.sit||a.fix,face=r=>{a.fy=Math.atan2(ux,uz);turn(a,dt,r)};
+      if(w.hit){w.hit=0;w.t=0;w.pd=0;a.fy=a.yaw=Math.atan2(-w.dx,-w.dz);w.st=!still&&(w.f>1.2||w.hits>=3)?'down':'hit';if(w.st==='down')w.hits=0;w.ft=w.ft||0}
+      w.t+=dt;a.look=0;const st=w.st,stride=k=>TAU/((SP[a.k][k]||1.5)*a.sc);
+      if(still){a.tl=w.t<.45?Math.sin(Math.PI*w.t/.45)*(a.sit?.15:.35):0;set(a,w.t<.45?(a.sit?2:CLP.idle):a.sit?CLP.sittalk:CLP.talk);if(w.t>3.2){a.ow=null;a.tl=0;if(a.home!=null)a.fy=a.home}continue}
+      const next=()=>{w.st=w.mode||(w.mode=R()<.72?'fight':'flee');w.t=0};
+      if(st==='hit'){fset(a,FH,.75);a.ph=TAU*Math.min(.9,w.t/.55);a.tl=0;if(w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*3*w.f,dt);if(w.t>.55)next()}
+      else if(st==='down'){a.tl=MOVES.down(w.t);fset(a,w.t<1.6?FD:FG,.5);if(w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*4,dt);if(w.t>2.2){a.tl=0;next()}}
+      else if(st==='fight'){w.ft+=dt;face(8);if(w.ft>14||d>16||!walk.on||walk.fly||hp.y>a.y+2.5){w.st='mad';w.t=0}
+        else if(d>1.1){fset(a,FW,.6);a.ph+=walkTo(a,ux,uz,d>4?2.6:1.7,dt)*stride(1)}
+        else{fset(a,FG,.6);w.cd=(w.cd==null?.35:w.cd)-dt;if(w.cd<=0){w.st='punch';w.t=0;w.pd=0}}}
+      else if(st==='punch'){fset(a,FP,.85);a.ph=TAU*Math.min(.92,w.t/.5);face(8);
+        if(!w.pd&&w.t>=.16){w.pd=1;if(d<1.4&&Math.abs(hp.y-a.y)<1.2&&walk.on&&!walk.fly)MOVES.npcHit(a.x,a.y,a.z)}if(w.t>=.5){w.st='fight';w.t=0;w.cd=.7+R()*.9}}
+      else if(st==='flee'){fset(a,CLP.run,.6);a.fy=Math.atan2(-ux,-uz);turn(a,dt,8);a.ph+=walkTo(a,-ux,-uz,4.2,dt)*stride(3);if(w.t>4||d>22){w.st='mad';w.t=0}}
+      else{set(a,CLP.talk);face(5);if(w.t>2.6){a.ow=null;a.tl=0}}}
     if(!left)g.A.forEach(a=>{a.look=0;a.tl=0})};
   // the waving passer-by: you stand still and face somebody close""")
 R("if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}",
-  "let hu=false;for(const a of g.A)if(a.ow)hu=true;if(hu)hurt(g,Math.min(g.lod,.2));else if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}")
+  "let hu=false;for(const a of g.A)if(a.ow)hu=true;if(hu)brawl(g,Math.min(g.lod,.2));else if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}")
 R("o.position.set(a.x,a.y,a.z);o.rotation.set(0,a.yaw,0);o.scale.setScalar(a.sc)","o.position.set(a.x,a.y,a.z);o.rotation.set(-(a.tl||0),a.yaw,0,'YXZ');o.scale.setScalar(a.sc)")
 # pavement walkers: stop for 2 s, face you, lean back and give way a little; where they are, for aiming
 R("crowd=(dt,first)=>{pdt=Math.min(dt,.05);","crowd=(dt,first)=>{crowd.Q=Q;pdt=Math.min(dt,.05);")
 R("if(k<NW&&a.w>=0){const w=W[a.w];a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1;","if(k<NW&&a.w>=0){const w=W[a.w],hu=a.hu>0;if(hu)a.hu-=dt;else{a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1}")
 R("else{const y=hgt(x,z)+.54;if(walk.on)shove(x,z,y);co.position.set(x,y,z);co.rotation.set(0,Math.atan2(dx*a.dir,dz*a.dir),0);sc=a.sc}}",
   "else{const y=hgt(x,z)+.54;if(walk.on)shove(x,z,y);const e=2-(a.hu||0),dd=hu?.7*Math.min(1,e/.2)*Math.min(1,a.hu/.6):0;co.position.set(x+(a.kx||0)*dd,y,z+(a.kz||0)*dd);a.px=co.position.x;a.pz=co.position.z;a.py=y;co.rotation.set(hu?-(a.kd?MOVES.down(3-a.hu):Math.max(0,a.hu-1.4)*.55):0,hu?a.hy:Math.atan2(dx*a.dir,dz*a.dir),0,'YXZ');sc=a.sc}}")
+# no head turning toward you mid-fight or while knocked down
+R("const z=d2<60*60?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;","const z=d2<60*60&&!a.ow?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;")
+# pavement walkers: the hit motion when punched, lying limp when kicked (blender/people_fight.py); no head turn meanwhile
+R("at.setXYZW(n,a.ph,amp>.5?a.wk:8,d<1600?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)","at.setXYZW(n,a.ph,a.hu>0?(a.kd?(3-a.hu<1.6?22:0):21):amp>.5?a.wk:8,d<1600&&!(a.hu>0)?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)")
+R("const w=W[a.w],hu=a.hu>0;if(hu)a.hu-=dt;else{","const w=W[a.w],hu=a.hu>0;if(hu){a.hu-=dt;if(!a.kd)a.ph=6.2832*Math.min(.9,(2-a.hu)/.55)}else{")
+# the fight motions: added to the crowd's motion texture after people.bin's own frames (clips 18 to 22)
+R("const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),fetch('assets/real/people/people.bin?v=3').then(r=>r.arrayBuffer())]).then(([J,B])=>{PPJ=J;let o=0;const n=J.w*J.h*4,v=new Int16Array(B,0,n);o=n*2;",
+  "const FCL={fguard:[346,8,1.25],fwalk:[354,16,0],fpunch:[370,12,0],fhit:[382,10,0],fdown:[392,4,.6]};"
+  "const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),fetch('assets/real/people/people.bin?v=3').then(r=>r.arrayBuffer()),fetch('assets/real/people/fight.bin?v=1').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)]).then(([J,B,FB])=>{let o=0;const n=J.w*J.h*4;let v=new Int16Array(B,0,n);o=n*2;"
+  "{const used=Math.floor(J.w*J.h/(J.nb*2))*J.nb*2;if(FB&&used/(J.nb*2)===FCL.fguard[0]){const f=new Int16Array(FB),h=Math.ceil((used+f.length/4)/J.w),v2=new Int16Array(J.w*h*4);v2.set(v.subarray(0,used*4));v2.set(f,used*4);v=v2;J={...J,h,clips:{...J.clips,...FCL}}}"
+  "else{const c=J.clips;J={...J,clips:{...c,fguard:c.idle,fwalk:c.walk,fpunch:c.talk,fhit:c.look,fdown:c.idle}}}}PPJ=J;")
+R("uniform vec3 uCl[18];","uniform vec3 uCl[24];")
+R("uCl:{value:Array.from({length:18},","uCl:{value:Array.from({length:24},")
 open(P,'w').write(s); print('patch_moves ok',len(s))
