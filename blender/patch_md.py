@@ -68,4 +68,48 @@ let edT=0;const edgeEl=document.createElement('div');edgeEl.style.cssText='posit
 const edge=(x,y,z,v)=>{const Z=Math.max(%d,Math.min(%d,z)),e=edgeX(Z),X=Math.max(e-260,Math.min(e+215,x)),Y=Math.min(y,130);if(X!==x)v.x=0;if(Z!==z)v.z=0;if(Y!==y&&v.y>0)v.y=0;const hit=X!==x||Z!==z;if(hit)edT=performance.now();const o=performance.now()-edT<1400&&edT?'1':'0';if(edgeEl.style.opacity!==o)edgeEl.style.opacity=o;return[X,Y,Z]};
 """%(json.dumps(edge),Z0,Z1)+s[a:]
 R("  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;","  [nx,ny,nz]=edge(nx,ny,nz,v);\n  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;")
+# ---------------------------------------------------------------- phones: a lighter page so iPhone Safari does not run out of memory and reload
+# LITE is on for touch screens, or on any machine with ?lite in the address (to try it on the Mac). Desktop stays as it was.
+R("const ren=new THREE.WebGLRenderer({canvas:cv,antialias:false});\nren.setPixelRatio(Math.min(devicePixelRatio,2));",
+"""const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;
+let ren;try{const o={alpha:false,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'default'},gl=cv.getContext('webgl2',o)||cv.getContext('webgl',o);if(!gl)throw Error('no WebGL');
+  // phones: report a 1024 px texture limit (2048 brought the iPhone reloads back), so three.js shrinks any image or canvas texture bigger than that before upload (the ground paint is held to 1024 below)
+  if(LITE){const gp=gl.getParameter.bind(gl);gl.getParameter=q=>q===gl.MAX_TEXTURE_SIZE?Math.min(1024,gp(q)):gp(q)}
+  ren=new THREE.WebGLRenderer({canvas:cv,context:gl,antialias:false})}catch(e){msg.textContent='This browser cannot show 3D. Check that WebGL is turned on, or try another browser.';throw e}
+ren.setPixelRatio(LITE?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,2));let noGlow=0;""")
+# phones: when the frame rate drops, turn the glow off first, then lower resolution, never below 1 pixel per CSS pixel
+R("else if(ftA>(adj.cap||24)&&rs>.66&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(.65,rs-.12);fit()}",
+  "else if(LITE&&!noGlow&&ftA>(adj.cap||24)){noGlow=1;for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}else if(ftA>(adj.cap||24)&&rs>(LITE?1/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?1/ren.getPixelRatio():.65,rs-.12);fit()}")
+R("  quad.material=mBright;ren.setRenderTarget(rtA);ren.render(qs,qc);\n  for(const k of[1,2])","  if(!noGlow){quad.material=mBright;ren.setRenderTarget(rtA);ren.render(qs,qc);\n  for(const k of[1,2])")
+R("B(rtA,rtD,1/w,0);B(rtD,rtC,0,1/h);B(rtC,rtD,2.2/w,0);B(rtD,rtC,0,2.2/h)}","B(rtA,rtD,1/w,0);B(rtD,rtC,0,1/h);B(rtC,rtD,2.2/w,0);B(rtD,rtC,0,2.2/h)}}")
+# the glow targets are cleared when they are resized while the glow is off
+R("mFinal.uniforms.uPx.value.set(1/w,1/h);mBright.uniforms.uPx.value.set(1/w,1/h)};","mFinal.uniforms.uPx.value.set(1/w,1/h);mBright.uniforms.uPx.value.set(1/w,1/h);if(noGlow){for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}};")
+# shadow maps: 1024 px on phones (the shaders read the size from SHR); the near map covers 50 m instead of 70 m so its shadows stay close to desktop sharpness
+R("new THREE.OrthographicCamera(-70,70,70,-70,1700,2250)","new THREE.OrthographicCamera(-NH,NH,NH,-NH,1700,2250)")
+R("shRender(sCam2,sRT2,U.uSM2.value,70,f,true)","shRender(sCam2,sRT2,U.uSM2.value,NH,f,true)")
+R("new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:true,depthTexture:new THREE.DepthTexture(2048,2048,","new THREE.WebGLRenderTarget(SHR,SHR,{depthBuffer:true,depthTexture:new THREE.DepthTexture(SHR,SHR,",2)
+R("const t=2*half/2048;","const t=2*half/SHR;")
+for key,n in (("const SHF=`",6),("q.xy+=jt/2048.",4)):
+    i=s.index(key); a=s.rfind('`',0,i+len(key)); b=s.index('`',i+len(key)); seg=s[a:b]
+    assert seg.count('2048.')==n,(key,seg.count('2048.')); s=s[:a]+seg.replace('2048.','${SHR}.')+s[b:]
+# ground paint stays at 1024 px on phones
+R("paint(M.x0,M.z0,WX,WZ,2048)","paint(M.x0,M.z0,WX,WZ,LITE?1024:2048)")
+R("Math.min(3072,ren.capabilities.maxTextureSize)","(LITE?1024:Math.min(3072,ren.capabilities.maxTextureSize))",2)
+# wall atlas: 384 px tiles become 192 px on phones (two 64-layer arrays, about 100 MB of GPU memory down to 25; 288 px brought the reloads back), and the CPU copy is dropped once uploaded
+R("const S=A[0].width/8,n=S*S*4,c=document.createElement('canvas');c.width=A[0].width;c.height=S;","const WA=LITE?A[0].width>>1:A[0].width,S=WA/8,n=S*S*4,c=document.createElement('canvas');c.width=WA;c.height=S;")
+R("const D=A.map(i=>{g.drawImage(i,0,-r*S);","const D=A.map(i=>{g.drawImage(i,0,-r*S,WA,WA);")
+R("t.unpackAlignment=4;t.needsUpdate=true;return t};tu.tA.value=mk(a)","t.unpackAlignment=4;t.needsUpdate=true;if(LITE)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t};tu.tA.value=mk(a)")
+# phones: let go of each decoded picture once it is on the GPU, and halve the sky.
+# Cars, people, ground and the hero keep about 250 MB of decoded pictures in page
+# memory otherwise, which is what made iPhone Safari close the tab.
+R("const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;\n",
+  "const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;\n"
+  "// phones: once a picture is on the GPU, drop the decoded copy kept in page memory\n"
+  "if(LITE){const LD=THREE.TextureLoader.prototype.load,DOT=document.createElement('canvas');DOT.width=DOT.height=1;\n"
+  "  THREE.TextureLoader.prototype.load=function(u,ok,pr,er){const t=LD.call(this,u,ok,pr,er);t.onUpdate=()=>{t.image=DOT;t.onUpdate=null};return t}}\n"
+  "// phones: half-size sky (every other texel), and no page copy once uploaded\n"
+  "const halfSky=t=>{const I=t.image,W=I.width,w=W>>1,h=I.height>>1,D=I.data,k=D.length/(W*I.height),o=new D.constructor(w*h*k);\n"
+  "  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*2*W+x*2)*k,j=(y*w+x)*k;for(let c=0;c<k;c++)o[j+c]=D[i+c]}\n"
+  "  t.image={data:o,width:w,height:h};t.onUpdate=()=>{t.image={data:null,width:w,height:h};t.onUpdate=null}};\n")
+R("t.generateMipmaps=false;U.tSky.value=t;","t.generateMipmaps=false;if(LITE)halfSky(t);U.tSky.value=t;")
 open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))
