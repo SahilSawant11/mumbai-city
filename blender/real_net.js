@@ -45,12 +45,12 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   // a comic burst word where a punch or kick lands (comic look only): a different word and colour each time, popping out tilted
   const POWS=[sprite(),sprite(),sprite()],powC={},PW=['POW!','WHAM!','SMACK!','KAPOW!'],KW=['BAM!','THWACK!','WHUMP!','KRAK!'],
     PC=[['#ffc91f','#ff3b30'],['#29e3ff','#ff2bd6'],['#ff2bd6','#ffe600'],['#b6ff3b','#2b6bff']];let powI=0;
-  const powTex=(k,ci)=>{const id=k+ci;if(powC[id])return powC[id];const[c1,c2]=PC[ci];const c=document.createElement('canvas'),g=c.getContext('2d'),w=c.width=c.height=256;g.translate(w/2,w/2);
+  const powTex=(k,ci)=>{const id=k+ci;if(powC[id])return powC[id];const[c1,c2]=PC[ci];const c=document.createElement('canvas'),g=c.getContext('2d'),w=c.width=c.height=128;g.translate(w/2,w/2);g.scale(.5,.5);
     const star=(r1,r2)=>{g.beginPath();for(let i=0;i<24;i++){const r=i%2?r2:r1*(.86+.14*Math.sin(i*7.3)),a=i/24*Math.PI*2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath()};
     g.lineJoin='round';star(122,78);g.fillStyle=INK;g.fill();star(112,70);g.fillStyle=c1;g.fill();star(84,56);g.fillStyle=c2;g.fill();
     g.rotate(-.12);g.font=(k.length>5?'50px':'64px')+' Bangers,Mukta,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle=INK;g.strokeText(k,0,4);g.fillStyle='#fff';g.fillText(k,0,4);
     return powC[id]=new THREE.CanvasTexture(c)};
-  const pow=(x,y,z,kick)=>{if(!CO())return;const s=POWS[powI++%POWS.length],W=kick?KW:PW;s.material.map=powTex(W[Math.random()*W.length|0],Math.random()*PC.length|0);s.material.rotation=(Math.random()-.5)*.6;s.material.needsUpdate=true;s.position.set(x,y,z);s.center.set(.5,.5);s.userData.t=0;s.visible=true};
+  const pow=(x,y,z,kick)=>{if(!CO())return;const s=POWS[powI++%POWS.length],W=kick?KW:PW;const wi=Math.random()*W.length|0;s.material.map=powTex(W[wi],(wi+(kick?2:0))%PC.length);s.material.rotation=(Math.random()-.5)*.6;s.material.needsUpdate=true;s.position.set(x,y,z);s.center.set(.5,.5);s.userData.t=0;s.visible=true};
   const powStep=dt=>{for(const s of POWS){if(!s.visible)continue;const t=s.userData.t+=dt;if(t>.6){s.visible=false;continue}const k=px(TAGPX)*(t<.06?2+t*80:t<.14?6.8-(t-.06)*22:5)*(t>.45?1-(t-.45)/.15*.4:1);s.scale.set(k,k,1);s.material.opacity=t>.45?1-(t-.45)/.15:1}};
   // ---- players and their avatars: the hero model, visor and a touch of the suit in the player's colour
   const mkAv=p=>{if(!HA.G)return null;const root=new THREE.Group(),pv=new THREE.Group(),sc=THREE.SkeletonUtils.clone(HA.G.scene),col=new THREE.Color(p.col),mats=[],meshes=[];let hand=null;

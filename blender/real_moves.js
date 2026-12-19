@@ -182,8 +182,9 @@ const MOVES=(()=>{
   // the camera shakes a little when a hit lands (called after the camera is placed each step)
   const shakeCam=(c,dt)=>{if(!(S.shake>0))return;const a=S.shake*S.shake;c.position.x+=(Math.random()-.5)*a*.16;c.position.y+=(Math.random()-.5)*a*.12;c.rotateZ((Math.random()-.5)*a*.05)};
   // in comic mode the frame flashes white for an instant
-  let fl=null;const flash=()=>{if(!COMIC)return;if(!fl){fl=document.createElement('div');fl.style.cssText='position:fixed;inset:0;z-index:1;pointer-events:none;background:#fff;mix-blend-mode:screen;opacity:0';document.body.append(fl)}
-    fl.style.transition='none';fl.style.opacity='.42';requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.style.transition='opacity .14s ease-out';fl.style.opacity='0'}))};
+  // (a plain layer, shown only for the flash: a blended layer over the game costs phones a lot of memory)
+  let fl=null,flT=0;const flash=()=>{if(!COMIC)return;if(!fl){fl=document.createElement('div');fl.style.cssText='position:fixed;inset:0;z-index:1;pointer-events:none;background:#fff;opacity:.35;display:none';document.body.append(fl)}
+    fl.style.display='block';clearTimeout(flT);flT=setTimeout(()=>{fl.style.display='none'},60)};
   // how far the camera's aim comes down while you sit
   const low=()=>HA.G?Math.max(0,-1-HA.G.scene.position.y)*.6:0;
   return{C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,npcHit,act:ACT,wall:null,get state(){return S}}})();
