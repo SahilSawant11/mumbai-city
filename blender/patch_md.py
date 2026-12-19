@@ -105,6 +105,37 @@ R("HA.a[c.name]=a})};","HA.a[c.name]=a});HA.G=G};")
 R("const walkBtn=$('#walk');",open(ROOT+'/blender/real_social.js').read()+open(ROOT+'/blender/real_net.js').read()+"const walkBtn=$('#walk');")
 R("if(walk.on)stepWalk(dt);","if(walk.on)stepWalk(dt);if(NET)NET.step(dt);")
 R("ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}","ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}if(small&&NET)NET.shadow(cm);")
+# ---------------------------------------------------------------- GTA-style controls: over-the-shoulder camera, jog by default (Shift sprints, Alt walks), weight in starts and turns, Space only jumps, a phone stick that comes to the thumb
+R("const look={yaw:0,pitch:.25,dist:7,last:0,drag:null,moved:0};","const look={yaw:0,pitch:.25,dist:7,last:0,drag:null,moved:0,sh:0},aim=new THREE.Vector3();")
+R("ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.25;look.dist=7;","ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.16;look.dist=5.2;")
+R("['W A S D','Walk'],['Shift','Run'],['Space','Jump, twice to take off'],","['W A S D','Move'],['Shift','Sprint'],['Alt','Walk'],['Space','Jump'],")
+# moving: where the camera faces, not where the (shoulder-offset) camera sits
+R("run=k.ShiftLeft||k.ShiftRight||Math.hypot(j.x,j.y)>.92;\n  fw.set(ctl.target.x-cam.position.x,0,ctl.target.z-cam.position.z).normalize();",
+  "run=k.ShiftLeft||k.ShiftRight||Math.hypot(j.x,j.y)>.92,slow=k.AltLeft||k.AltRight;\n  fw.set(-Math.sin(look.yaw),0,-Math.cos(look.yaw));")
+# Space no longer takes off: flying is on F (and the Fly button on phones); no double jump
+R("  if(jp&&!walk.onG&&!walk.fly&&!walk.swing)setFly(true);\n","")
+R("else{if(jp&&walk.dj&&!walk.swing){v.y=8.5;walk.dj=false}v.y-=","else{v.y-=")
+# on foot: jog 4.2 m/s, sprint 8.5, walk 1.6; a half-pushed stick walks. Speeding up takes a moment, stopping a little less
+R("else if(walk.onG&&!walk.swing){const sp=im*(run?9:2.8);const gr=Math.hypot(v.x,v.z)>sp+3?3.2:10;",
+  "else if(walk.onG&&!walk.swing){const jm=Math.hypot(j.x,j.y),sp=!im?0:run?8.5:slow?1.6:jm>0?4.2*Math.min(1,im/.7):4.2,hv=Math.hypot(v.x,v.z),gr=hv>sp+3?3.2:sp>hv?(run?3.4:5.5):8;")
+# a sprinting turn is a wider arc
+R("walk.dy=d;walk.yaw+=d*Math.min(1,dt*10)}","walk.dy=d;walk.yaw+=d*Math.min(1,dt*(walk.onG&&hs>6?7:10))}")
+R("  ctl.target.set(p.x,p.y+1.5,p.z);\n  if(hs>1.5&&","  ctl.target.set(p.x,p.y+1.6,p.z);\n  if(hs>1.5&&")
+# camera over the right shoulder on foot (centred while flying or swinging), pulled in where a wall is beside it
+R("cam.position.lerp(dv,1-Math.exp(-dt*14));cam.lookAt(ctl.target)}",
+  "{const sh=walk.fly||walk.swing?0:.55*Math.min(1,dd/dist),rx=Math.cos(look.yaw),rz=-Math.sin(look.yaw);look.sh+=((world.topAt(dv.x+rx*sh*1.6,dv.z+rz*sh*1.6)>dv.y-.4?0:sh)-look.sh)*Math.min(1,dt*6);dv.x+=rx*look.sh;dv.z+=rz*look.sh;cam.position.lerp(dv,1-Math.exp(-dt*14));aim.set(ctl.target.x+rx*look.sh,ctl.target.y,ctl.target.z+rz*look.sh);cam.lookAt(aim)}}")
+# Alt walks without opening the browser menu
+R("walk.keys[e.code]=true;if(/^Arrow|^Space$/.test(e.code))e.preventDefault()});","walk.keys[e.code]=true;if(/^Arrow|^Space$|^Alt/.test(e.code))e.preventDefault()});")
+R("addEventListener('keyup',e=>{walk.keys[e.code]=false;if(walk.on&&e.code==='Space')e.preventDefault()});","addEventListener('keyup',e=>{walk.keys[e.code]=false;if(walk.on&&/^(Space|AltLeft|AltRight)$/.test(e.code))e.preventDefault()});")
+# phones: a touch on the left of the screen brings the stick to the thumb; the right side still drags the camera. Pushed to the edge it sprints
+R("const hold=(el,on,off)=>","""{let jid=null;
+ addEventListener('pointerdown',e=>{if(!walk.on||walk.pause||e.pointerType!=='touch'||jid!==null||e.clientX>innerWidth*.45||e.target!==cv&&!joy.contains(e.target))return;
+   jid=e.pointerId;const r=joy.getBoundingClientRect(),w=r.width/2,h=r.height/2;joy.style.left=Math.max(8,Math.min(innerWidth*.45-w,e.clientX-w))+'px';joy.style.top=Math.max(8,Math.min(innerHeight-2*h-8,e.clientY-h))+'px';joy.style.bottom='auto';
+   e.stopPropagation();e.preventDefault();joyMove(e)},true);
+ addEventListener('pointermove',e=>{if(e.pointerId===jid){e.stopPropagation();joyMove(e);knob.style.background=Math.hypot(walk.joy.x,walk.joy.y)>.92?'var(--red)':''}},true);
+ const up=e=>{if(e.pointerId!==jid)return;jid=null;e.stopPropagation();joyEnd();knob.style.background='';joy.style.left=joy.style.top=joy.style.bottom='';look.moved=99};
+ addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
+const hold=(el,on,off)=>""")
 # phones: let go of each decoded picture once it is on the GPU, and halve the sky.
 # Cars, people, ground and the hero keep about 250 MB of decoded pictures in page
 # memory otherwise, which is what made iPhone Safari close the tab.
@@ -118,4 +149,25 @@ R("const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\\b/.test(locatio
   "  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*2*W+x*2)*k,j=(y*w+x)*k;for(let c=0;c<k;c++)o[j+c]=D[i+c]}\n"
   "  t.image={data:o,width:w,height:h};t.onUpdate=()=>{t.image={data:null,width:w,height:h};t.onUpdate=null}};\n")
 R("t.generateMipmaps=false;U.tSky.value=t;","t.generateMipmaps=false;if(LITE)halfSky(t);U.tSky.value=t;")
+# phones that still run slow: cheaper screen effects, then lower resolution.
+# Order when the frame rate falls: glow off, resolution down to 1 screen pixel,
+# low effects (no shading of corners, a lighter water reflection), then down to
+# 0.7. ?fps in the link shows a frame-rate counter.
+R("for(int i=0;i<16;i++){float a=float(i)*2.39996,r=sqrt(float(i)+.5)*.85;","for(int i=0;i<${LITE?8:16};i++){float a=float(i)*2.39996,r=sqrt(float(i)+.5)*${LITE?'1.2':'.85'};")
+R("s/=16.;return mix(s,1.,","s/=${LITE?8:16}.;return mix(s,1.,")
+R("float ao=0.;if(d<400.){","float ao=0.;if(d<400.&&uLq<.5){")
+R("for(int k=0;k<14;k++){","for(int k=0;k<14;k++){if(uLq>.5&&k>2)break;")
+R("rc=mix(sc/14.,","rc=mix(sc/(uLq>.5?3.:14.),")
+R("let bw=1,bh=1,rs=1,ftA=16,",
+  "mFinal.fragmentShader='uniform float uLq;\\n'+mFinal.fragmentShader;mFinal.uniforms.uLq={value:0};\n"
+  "const LQ={on:0,set(v){LQ.on=v;mFinal.uniforms.uLq.value=v}};\n"
+  "// ?fps: a small counter to see where the time goes on a phone (script time vs the whole frame)\n"
+  "if(/[?&]fps\\b/.test(location.search)){const FPSD=document.createElement('div'),gl=ren.getContext(),X=gl.getExtension('WEBGL_debug_renderer_info'),GPU=X?gl.getParameter(X.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);\n"
+  "  FPSD.style.cssText='position:fixed;left:6px;top:6px;z-index:99;font:11px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.6);padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre';document.body.append(FPSD);\n"
+  "  ren.info.autoReset=false;let n=0,cs=0,t1=performance.now(),cpu=0;const SL=ren.setAnimationLoop.bind(ren);\n"
+  "  ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{ren.info.reset();const t0=performance.now();cb(t,f);cs+=performance.now()-t0;n++;if(t0-t1>500){const fps=n*1e3/(t0-t1);cpu=cs/n;n=0;cs=0;t1=t0;\n"
+  "    FPSD.textContent=fps.toFixed(0)+' fps  frame '+(1e3/fps).toFixed(1)+' ms  script '+cpu.toFixed(1)+' ms\\n'+Math.round(innerWidth*ren.getPixelRatio()*rs)+'x'+Math.round(innerHeight*ren.getPixelRatio()*rs)+'  scale '+rs.toFixed(2)+'  glow '+(noGlow?'off':'on')+'  low fx '+(LQ.on?'on':'off')+'\\n'+ren.info.render.calls+' draws  '+(ren.info.render.triangles/1e3|0)+'k tris\\n'+GPU}}))}\n"
+  "let bw=1,bh=1,rs=1,ftA=16,")
+R("else if(ftA>(adj.cap||24)&&rs>(LITE?1/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?1/ren.getPixelRatio():.65,rs-.12);fit()}",
+  "else if(LITE&&!LQ.on&&ftA>(adj.cap||24)&&(rs<=1/ren.getPixelRatio()+.01||nowT<adj.hold)){LQ.set(1)}else if(ftA>(adj.cap||24)&&rs>(LITE?(LQ.on?.7:1)/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?(LQ.on?.7:1)/ren.getPixelRatio():.65,rs-.12);fit()}")
 open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))
