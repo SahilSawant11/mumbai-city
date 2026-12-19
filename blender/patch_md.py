@@ -105,6 +105,7 @@ R("HA.a[c.name]=a})};","HA.a[c.name]=a});HA.G=G};")
 R("const walkBtn=$('#walk');",open(ROOT+'/blender/real_social.js').read()+open(ROOT+'/blender/real_net.js').read()+"const walkBtn=$('#walk');")
 R("if(walk.on)stepWalk(dt);","if(walk.on)stepWalk(dt);if(NET)NET.step(dt);")
 R("ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}","ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}if(small&&NET)NET.shadow(cm);")
+R("quad.material=mFinal;ren.setRenderTarget(null);ren.render(qs,qc)}","quad.material=mFinal;ren.setRenderTarget(null);ren.render(qs,qc);if(NET)NET.over()}")
 # ---------------------------------------------------------------- GTA-style controls: over-the-shoulder camera, jog by default (Shift sprints, Alt walks), weight in starts and turns, Space only jumps, a phone stick that comes to the thumb
 R("const look={yaw:0,pitch:.25,dist:7,last:0,drag:null,moved:0};","const look={yaw:0,pitch:.25,dist:7,last:0,drag:null,moved:0,sh:0},aim=new THREE.Vector3();")
 R("ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.25;look.dist=7;","ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.16;look.dist=5.2;")
