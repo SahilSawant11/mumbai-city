@@ -12,8 +12,7 @@ def R(a,b,n=1):
     s=s.replace(a,b)
 R('<button id="fs2" type="button">Full screen</button>','<button id="prof" type="button">Profile</button><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button>')
 # the profile functions the name step needs, from blender/real_social.js
-# SOCIAL is a const inside the page's main script block, so the tutorial's own script can't see it unless it is put on self
-R('const SOCIAL=(()=>{','const SOCIAL=self.SOCIAL=(()=>{')
+# self.SOCIAL is set by blender/patch_hud.py
 R("return{me,hooks,ready,token,message,note,card,profile,","return{me,hooks,ready,token,message,note,card,profile,save,handle,ok:(k,h)=>SITES.some(([q,,,re])=>q===k&&re.test(h)),")
 R("busy=!B.classList.contains('walking')||","busy=!B.classList.contains('walking')||B.classList.contains('tut')||")
 R('</body>','<script>\n'+open(ROOT+'/blender/real_tut.js').read()+'</script>\n</body>')
