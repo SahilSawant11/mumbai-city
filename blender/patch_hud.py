@@ -25,11 +25,14 @@ s=s[:a]+st+s[b:]
 
 # ---- markup
 R('<div id="hud"><div class="board"><h1><span lang="mr">मरीन ड्राइव्ह</span> Marine Drive</h1><p>Mumbai\'s sea front, on foot or in the air</p></div>\n<button id="walk" class="go">Start roaming</button></div>',
-  '<div id="hud"><h1 class="logo"><span lang="mr">मरीन ड्राइव्ह</span>Marine Drive</h1><p class="tag">Mumbai at dusk</p>\n<button id="walk" class="go">Play</button></div>\n'
+  '<div id="hud"><h1 class="logo"><span lang="mr">मरीन ड्राइव्ह</span>Marine Drive</h1><p class="tag">Mumbai at dusk</p>\n<div class="row"><button id="walk" class="go">Play</button><button id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div>\n'
   '<p id="cred">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · hills NASA SRTM · some buildings and shops made up</p>')
 R('<div id="here" class="board">','<div id="here">')
 R('<button id="menu">Menu</button>','<button id="menu" aria-label="Menu"><i></i></button>')
 R('<h2 id="pt">Taking a break</h2>','<h2 id="pt">Paused</h2>')
+R('<button id="leave">Back to the title screen</button></footer>','<button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer>')
+R('<meta name="viewport" content="width=device-width, initial-scale=1">','<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Marine Drive"><meta name="theme-color" content="#120c24">')
+R('<div id="labs"></div>','<div id="labs"></div><div id="idl" aria-hidden="true"><b lang="mr"></b><span></span><small></small></div>')
 R('<div id="hint"></div><button id="ask"></button>','<button id="more" type="button" aria-label="More moves" aria-expanded="false"><i></i></button><div id="hint"></div><button id="ask"></button>')
 R('<div class="keys"><section><h3>On foot</h3>',
   '<div class="tabs" role="group" aria-label="Show controls for"><button type="button" data-k="key" aria-pressed="true">Keyboard</button><button type="button" data-k="touch" aria-pressed="false">Touch</button></div>\n'
@@ -51,7 +54,25 @@ R("$('#menu').addEventListener('click',()=>pause(true));",
 {const tb=[...document.querySelectorAll('.tabs button')],pick=k=>{tb.forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$('#kkey').hidden=k!=='key';$('#ktouch').hidden=k!=='touch'};
  tb.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.k)));pick(matchMedia('(pointer:coarse)').matches?'touch':'key')}
 {const mb=$('#more'),set=o=>{document.body.classList.toggle('more',o);mb.setAttribute('aria-expanded',o)};mb.addEventListener('click',()=>set(!document.body.classList.contains('more')));
- document.querySelectorAll('#mvs [data-mv]:not([data-mv=punch]),#swing').forEach(b=>b.addEventListener('pointerup',()=>setTimeout(()=>set(false),120))) }""")
+ document.querySelectorAll('#mvs [data-mv]:not([data-mv=punch]),#swing').forEach(b=>b.addEventListener('pointerup',()=>setTimeout(()=>set(false),120))) }
+// full screen: the Fullscreen API where there is one; iPhone Safari has none for pages, so there the tip says to add it to the home screen
+{const d=document,el=d.documentElement,B=d.body,can=!!(el.requestFullscreen||el.webkitRequestFullscreen),app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+  on=()=>!!(d.fullscreenElement||d.webkitFullscreenElement),
+  lab=()=>{const f=on();$('#fs').setAttribute('aria-label',f?'Exit full screen':'Full screen');$('#fs2').textContent=f?'Exit full screen':'Full screen'},
+  tog=()=>{try{if(on()){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}}catch(_){}};
+ B.classList.toggle('nofs',!can||app);B.classList.toggle('app',app);
+ if(can){$('#fs').addEventListener('click',tog);$('#fs2').addEventListener('click',tog);d.addEventListener('fullscreenchange',lab);d.addEventListener('webkitfullscreenchange',lab);lab()}}
+// standby: after 8 s with no input everything fades, the camera drifts slowly round you and the place name and game time sit in a corner like a wallpaper; any touch, key, click or mouse move brings it all back
+{const I=self.IDLE={on:false},B=document.body,T=8000,W=$('#idl');let last=performance.now();
+ const wake=()=>{last=performance.now();if(I.on){I.on=false;B.classList.remove('idle')}};
+ ['pointerdown','keydown','wheel','touchstart'].forEach(t=>addEventListener(t,wake,{capture:true,passive:true}));
+ addEventListener('mousemove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>3)wake()},{capture:true,passive:true});
+ const fill=()=>{const h=$('#here').children;W.children[0].textContent=h[0].textContent;W.children[1].textContent=h[1].textContent;W.children[2].textContent=$('#clk').textContent||$('#clk').value||''};
+ setInterval(()=>{const a=document.activeElement,busy=!B.classList.contains('walking')||B.classList.contains('paused')||document.querySelector('.nt-chat.open,.nt-modal.open')||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||Object.values(walk.keys).some(Boolean);
+  if(busy){wake();return}
+  if(I.on)fill();else if(performance.now()-last>T){fill();I.on=true;B.classList.add('idle')}},500)}""")
+R("if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;",
+  "if(self.IDLE&&self.IDLE.on){look.yaw+=dt*.06;look.pitch+=(.16-look.pitch)*Math.min(1,dt*.4)}else if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;")
 # player names in chat were darkened for a white panel; the panel is dark now
 R(".offsetHSL(0,0,-.18).getHexString()",".offsetHSL(0,0,.12).getHexString()")
 
@@ -78,6 +99,13 @@ kbd,.keys kbd{font:700 14px/1 var(--ft);background:rgba(255,255,255,.04);color:v
 .go:hover{background:var(--neon);transform:skew(-8deg) translate(-2px,-2px);box-shadow:8px 8px 0 var(--pk)}
 .go:active{transform:skew(-8deg) translate(4px,4px);box-shadow:2px 2px 0 var(--pk)}
 #hud .go{width:auto;margin:0}
+#hud .row{display:flex;align-items:center;gap:16px}
+#fs{width:52px;height:52px;min-height:52px;padding:0;display:grid;place-items:center;background:rgba(12,8,24,.45);color:var(--cream);border:1.5px solid rgba(255,244,220,.45);transform:skew(-8deg)}
+#fs:hover{border-color:var(--cream)}#fs:active{background:var(--neon);color:var(--ink)}
+body.nofs #fs,body.nofs #fs2{display:none}
+#fstip{display:none;flex-basis:100%;margin:0;font:600 13px/1.35 var(--ft);color:rgba(255,244,220,.7)}
+body.nofs:not(.app) #fstip{display:block}
+@media(pointer:fine){#fstip{display:none!important}}
 #cred{position:fixed;z-index:2;right:max(16px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));margin:0;max-width:calc(100% - 32px);font:600 12px/1.3 var(--ft);color:rgba(255,244,220,.7);text-align:right;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 .walking #cred{display:none}
 #msg{font:700 17px/1.2 var(--ft);text-transform:uppercase;letter-spacing:.25em;color:var(--cream);text-shadow:0 2px 0 var(--ink),0 0 12px rgba(0,0,0,.6)}
@@ -132,6 +160,15 @@ body.more #more{background:var(--cream)}body.more #more i,body.more #more i::bef
  .nt-bar{right:calc(max(16px,env(safe-area-inset-right)) + 48px);gap:6px}.nt-bar button{height:40px;min-height:40px;padding:0 11px;font-size:12px}}
 @media(pointer:coarse) and (max-height:500px){#ask{bottom:20px}#here{top:12px;left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 56px)}#here span{font-size:22px}#here b{font-size:14px}.walking.flying #alt{top:56px}
  #swing{bottom:150px}#mvs [data-mv=kick]{bottom:190px}#mvs [data-mv=hug]{right:104px;bottom:150px}#mvs [data-mv=sit]{right:104px;bottom:190px}}
+/* standby */
+body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
+#idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s}
+body.idle #idl{opacity:1;transition:opacity 1.8s .6s}
+#idl b{display:block;font:800 20px/1.1 Mukta,system-ui,sans-serif;color:var(--neon);text-shadow:2px 2px 0 var(--ink)}
+#idl span{display:block;font:400 54px/1 var(--fh);text-transform:uppercase;color:var(--cream);transform:skew(-8deg);text-shadow:var(--mis)}
+#idl small{display:block;margin:10px 0 0 4px;font:700 14px/1 var(--ft);text-transform:uppercase;letter-spacing:.35em;color:var(--cy);text-shadow:0 1px 4px rgba(0,0,0,.8)}
+@media(max-width:600px){#idl{left:20px;bottom:30px}#idl span{font-size:38px}#idl b{font-size:16px}}
+@media(prefers-reduced-motion:reduce){body.idle #idl{transition:none}}
 /* pause menu */
 #pause{background:rgba(8,5,18,.74)}
 @media(pointer:fine){#pause{background:radial-gradient(circle,rgba(255,61,129,.16) 1.4px,transparent 1.9px) 0 0/9px 9px,rgba(8,5,18,.74)}}
