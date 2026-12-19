@@ -129,9 +129,9 @@ kbd,.keys kbd{font:400 15px/1 var(--fh);letter-spacing:.04em;background:var(--pa
 #hud{left:max(32px,env(safe-area-inset-left));top:auto;bottom:max(40px,env(safe-area-inset-bottom));width:auto;max-width:calc(100% - 48px)}
 .logo{margin:0;font:600 88px/.85 var(--fh);letter-spacing:.01em;text-transform:uppercase;color:var(--yel);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;
  text-shadow:5px 6px 0 var(--ink);transform:none;transform-origin:left bottom}
-.logo span{display:inline-block;margin:0 0 10px 6px;padding:4px 12px 2px;font:800 24px/1.1 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--dots),var(--paper);border:3px solid var(--ink);box-shadow:var(--hard);-webkit-text-stroke:0;text-shadow:none;transform:none}
+.logo span{display:inline-block;margin:0 0 10px 2px;padding:4px 12px 2px;font:800 24px/1.1 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--dots),var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);-webkit-text-stroke:0;text-shadow:none;transform:none}
 .logo{display:flex;flex-direction:column;align-items:flex-start}
-.tag{display:inline-block;margin:16px 0 22px 8px;padding:5px 12px 4px;font:700 15px/1 var(--ft);letter-spacing:.06em;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:none}
+.tag{display:inline-block;margin:16px 0 22px 2px;padding:5px 12px 4px;font:700 15px/1 var(--ft);letter-spacing:.06em;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:none}
 .go{position:relative;background:var(--dots),var(--yel);color:var(--ink);border:3px solid var(--ink);border-radius:0;min-height:60px;padding:4px 28px 0 56px;font:400 30px/1 var(--fh);letter-spacing:.04em;
  box-shadow:5px 5px 0 var(--ink),9px 9px 0 var(--red);transform:none;transition:transform .08s,box-shadow .08s}
 .go::before{content:'';position:absolute;left:22px;top:50%;margin-top:-11px;border:11px solid transparent;border-left:17px solid var(--ink);border-right:0}
@@ -139,7 +139,7 @@ kbd,.keys kbd{font:400 15px/1 var(--fh);letter-spacing:.04em;background:var(--pa
 .go:active{transform: translate(4px,4px);box-shadow:1px 1px 0 var(--ink),3px 3px 0 var(--red)}
 #hud .go{width:auto;margin:0}
 #hud .row{display:flex;align-items:center;gap:18px}
-#fs{width:52px;height:52px;min-height:52px;padding:0;display:grid;place-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);transform:none}
+#fs{width:60px;height:60px;min-height:60px;padding:0;display:grid;place-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);transform:none}
 #fs:active{transform: translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 body.nofs #fs,body.nofs #fs2{display:none}
 #fstip{display:none;flex-basis:100%;margin:0;font:700 13px/1.35 var(--ft);color:var(--ink);opacity:.75}
@@ -175,7 +175,7 @@ body .nt-feed{top:auto;bottom:max(150px,env(safe-area-inset-bottom));left:max(24
 body .nt-feed div{padding:2px 0;border:0;border-radius:0;background:none;color:var(--paper);font:700 15px/1.35 var(--ft);text-shadow:var(--out);max-width:100%}
 body .nt-feed b{font:400 17px/1 var(--fh);letter-spacing:.04em;margin-right:4px}
 @media(min-width:701px) and (pointer:fine){body .nt-chat{left:max(24px,env(safe-area-inset-left));transform:none;bottom:24px;width:min(360px,calc(100% - 48px));height:min(46vh,380px)}}
-@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(140px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:14px}.nt-feed div:nth-last-child(n+5){display:none}}
+@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(146px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:14px}.nt-feed div:nth-last-child(n+5){display:none}}
 @media(pointer:coarse) and (max-height:500px){body .nt-feed{top:56px;width:min(240px,40vw)}.nt-feed div:nth-last-child(n+4){display:none}}
 /* phone controls: as few as possible. Jump and Punch only; Fly, Kick, Hug and Sit sit behind a small dots button */
 #joy{width:112px;height:112px;background:radial-gradient(circle,rgba(255,246,224,.45) 1.3px,transparent 1.8px) 0 0/8px 8px,rgba(17,16,20,.14);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px rgba(255,246,224,.6);opacity:.8}
@@ -202,6 +202,14 @@ body.more #more{background:var(--yel)}
  body .nt-bar{right:calc(max(16px,env(safe-area-inset-right)) + 50px);gap:6px}.nt-bar button{height:40px;min-height:40px;padding:0 11px;font-size:15px}}
 @media(pointer:coarse) and (max-height:500px){#ask{bottom:20px}#here{top:12px;left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 56px)}#here span{font-size:20px}#here b{font-size:13px}.walking.flying #alt{top:56px}
  #swing{bottom:150px}#mvs [data-mv=kick]{bottom:192px}#mvs [data-mv=hug]{right:104px;bottom:150px}#mvs [data-mv=sit]{right:104px;bottom:192px}}
+/* no buttons over the game: right-hand buttons gone on phones (gestures instead), Players / Chat / Voice moved into the pause menu */
+body .nt-bar{display:none!important}
+@media(pointer:coarse){#jump,#swing,#down,#mvs,#more{display:none!important}#ask{bottom:40px}}
+#menu{width:44px!important;height:44px!important;min-height:44px!important;background:none!important;border:0!important;box-shadow:none!important}
+#menu i{left:12px!important;top:12px!important;width:20px!important;height:20px!important;border-radius:50%;background:var(--yel)!important;border:3px solid var(--ink);box-shadow:2px 2px 0 var(--ink)!important}
+#menu:active i{background:var(--paper)!important}
+@media(pointer:coarse){body.nodot #menu{display:none!important}}
+#mvo[aria-pressed=true]{background:var(--dots),var(--yel)}
 /* standby */
 body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
 #idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:none;transform-origin:left bottom}
@@ -219,7 +227,8 @@ body.admin .sheet header h2::after{content:'Admin';display:inline-block;margin-l
 .sheet{padding:10px;display:grid;gap:10px;box-shadow:7px 7px 0 var(--ink)}
 .sheet header{background:var(--dots),var(--yel);border:3px solid var(--ink);padding:16px 22px 12px}
 h2{font:400 44px/1 var(--fh);letter-spacing:.03em;color:var(--paper);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);transform:none}
-h3{font:400 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);margin-bottom:12px}
+h3{font:600 24px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);margin-bottom:12px}
+h2{text-transform:uppercase}body .nt-head,.nt-top h3{text-transform:uppercase}
 #resume{font-size:24px;min-height:52px;padding-left:48px;background:var(--paper);transform:none}#resume::before{left:18px;margin-top:-9px;border-width:9px;border-left-width:14px}
 #resume:hover{background:var(--paper);transform: translate(-2px,-2px)}
 .tabs{display:flex;gap:8px;margin:4px 0 0;width:max-content;max-width:100%}
@@ -233,7 +242,8 @@ h3{font:400 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);margin-bottom
 .line button::before{top:10px;height:5px;background:var(--red)}
 .line button::after{width:20px;height:20px;margin:1px 0 6px;border:4px solid var(--ink);background:var(--paper)}
 .line button:hover::after{background:var(--yel)}.line button[aria-pressed=true]::after{background:var(--yel);border-color:var(--red)}
-.sheet footer{border:3px solid var(--ink);padding:12px 16px}
+.sheet footer{border:3px solid var(--ink);padding:12px 16px;gap:12px 16px}
+#snd[aria-pressed=true]{background:var(--dots),var(--yel)}
 .sheet footer label{font:400 18px/1 var(--fh);letter-spacing:.05em}
 .sheet footer button{text-decoration:none;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:0 14px;background:var(--paper);font-size:18px}
 .sheet footer button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
@@ -276,9 +286,9 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 <div id="pause" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="sheet"><header><h2 id="pt">Paused</h2><button id="resume" class="go">Keep roaming</button></header>
 <div class="tabs" role="group" aria-label="Show controls for"><button type="button" data-k="key" aria-pressed="true">Keyboard</button><button type="button" data-k="touch" aria-pressed="false">Touch</button></div>
 <div class="keys" id="kkey"><section><h3>On foot</h3><dl id="kf"></dl></section><section><h3>In the air</h3><dl id="ka"></dl></section></div>
-<div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag the left side</dd><dt>Look</dt><dd>Drag the right side</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Jump</dt><dd>Tap Jump (Up in the air)</dd><dt>Fly / Land</dt><dd>Tap ··· then Fly</dd><dt>Go down</dt><dd>Hold Down while flying</dd><dt>Punch</dt><dd>Tap, aims at the nearest person</dd><dt>Kick, Hug, Sit</dt><dd>Tap ··· then the move</dd><dt>Board</dt><dd>Tap the prompt</dd><dt>Pause</dt><dd>Pause button, top right</dd></dl></section></div>
+<div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag on the left</dd><dt>Look</dt><dd>Drag on the right</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Punch</dt><dd>Tap on the right</dd><dt>Kick</dt><dd>Flick sideways</dd><dt>Jump</dt><dd>Flick up</dd><dt>Fly</dt><dd>Flick up again while in the air</dd><dt>Sit</dt><dd>Flick down</dd><dt>Hug</dt><dd>Press and hold</dd><dt>Up, down</dt><dd>Flick up or down while flying</dd><dt>Land</dt><dd>Double tap while flying</dd><dt>Menu</dt><dd>Two-finger tap, or the dot top right</dd><dt>Board</dt><dd>Tap the prompt</dd></dl></section></div>
 <div class="trip"><h3>Get off at</h3><div id="stops" class="line"></div></div>
-<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
+<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -316,12 +326,14 @@ if(LITE){const LD=THREE.TextureLoader.prototype.load,DOT=document.createElement(
 const halfSky=t=>{const I=t.image,W=I.width,w=W>>1,h=I.height>>1,D=I.data,k=D.length/(W*I.height),o=new D.constructor(w*h*k);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*2*W+x*2)*k,j=(y*w+x)*k;for(let c=0;c<k;c++)o[j+c]=D[i+c]}
   t.image={data:o,width:w,height:h};t.onUpdate=()=>{t.image={data:null,width:w,height:h};t.onUpdate=null}};
-let ren;try{const o={alpha:false,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'default'},gl=cv.getContext('webgl2',o)||cv.getContext('webgl',o);if(!gl)throw Error('no WebGL');
+let ren;try{const o={alpha:false,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'default'},gl=cv.getContext('webgl2',o);if(!gl)throw Error('no WebGL 2');
   // phones: report a 1024 px texture limit (2048 brought the iPhone reloads back), so three.js shrinks any image or canvas texture bigger than that before upload (the ground paint is held to 1024 below)
   if(LITE){const gp=gl.getParameter.bind(gl);gl.getParameter=q=>q===gl.MAX_TEXTURE_SIZE?Math.min(1024,gp(q)):gp(q)}
-  ren=new THREE.WebGLRenderer({canvas:cv,context:gl,antialias:false})}catch(e){msg.textContent='This browser cannot show 3D. Check that WebGL is turned on, or try another browser.';throw e}
+  ren=new THREE.WebGLRenderer({canvas:cv,context:gl,antialias:false})}catch(e){msg.textContent='This browser or device cannot run Mumbai at dusk. It needs WebGL 2: try the latest Chrome, Safari or Firefox, and check that hardware acceleration is on.';throw e}
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(document.getElementById('lost'))return;const d=document.createElement('div');d.id='lost';d.style.cssText='position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#2a1c48;color:#fff;font:700 18px/1.35 Mukta,system-ui,sans-serif';const p=document.createElement('p');p.style.margin='0';p.style.maxWidth='340px';p.textContent='The 3D view stopped, usually because the phone ran low on memory.';const b=document.createElement('button');b.className='go';b.textContent='Reload';b.onclick=()=>location.reload();d.append(p,b);document.body.append(d)});
 const LOWQ=(()=>{const q=location.search;if(/[?&]high\b/.test(q))return false;if(/[?&]low\b/.test(q))return true;if(!LITE)return false;const m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if(m&&m<=3||c&&c<=4)return true;try{const g=ren.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),r=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(4|T|G31|G51|G52|G57|G71|G72|G76)|Adreno \(TM\) ([2-5]\d\d|6[0-1]\d)\b|PowerVR/i.test(r))return true}catch(_){}return false})();
 console.log('Quality:',LOWQ?'weak-phone mode':LITE?'phone':'full');
+if(LITE){const ma=ren.capabilities.getMaxAnisotropy();ren.capabilities.getMaxAnisotropy=()=>Math.min(ma,LOWQ?2:4)}
 ren.setPixelRatio(LOWQ?1:LITE?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,2));let noGlow=LOWQ?1:0;
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x9a7396,FOGD);
@@ -2995,7 +3007,7 @@ const heroLoad=G=>{G.scene.traverse(o=>{if(o.isSkinnedMesh){toDisplay(o.geometry
     if(o.name==='handR')HA.hand=o});
   const pv=new THREE.Group();pv.rotation.order='ZXY';pv.position.y=1;G.scene.position.y=-1;pv.add(G.scene);hero.add(pv);HA.pv=pv;HA.m=new THREE.AnimationMixer(G.scene);G.animations.forEach(c=>{const a=HA.m.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Idle'?1:0);HA.a[c.name]=a});HA.G=G};
 const heroPose=(dt,hs,run)=>{if(!HA.m)return;const A=HA.a,T={Idle:0,Walk:0,Run:0,Jump:0,Swing:0,Hover:0,Fly:0},fs=walk.v.length(),fm=walk.fly?Math.max(0,Math.min(1,(fs-7)/13)):0,ez=Math.min(1,dt*5);
-  HA.pv.rotation.x+=((fm?fm*(1.38-Math.asin(Math.max(-1,Math.min(1,walk.v.y/(fs||1))))*.9):0)-HA.pv.rotation.x)*ez;walk.bank+=((walk.fly?-Math.max(-.9,Math.min(.9,walk.dy*1.6))*fm:0)-walk.bank)*ez;HA.pv.rotation.z=walk.bank;walk.climb=Math.max(0,(walk.climb||0)-dt);
+  HA.pv.rotation.x+=((fm?fm*(1.38-Math.asin(Math.max(-1,Math.min(1,walk.v.y/(fs||1))))*.9):0)+(walk.fly?(1-fm)*.28*Math.min(1,hs/5):0)-HA.pv.rotation.x)*ez;walk.bank+=((walk.fly?-Math.max(-.9,Math.min(.9,walk.dy*1.6))*Math.max(fm,Math.min(1,hs/6)*.5):0)-walk.bank)*ez;{const t=performance.now()/1000;HA.hv=(HA.hv||0)+((walk.fly?1-fm:0)-(HA.hv||0))*Math.min(1,dt*3);HA.pv.position.y=1+Math.sin(t*2.3)*.07*HA.hv;HA.pv.rotation.z=walk.bank+Math.sin(t*1.15)*.045*HA.hv}walk.climb=Math.max(0,(walk.climb||0)-dt);
   if(walk.fly){T.Fly=fm;T.Hover=1-fm}else if(walk.swing||walk.climb>0)T.Swing=1;else if(!walk.onG)T.Jump=1;else{const r=Math.max(0,Math.min(1,(hs-2.5)/2.5)),m=Math.min(1,hs/1);T.Run=r*m;T.Walk=(1-r)*m;T.Idle=1-m}
   for(const k in T)if(A[k])A[k].setEffectiveWeight(A[k].getEffectiveWeight()+(T[k]-A[k].getEffectiveWeight())*Math.min(1,dt*10));
   if(A.Walk)A.Walk.timeScale=Math.max(.5,hs/1.7);if(A.Run)A.Run.timeScale=Math.max(.7,Math.min(1.9,hs/6.3));if(COMIC){HA.tw=(HA.tw||0)+dt;if(HA.tw>=1/12){HA.m.update(HA.tw);HA.tw=0;HA.up=1}}else{HA.m.update(dt);HA.up=1}
@@ -3499,6 +3511,8 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     dv.setUint8(31,Math.min(255,Math.round((A.Walk?A.Walk.timeScale:1)*50)));dv.setUint8(32,Math.min(255,Math.round((A.Run?A.Run.timeScale:1)*50)));
     const M=MOVES.out();dv.setUint8(2,M.m);dv.setUint8(3,Math.round(Math.max(0,Math.min(2.55,M.t))*100));dv.setUint8(33,Math.round(Math.max(0,Math.min(1,M.w))*255));dv.setUint8(34,M.tg&255);dv.setUint8(35,M.hs&255);
     const a=sw?walk.swing.A:h;dv.setFloat32(36,a.x,true);dv.setFloat32(40,a.y,true);dv.setFloat32(44,a.z,true)};
+  const lastB=new Uint8Array(SIZE),lastV=new DataView(lastB.buffer);let lastSent=0;
+  const sameAsLast=()=>{const a=new Uint8Array(buf);for(const o of[4,8,12,36,40,44])if(Math.abs(dv.getFloat32(o,true)-lastV.getFloat32(o,true))>.02)return false;for(let i=1;i<SIZE;i++)if(!(i>=4&&i<16||i>=36)&&a[i]!==lastB[i])return false;return true};
   const recv=b=>{if(b.byteLength!==SIZE)return;const d=new DataView(b),id=d.getUint8(0);if(!id||id===me)return;
     const s={t:performance.now()/1000,x:d.getFloat32(4,true),y:d.getFloat32(8,true),z:d.getFloat32(12,true),ry:d.getInt16(16,true)/1e4,rx:d.getInt16(18,true)/1e4,px:d.getInt16(20,true)/1e4,pz:d.getInt16(22,true)/1e4,
       w:CLIPS.map((_,i)=>d.getUint8(24+i)/255),ws:d.getUint8(31)/50,rs:d.getUint8(32)/50,rope:d.getUint8(1)&1,ax:d.getFloat32(36,true),ay:d.getFloat32(40,true),az:d.getFloat32(44,true),
@@ -3539,14 +3553,14 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   // the tag stands on a point above the head; a bubble sits on top of the tag (or of that point), sized to its text
   const label=(t,b,x,y,z,said,o)=>{const T=px(TAGPX),B=px(BUBPX);if(t){t.position.set(x,y,z);t.scale.set(T*4,T,1);t.material.opacity=o;t.visible=true}
     if(said){const h=b.userData.h||.2;b.position.set(x,y,z);b.scale.set(B,B*h,1);b.center.set(.5,t?-T*1.12/(B*h):0);b.material.opacity=o;b.visible=true}else b.visible=false};
-  const pose=(p,dt,now)=>{const a=p.av,c=p.cur;a.root.visible=true;a.root.position.set(c.x,c.y,c.z);a.root.rotation.set(c.rx,c.ry,0);a.pv.rotation.x=c.px;a.pv.rotation.z=c.pz;
+  const pose=(p,dt,now)=>{const a=p.av,c=p.cur;a.root.visible=true;a.root.position.set(c.x,c.y,c.z);a.root.rotation.set(c.rx,c.ry,0);a.pv.rotation.x=c.px;a.pv.rotation.z=c.pz;{const hv=c.w[5]||0;a.pv.position.y=1+(hv>.02?Math.sin(now*2.3+(a.ph||(a.ph=1+Math.random()*6)))*.07*hv:0)}
     CLIPS.forEach((k,i)=>{if(a.acts[k])a.acts[k].setEffectiveWeight(c.w[i])});if(a.acts.Walk)a.acts.Walk.timeScale=c.ws||1;if(a.acts.Run)a.acts.Run.timeScale=c.rs||1;a.mixer.update(dt);MOVES.them(a,c,dt);VOICE.tint(p.id,a.tag);
     const d=Math.sqrt(p.d2);label(a.tag,a.bub,c.x,c.y+2.35,c.z,p.said&&now<p.said.until,d<120?1:Math.max(.55,1-(d-120)/(FAR-120)*.45));
     if(c.rope){a.root.updateMatrixWorld(true);a.hand?a.hand.getWorldPosition(v1):v1.set(c.x,c.y+2.1,c.z);v2.set(c.ax,c.ay,c.az).sub(v1);const l=v2.length();a.rope.visible=l>.1;a.rope.position.copy(v1);a.rope.quaternion.setFromUnitVectors(UPv,v2.normalize());a.rope.scale.set(1,l,1)}else a.rope.visible=false};
   const hide=p=>{if(p.av){p.av.root.visible=false;p.av.rope.visible=false;p.av.tag.visible=p.av.bub.visible=false}};
   const step=dt=>{const now=performance.now(),rt=now/1000-DELAY,c=cam.position;if(!walk.started)return;
     if(!ws&&!document.hidden&&now>=retryAt)connect();
-    if(ws&&ws.readyState===1&&walk.on&&HA.m&&now-sendT>=100){sendT=now;pack();ws.send(buf)}
+    if(ws&&ws.readyState===1&&walk.on&&HA.m&&now-sendT>=100){sendT=now;pack();if(!sameAsLast()||now-lastSent>=1000){lastSent=now;lastB.set(new Uint8Array(buf));ws.send(buf)}}
     near.length=0;for(const p of P.values()){if(!p.snaps.length||now/1000-p.last>3||SOCIAL.blocked(p.id)){hide(p);continue}sample(p,rt);p.d2=(p.cur.x-c.x)**2+(p.cur.z-c.z)**2;if(p.d2<FAR*FAR)near.push(p);else hide(p)}
     near.sort((a,b)=>a.d2-b.d2);near.forEach((p,i)=>{if(i>=MAXA||(!p.av&&!mkAv(p))){hide(p);return}pose(p,Math.min(dt,.1),now/1000)});
     // your own bubble, above your hero
@@ -3578,6 +3592,44 @@ $('#resume').addEventListener('click',()=>{pause(false);showKeys()});$('#menu').
  tb.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.k)));pick(matchMedia('(pointer:coarse)').matches?'touch':'key')}
 {const mb=$('#more'),set=o=>{document.body.classList.toggle('more',o);mb.setAttribute('aria-expanded',o)};mb.addEventListener('click',()=>set(!document.body.classList.contains('more')));
  document.querySelectorAll('#mvs [data-mv]:not([data-mv=punch]),#swing').forEach(b=>b.addEventListener('pointerup',()=>setTimeout(()=>set(false),120))) }
+// no buttons over the game: Players, Chat and Voice (when online) live in the pause menu; the corner dot or a two-finger tap opens it.
+// MENU_DOT=false keeps only the two-finger tap on phones.
+const MENU_DOT=true;
+{const B=document.body;B.classList.toggle('nodot',!MENU_DOT);
+ const bar=()=>document.querySelector('.nt-bar'),pick=f=>{const b=bar();return b?[...b.querySelectorAll('button')].find(f):null},
+  pl=()=>pick((b,i)=>i===0),ch=()=>pick(b=>/^chat/i.test(b.textContent)),vo=()=>pick(b=>/^voice/i.test(b.textContent)),
+  M={mpl:pl,mch:ch,mvo:vo};
+ const sync=()=>{const b=bar(),on=!!b&&b.style.display==='flex';for(const id in M){const e=$('#'+id),t=on&&M[id]();e.hidden=!t;
+   if(t&&id==='mpl')e.textContent=t.textContent;if(t&&id==='mvo')e.setAttribute('aria-pressed',t.getAttribute('aria-pressed')||'false')}};
+ setInterval(()=>{if(walk.pause)sync()},400);
+ $('#mpl').addEventListener('click',()=>{const t=pl();pause(false);if(t)t.click()});
+ $('#mch').addEventListener('click',()=>{const t=ch();pause(false);if(t)t.click()});
+ $('#mvo').addEventListener('click',()=>{const t=vo();if(t)t.click();setTimeout(sync,50)})}
+// phones: no buttons on the right. Tap punches, flick sideways kicks, flick up jumps (again in the air to fly), flick down sits,
+// press and hold hugs; while flying flick up or down to climb or drop and double tap to land; two-finger tap opens the menu.
+// Dragging still turns the camera; a flick puts the camera back where it was.
+if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=0,lastTap=0;
+ const press=(k,ms)=>{walk.keys[k]=true;setTimeout(()=>{walk.keys[k]=false},ms)},
+  mv=m=>{const b=document.querySelector('#mvs [data-mv='+m+']');if(b)b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))},
+  fly=()=>$('#swing').click();
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||walk.pause||e.target!==cv)return;
+  const p={x:e.clientX,y:e.clientY,t:performance.now(),yaw:look.yaw,pitch:look.pitch,max:0};P.set(e.pointerId,p);
+  if(P.size>=2){multi=1;multiT=performance.now();P.forEach(q=>clearTimeout(q.hold))}
+  else p.hold=setTimeout(()=>{if(P.get(e.pointerId)===p&&p.max<12&&!multi){p.done=1;if(!walk.fly)mv('hug')}},550)});
+ addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(p)p.max=Math.max(p.max,Math.hypot(e.clientX-p.x,e.clientY-p.y))});
+ addEventListener('pointerup',e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);clearTimeout(p.hold);
+  if(multi){if(!P.size){if(performance.now()-multiT<400&&p.max<24)pause(true);multi=0}return}
+  if(p.done)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,dt=performance.now()-p.t,d=Math.hypot(dx,dy);
+  if(d<12&&dt<300){if(walk.fly){const n=performance.now();if(n-lastTap<330){lastTap=0;fly()}else lastTap=n}else mv('punch');return}
+  if(dt<320&&d>55){look.yaw=p.yaw;look.pitch=p.pitch;
+   if(Math.abs(dy)>Math.abs(dx)*1.2){if(dy<0){if(walk.fly)press('Space',650);else if(walk.onG)press('Space',160);else fly()}else{if(walk.fly)press('KeyC',650);else mv('sit')}}
+   else if(!walk.fly)mv('kick')}});
+ addEventListener('pointercancel',e=>{const p=P.get(e.pointerId);if(p){clearTimeout(p.hold);P.delete(e.pointerId)}if(!P.size)multi=0})}
+// sound: every Web Audio context the game makes plays through one gain, so the pause menu's Sound button mutes them all; remembered on this device
+{const W=window,AC0=W.AudioContext||W.webkitAudioContext,G=[];let off=false;try{off=localStorage.getItem('mdMute')==='1'}catch(_){}
+ if(AC0){const AC1=function(...a){const c=new AC0(...a),d=c.destination,g=c.createGain();g.gain.value=off?0:1;g.connect(d);Object.defineProperty(c,'destination',{get:()=>g});G.push(g);return c};AC1.prototype=AC0.prototype;W.AudioContext=AC1;if(W.webkitAudioContext)W.webkitAudioContext=AC1}
+ const b=$('#snd'),set=o=>{off=o;G.forEach(g=>{g.gain.value=o?0:1});b.textContent=o?'Sound off':'Sound on';b.setAttribute('aria-pressed',o);try{localStorage.setItem('mdMute',o?'1':'')}catch(_){}};
+ set(off);b.addEventListener('click',()=>set(!off))}
 // admin: the pause menu's "Get off at" stops and its settings (time, clock speed, comic look) show only on a device that opened the game with ?admin once (?admin=0 turns it off). It only hides menus; it is not security
 {let a='';try{const q=location.search.match(/[?&]admin(?:=([^&]*))?(?:&|$)/);if(q){a=q[1]==='0'?'':'1';localStorage.setItem('mdAdmin',a)}else a=localStorage.getItem('mdAdmin')||''}catch(_){}
  document.body.classList.toggle('admin',a==='1')}
@@ -3697,7 +3749,7 @@ const stepWalk=dt=>{
   if(self.IDLE&&self.IDLE.on){look.yaw+=dt*.06;look.pitch+=(.16-look.pitch)*Math.min(1,dt*.4)}else if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;look.yaw+=Math.atan2(Math.sin(w-look.yaw),Math.cos(w-look.yaw))*Math.min(1,dt*2)}
   {const cp=Math.cos(look.pitch),dist=look.dist*(walk.fly?.82:1+Math.min(.6,v.length()/60)),tx=ctl.target.x,ty=ctl.target.y,tz=ctl.target.z,ex=Math.sin(look.yaw)*cp,ey=Math.sin(look.pitch),ez=Math.cos(look.yaw)*cp;
    let dd=dist;for(let st=1;st<=14;st++){const f=dist*st/14,x=tx+ex*f,y=ty+ey*f,z=tz+ez*f;if(world.topAt(x,z)>y-.5||y<gAt(x,z)+.3){dd=Math.max(3,f-.8);break}}
-   dv.set(tx+ex*dd,ty+ey*dd,tz+ez*dd);{const cl=Math.min(world.ceilAt(dv.x,dv.z,p.y),world.ceilAt(p.x,p.z,p.y)<1e8&&dd<14?world.ceilAt(p.x,p.z,p.y):1e9);if(dv.y>cl-.5)dv.y=cl-.5}if(walk.fly){cam.position.x+=(p.x-ox)*.9;cam.position.y+=(p.y-oy)*.9;cam.position.z+=(p.z-oz)*.9}{const sh=walk.fly||walk.swing?0:.55*Math.min(1,dd/dist),rx=Math.cos(look.yaw),rz=-Math.sin(look.yaw);look.sh+=((world.topAt(dv.x+rx*sh*1.6,dv.z+rz*sh*1.6)>dv.y-.4?0:sh)-look.sh)*Math.min(1,dt*6);dv.x+=rx*look.sh;dv.z+=rz*look.sh;cam.position.lerp(dv,1-Math.exp(-dt*14));aim.set(ctl.target.x+rx*look.sh,ctl.target.y,ctl.target.z+rz*look.sh);cam.lookAt(aim)}}
+   dv.set(tx+ex*dd,ty+ey*dd,tz+ez*dd);{const cl=Math.min(world.ceilAt(dv.x,dv.z,p.y),world.ceilAt(p.x,p.z,p.y)<1e8&&dd<14?world.ceilAt(p.x,p.z,p.y):1e9);if(dv.y>cl-.5)dv.y=cl-.5}if(walk.fly){cam.position.x+=(p.x-ox)*.9;cam.position.y+=(p.y-oy)*.9;cam.position.z+=(p.z-oz)*.9}{const sh=walk.fly||walk.swing?0:.55*Math.min(1,dd/dist),rx=Math.cos(look.yaw),rz=-Math.sin(look.yaw);look.sh+=((world.topAt(dv.x+rx*sh*1.6,dv.z+rz*sh*1.6)>dv.y-.4?0:sh)-look.sh)*Math.min(1,dt*6);dv.x+=rx*look.sh;dv.z+=rz*look.sh;cam.position.lerp(dv,1-Math.exp(-dt*14));aim.set(ctl.target.x+rx*look.sh,ctl.target.y,ctl.target.z+rz*look.sh);cam.lookAt(aim)}if(walk.fly)cam.rotateZ(walk.bank*.16*Math.cos(walk.yaw-look.yaw))}
   MOVES.shakeCam(cam,dt);cam.fov+=(55+Math.min(25,v.length()*.7)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
   shadow.position.set(p.x,gAt(p.x,p.z)+.06,p.z);shadow.visible=p.y-gAt(p.x,p.z)<30;trails(dt);wind(v.length());if(walk.fly){const a=Math.max(0,Math.round(p.y)),t=a+'|'+Math.round(v.length()*3.6);if(walk.altT!==t){walk.altT=t;const q=document.createElement('b');q.textContent=a+' m';altEl.textContent='';altEl.append(q,document.createElement('br'),Math.round(v.length()*3.6)+' km/h')}}
   sunL.position.copy(p).addScaledVector(U.uSun.value,60);sunL.target.position.copy(p)};
@@ -3870,11 +3922,11 @@ const LQ={on:0,set(v){LQ.on=v;mFinal.uniforms.uLq.value=v}};if(LOWQ)LQ.set(1);
 if(/[?&]fps\b/.test(location.search)){const FPSD=document.createElement('div'),gl=ren.getContext(),X=gl.getExtension('WEBGL_debug_renderer_info'),GPU=X?gl.getParameter(X.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
   FPSD.style.cssText='position:fixed;left:6px;top:6px;z-index:99;font:11px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.6);padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre';document.body.append(FPSD);
   ren.info.autoReset=false;let n=0,cs=0,t1=performance.now(),cpu=0;const SL=ren.setAnimationLoop.bind(ren);
-  ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{ren.info.reset();const t0=performance.now();cb(t,f);cs+=performance.now()-t0;n++;if(t0-t1>500){const fps=n*1e3/(t0-t1);cpu=cs/n;n=0;cs=0;t1=t0;
-    FPSD.textContent=fps.toFixed(0)+' fps  frame '+(1e3/fps).toFixed(1)+' ms  script '+cpu.toFixed(1)+' ms\n'+Math.round(innerWidth*ren.getPixelRatio()*rs)+'x'+Math.round(innerHeight*ren.getPixelRatio()*rs)+'  scale '+rs.toFixed(2)+'  glow '+(noGlow?'off':'on')+'  low fx '+(LQ.on?'on':'off')+'\n'+ren.info.render.calls+' draws  '+(ren.info.render.triangles/1e3|0)+'k tris\n'+GPU}}))}
+  ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{if(fSkip())return;ren.info.reset();const t0=performance.now();cb(t,f);cs+=performance.now()-t0;n++;if(t0-t1>500){const fps=n*1e3/(t0-t1);cpu=cs/n;n=0;cs=0;t1=t0;
+    FPSD.textContent=fps.toFixed(0)+' fps  frame '+(1e3/fps).toFixed(1)+' ms  script '+cpu.toFixed(1)+' ms\n'+Math.round(innerWidth*ren.getPixelRatio()*rs)+'x'+Math.round(innerHeight*ren.getPixelRatio()*rs)+'  scale '+rs.toFixed(2)+'  glow '+(noGlow?'off':'on')+'  low fx '+(LQ.on?'on':'off')+'  '+(LOWQ?'weak-phone':LITE?'phone':'full')+'\n'+ren.info.render.calls+' draws  '+(ren.info.render.triangles/1e3|0)+'k tris\n'+GPU}}))}
 let COMIC=false;{const cb=$('#comic'),set=on=>{COMIC=on;cb.checked=on;mFinal.uniforms.uCo.value=on?1:0;document.body.classList.toggle('comic',on);dispatchEvent(new Event('mdcomic'));try{localStorage.setItem('mdComic',on?'1':'0')}catch(_){}};
  let st='';try{st=localStorage.getItem('mdComic')||''}catch(_){}set(/[?&]comic\b/.test(location.search)||st==='1');cb.addEventListener('change',()=>set(cb.checked))}
-let bw=1,bh=1,rs=1,ftA=16,lastT=performance.now(),lastAdj=0;const adj={t:0,r:1,hold:0};
+let bw=1,bh=1,rs=1,ftA=16,lastT=performance.now(),lastAdj=0;const fSkip=()=>LITE&&performance.now()-lastT<(self.IDLE&&self.IDLE.on?30:10.5);const adj={t:0,r:1,hold:0};
 const sRT=new THREE.WebGLRenderTarget(SHR,SHR,{depthBuffer:true,depthTexture:new THREE.DepthTexture(SHR,SHR,THREE.UnsignedIntType)});U.uSh.value=sRT.depthTexture;
 const sCam=new THREE.OrthographicCamera(-380,380,380,-380,10,4000),dMat=new THREE.MeshDepthMaterial({side:THREE.DoubleSide}),hid=[];
 const sRT2=new THREE.WebGLRenderTarget(SHR,SHR,{depthBuffer:true,depthTexture:new THREE.DepthTexture(SHR,SHR,THREE.UnsignedIntType)});U.uSh2.value=sRT2.depthTexture;
@@ -3889,12 +3941,12 @@ const shRender=(cm,rt,M,half,c,small)=>{const t=2*half/SHR;
   if(small&&walk.on&&HA.meshes.length){const ms=HA.meshes.map(m=>m.material),ac=ren.autoClear;HA.meshes.forEach(m=>{m.material=dMatS});ren.autoClear=false;ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}if(small&&NET)NET.shadow(cm);};
 const SHL=[380,760,1520,2400],SHU=[260,520,1100];let shI=0;
 const shadowPass=()=>{const c=walk.on?hero.position:ctl.target,hh=walk.on?cam.position.y:cam.position.distanceTo(c);while(shI<3&&hh>SHU[shI])shI++;while(shI>0&&hh<SHU[shI-1]*.8)shI--;const HB=SHL[shI];if(HB!==sCam.userData.H){sCam.userData.H=HB;sCam.userData.D=2000+HB;sCam.left=sCam.bottom=-HB;sCam.right=sCam.top=HB;sCam.far=4000+2*HB;sCam.updateProjectionMatrix();sunMoved=true}if(sunMoved||(c.x-sf.x)**2+(c.z-sf.z)**2>400*(HB/380)**2*(LOWQ?4:1)||sf.n++>(LOWQ?180:90)){sunMoved=false;sf={x:c.x,z:c.z,n:0};shRender(sCam,sRT,U.uSM.value,HB,c,false)}
-  const f=walk.on?new THREE.Vector3(Math.sin(look.yaw)*-38+c.x,c.y,Math.cos(look.yaw)*-38+c.z):c;if(shI>0){U.uSM2.value.makeTranslation(20,20,0);return}if((ftA>17.6||LOWQ)&&(sfN=!sfN))return;shRender(sCam2,sRT2,U.uSM2.value,NH,f,true)};
+  const f=walk.on?(shadowPass.v||(shadowPass.v=new THREE.Vector3())).set(Math.sin(look.yaw)*-38+c.x,c.y,Math.cos(look.yaw)*-38+c.z):c;if(shI>0){U.uSM2.value.makeTranslation(20,20,0);return}if((ftA>17.6||LITE)&&(sfN=!sfN))return;shRender(sCam2,sRT2,U.uSM2.value,NH,f,true)};
 const tmpV=new THREE.Vector3(),v3b=new THREE.Vector3();
 const post=()=>{mdLOD();hedgeLOD();if(U.uNight.value<.85)shadowPass();ren.setRenderTarget(rtS);ren.render(scene,cam);
   mFinal.uniforms.uSp.value=walk.on&&walk.fly?Math.max(0,Math.min(1,(walk.v.length()-34)/40)):0;{const u=mFinal.uniforms;u.uPV.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);{const m=cam.matrixWorld.elements,e=cam.projectionMatrix.elements,a=1/e[0],b=1/e[5];u.uIV.value.set(m[0]*a,m[4]*b,-m[8],0,m[1]*a,m[5]*b,-m[9],0,m[2]*a,m[6]*b,-m[10],0,0,0,0,1)}u.uCam.value.copy(cam.position);u.uFoc.value=rtS.height*.5*cam.projectionMatrix.elements[5]}{const n=walk.on&&cam.position.y<14?.4:2;if(cam.near!==n){cam.near=n;cam.updateProjectionMatrix()}}{const q=mBright.uniforms.uSS.value,v=tmpV.copy(U.uSun.value).normalize().multiplyScalar(2e4).add(cam.position).project(cam),f=v3b.setFromMatrixColumn(cam.matrixWorld,2).dot(U.uSun.value)<0;q.set(v.x*.5+.5,v.y*.5+.5,f?Math.max(0,1-U.uNight.value*2.2)*Math.max(0,1-Math.max(0,Math.max(Math.abs(v.x),Math.abs(v.y))-1)/1.2):0,cam.aspect);mFinal.uniforms.uBH.value.set(HOLE.x,HOLE.y,HOLE.z,HOLE.rs*HOLE.k)}mFinal.uniforms.uN.value=cam.near;mFinal.uniforms.uF.value=cam.far;
   if(!noGlow){quad.material=mBright;ren.setRenderTarget(rtA);ren.render(qs,qc);
-  for(const k of[1,2]){mBlur.uniforms.tI.value=rtA.texture;mBlur.uniforms.uDir.value.set(k/bw,0);quad.material=mBlur;ren.setRenderTarget(rtB);ren.render(qs,qc);
+  for(const k of LITE?[1.5]:[1,2]){mBlur.uniforms.tI.value=rtA.texture;mBlur.uniforms.uDir.value.set(k/bw,0);quad.material=mBlur;ren.setRenderTarget(rtB);ren.render(qs,qc);
     mBlur.uniforms.tI.value=rtB.texture;mBlur.uniforms.uDir.value.set(0,k/bh);ren.setRenderTarget(rtA);ren.render(qs,qc)}
   {const w=rtC.width,h=rtC.height,B=(i,o,x,y)=>{mBlur.uniforms.tI.value=i.texture;mBlur.uniforms.uDir.value.set(x,y);quad.material=mBlur;ren.setRenderTarget(o);ren.render(qs,qc)};
     B(rtA,rtD,1/w,0);B(rtD,rtC,0,1/h);B(rtC,rtD,2.2/w,0);B(rtD,rtC,0,2.2/h)}}
@@ -3905,8 +3957,8 @@ const fit=()=>{ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/i
 addEventListener('resize',fit);fit();
 
 const clk=new THREE.Clock();
-ren.setAnimationLoop(()=>{const dt=Math.min(clk.getDelta(),.05)*slow(),nowT=performance.now();ftA=ftA*.95+(nowT-lastT)*.05;lastT=nowT;
-  if(nowT-lastAdj>2500&&nowT>6000){lastAdj=nowT;if(adj.t&&ftA>adj.t*.93){rs=adj.r;adj.hold=nowT+9e4;adj.t=0;fit()}else if(LITE&&!noGlow&&ftA>(adj.cap||24)){noGlow=1;for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}else if(LITE&&!LQ.on&&ftA>(adj.cap||24)&&(rs<=1/ren.getPixelRatio()+.01||nowT<adj.hold)){LQ.set(1)}else if(ftA>(adj.cap||24)&&rs>(LITE?(LQ.on?.7:1)/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?(LQ.on?.7:1)/ren.getPixelRatio():.65,rs-.12);fit()}else adj.t=0}U.uT.value+=dt;dayTick();seaFollow();moveCars(dt);if(peds)peds(dt);if(trains)trains(dt);if(walk.on)stepWalk(dt);if(NET)NET.step(dt);
+ren.setAnimationLoop(()=>{if(fSkip())return;const dt=Math.min(clk.getDelta(),.05)*slow(),nowT=performance.now();ftA=ftA*.95+(nowT-lastT)*.05;lastT=nowT;
+  if(nowT-lastAdj>2500&&nowT>(LITE?3500:6000)){lastAdj=nowT;if(adj.t&&ftA>adj.t*.93){rs=adj.r;adj.hold=nowT+9e4;adj.t=0;fit()}else if(LITE&&!noGlow&&ftA>(adj.cap||24)){noGlow=1;for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}else if(LITE&&!LQ.on&&ftA>(adj.cap||24)&&(rs<=1/ren.getPixelRatio()+.01||nowT<adj.hold)){LQ.set(1)}else if(ftA>(adj.cap||24)&&rs>(LITE?(LQ.on?.7:1)/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?(LQ.on?.7:1)/ren.getPixelRatio():.65,rs-.12);fit()}else adj.t=0}U.uT.value+=dt;dayTick();seaFollow();moveCars(dt);if(peds)peds(dt);if(trains)trains(dt);if(walk.on)stepWalk(dt);if(NET)NET.step(dt);
   if(tw){let k=Math.min((performance.now()-tw.s)/2000,1);k=sm(k);cam.position.lerpVectors(tw.p0,tw.p,k);ctl.target.lerpVectors(tw.t0,tw.t,k);if(k===1)tw=null}
   if(!walk.on)ctl.update();
   const fd=.4*FOGD/(1+Math.max(0,cam.position.y)/600);U.uFogD.value=fd;scene.fog.density=fd;
@@ -3933,19 +3985,20 @@ Promise.all([getJSON('data/md.json?v=2'),getImg('data/land.png?v=3'),getGLB('ass
 {
 const TUT=self.TUT={},D=document,B=D.body,MS=5200;
 const K=k=>'<kbd>'+k+'</kbd>';
-// [title, keyboard line, touch line, icon, controls to point at on a phone, and which of them by their words]
+// [title, keyboard line, touch line, icon, what to point at on a phone]
+// Phone lines follow the gestures in blender/patch_hud.py (no buttons on the right, menu behind the corner dot or a two-finger tap).
 const P=[
  ['Walk the Necklace',K('W')+K('A')+K('S')+K('D')+' to walk, '+K('Shift')+' to run. Drag the mouse to look.',
-  'Drag the left side to walk, push to the edge to run. Drag the right side to look.','walk','#joy'],
+  'Drag the stick to walk, push it to the edge to run. Drag anywhere else to look.','walk','#joy'],
  ['Jump and fly',K('Space')+' to jump. '+K('F')+' to fly over the city, again to land.',
-  'Tap Jump. Tap ··· then Fly to take off over the city.','fly','#jump,#more'],
+  'Flick up to jump. Flick up again in the air to fly, double tap to land.','fly',''],
  ['Throw down',K('R')+' punch, '+K('T')+' kick, '+K('X')+' sit, '+K('H')+' hug. Hits find the nearest person.',
-  'Tap Punch to hit the nearest person. Kick, Hug and Sit are under ···.','pow','#mvs [data-mv=punch],#more'],
+  'Tap to punch, flick sideways to kick. Flick down to sit, press and hold to hug.','pow',''],
  ['Say hi',K('Enter')+' to chat. '+K('V')+' turns on voice for players near you.',
-  'Tap Chat to type. Tap Voice to talk to players near you.','talk','.nt-bar button',/^(Chat|Voice)/]];
+  'Chat, voice and players are in the menu. Tap the yellow dot, or tap with two fingers.','talk','#menu']];
 const IC={
  walk:'<circle cx="24" cy="24" r="15"/><circle cx="28" cy="20" r="5"/><path d="M24 3v4M24 41v4M3 24h4M41 24h4"/>',
- fly:'<path d="M8 40c6-14 14-22 32-28"/><path d="M33 9l8 3-4 8"/><path d="M8 46h10M24 46h4"/>',
+ fly:'<path d="M24 42V8"/><path d="M14 18l10-10 10 10"/><path d="M14 30l10-10 10 10"/>',
  pow:'<path d="M24 5l4 9 9-5-2 10 10 3-9 6 6 8-10-1-1 10-6-8-7 7-1-10-10 1 6-8-9-5 10-3-3-10 9 5z"/>',
  talk:'<path d="M7 10h34v22H22l-9 8v-8H7z"/><path d="M14 18h20M14 24h12"/>'};
 const css=`
@@ -3969,6 +4022,7 @@ const css=`
 #tut .tg{min-height:40px;padding:3px 18px 0;font:600 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);background:var(--dots),var(--yel);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink)}
 #tut .tg:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 #tut.in{animation:tutin .18s ease-out}
+#tut.touch .tg{display:none}#tut .tt{display:none;font:600 15px/1 var(--fh);letter-spacing:.06em;opacity:.7;white-space:nowrap}#tut.touch .tt{display:block}
 .tut-hl{outline:3px solid var(--yel)!important;outline-offset:4px;animation:tuth .9s steps(2) infinite}
 @keyframes tutt{to{transform:scaleX(1)}}
 @keyframes tutin{from{transform:translate(-50%,10px);opacity:0}}
@@ -3978,7 +4032,7 @@ const css=`
 const st=D.createElement('style');st.textContent=css;D.head.append(st);
 const el=D.createElement('div');el.id='tut';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','How to play');
 el.innerHTML='<h3></h3><span class="tn"></span><button type="button" class="tx">Skip</button><div class="tc"><svg viewBox="0 0 48 48" aria-hidden="true"></svg><p></p></div>'+
- '<div class="tf"><span class="tb">'+P.map(()=>'<i><b></b></i>').join('')+'</span><button type="button" class="tg">Next</button></div>';
+ '<div class="tf"><span class="tb">'+P.map(()=>'<i><b></b></i>').join('')+'</span><button type="button" class="tg">Next</button><span class="tt">Tap for next</span></div>';
 el.style.setProperty('--tt',MS+'ms');B.append(el);
 const q=s=>el.querySelector(s),bars=[...el.querySelectorAll('.tb i')];
 let i=-1,tm=0,hl=[];
@@ -3987,15 +4041,18 @@ const touch=()=>TUT.touch!=null?TUT.touch:matchMedia('(pointer:coarse)').matches
 const unhl=()=>{hl.forEach(e=>e.classList.remove('tut-hl'));hl=[]};
 const show=n=>{clearTimeout(tm);unhl();i=n;const p=P[n],t=touch();
  q('h3').textContent=p[0];q('.tn').textContent=(n+1)+' / '+P.length;q('p').innerHTML=t?p[2]:p[1];q('svg').innerHTML=IC[p[3]];
- q('.tg').textContent=n===P.length-1?'Play':'Next';
+ q('.tg').textContent=n===P.length-1?'Play':'Next';el.classList.toggle('touch',t);
  bars.forEach((b,k)=>{b.classList.toggle('d',k<n);b.classList.remove('on')});void el.offsetWidth;bars[n].classList.add('on');
  el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
- if(t){hl=[...D.querySelectorAll(p[4])].filter(e=>e.getClientRects().length&&(!p[5]||p[5].test(e.textContent.trim())));hl.forEach(e=>e.classList.add('tut-hl'))}
+ if(t&&p[4]){hl=[...D.querySelectorAll(p[4])].filter(e=>e.getClientRects().length);hl.forEach(e=>e.classList.add('tut-hl'))}
  if(!TUT.freeze)tm=setTimeout(next,MS)};
 const end=()=>{clearTimeout(tm);unhl();el.hidden=true;i=-1;B.classList.remove('tut');try{localStorage.setItem('mdTut','1')}catch(_){}};
 const next=()=>{i<P.length-1?show(i+1):end()};
 // after a click the button lets go of focus, so Space and Enter go to the game (jump, chat) and not to the card
 const bl=f=>e=>{e.currentTarget.blur();f()};q('.tg').addEventListener('click',bl(next));q('.tx').addEventListener('click',bl(end));
+// phones: no Next button, a tap anywhere on the card goes on. The card keeps its touches so they don't punch or flick in the game
+['pointerdown','pointerup','touchstart','touchend'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
+el.addEventListener('click',e=>{if(el.classList.contains('touch')&&!e.target.closest('.tx'))next()});
 TUT.start=(n=0)=>{el.hidden=false;B.classList.add('tut');show(n)};TUT.end=end;
 let seen='';try{seen=localStorage.getItem('mdTut')||''}catch(_){}
 // first time the player is in the city: wait a moment so the place name lands first

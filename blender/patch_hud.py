@@ -28,16 +28,16 @@ R('<div id="hud"><div class="board"><h1><span lang="mr">मरीन ड्र�
 R('<div id="here" class="board">','<div id="here">')
 R('<button id="menu">Menu</button>','<button id="menu" aria-label="Menu"><i></i></button>')
 R('<h2 id="pt">Taking a break</h2>','<h2 id="pt">Paused</h2>')
-R('<button id="leave">Back to the title screen</button></footer>','<button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer>')
+R('<button id="leave">Back to the title screen</button></footer>','<button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer>')
 R('<meta name="viewport" content="width=device-width, initial-scale=1">','<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Marine Drive"><meta name="theme-color" content="#120c24">')
 R('<div id="labs"></div>','<div id="labs"></div><div id="idl" aria-hidden="true"><b lang="mr"></b><span></span><small></small></div>')
 R('<div id="hint"></div><button id="ask"></button>','<button id="more" type="button" aria-label="More moves" aria-expanded="false"><i></i></button><div id="hint"></div><button id="ask"></button>')
 R('<div class="keys"><section><h3>On foot</h3>',
   '<div class="tabs" role="group" aria-label="Show controls for"><button type="button" data-k="key" aria-pressed="true">Keyboard</button><button type="button" data-k="touch" aria-pressed="false">Touch</button></div>\n'
   '<div class="keys" id="kkey"><section><h3>On foot</h3>')
-TOUCH=[('Move','Drag the left side'),('Look','Drag the right side'),('Sprint','Push the stick to the edge'),('Jump','Tap Jump (Up in the air)'),
-       ('Fly / Land','Tap ··· then Fly'),('Go down','Hold Down while flying'),('Punch','Tap, aims at the nearest person'),('Kick, Hug, Sit','Tap ··· then the move'),
-       ('Board','Tap the prompt'),('Pause','Pause button, top right')]
+TOUCH=[('Move','Drag on the left'),('Look','Drag on the right'),('Sprint','Push the stick to the edge'),('Punch','Tap on the right'),
+       ('Kick','Flick sideways'),('Jump','Flick up'),('Fly','Flick up again while in the air'),('Sit','Flick down'),('Hug','Press and hold'),
+       ('Up, down','Flick up or down while flying'),('Land','Double tap while flying'),('Menu','Two-finger tap, or the dot top right'),('Board','Tap the prompt')]
 R('<div class="trip"><h3>Get off at</h3>',
   '<div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl>'+''.join('<dt>%s</dt><dd>%s</dd>'%t for t in TOUCH)+'</dl></section></div>\n'
   '<div class="trip"><h3>Get off at</h3>')
@@ -53,6 +53,44 @@ R("$('#menu').addEventListener('click',()=>pause(true));",
  tb.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.k)));pick(matchMedia('(pointer:coarse)').matches?'touch':'key')}
 {const mb=$('#more'),set=o=>{document.body.classList.toggle('more',o);mb.setAttribute('aria-expanded',o)};mb.addEventListener('click',()=>set(!document.body.classList.contains('more')));
  document.querySelectorAll('#mvs [data-mv]:not([data-mv=punch]),#swing').forEach(b=>b.addEventListener('pointerup',()=>setTimeout(()=>set(false),120))) }
+// no buttons over the game: Players, Chat and Voice (when online) live in the pause menu; the corner dot or a two-finger tap opens it.
+// MENU_DOT=false keeps only the two-finger tap on phones.
+const MENU_DOT=true;
+{const B=document.body;B.classList.toggle('nodot',!MENU_DOT);
+ const bar=()=>document.querySelector('.nt-bar'),pick=f=>{const b=bar();return b?[...b.querySelectorAll('button')].find(f):null},
+  pl=()=>pick((b,i)=>i===0),ch=()=>pick(b=>/^chat/i.test(b.textContent)),vo=()=>pick(b=>/^voice/i.test(b.textContent)),
+  M={mpl:pl,mch:ch,mvo:vo};
+ const sync=()=>{const b=bar(),on=!!b&&b.style.display==='flex';for(const id in M){const e=$('#'+id),t=on&&M[id]();e.hidden=!t;
+   if(t&&id==='mpl')e.textContent=t.textContent;if(t&&id==='mvo')e.setAttribute('aria-pressed',t.getAttribute('aria-pressed')||'false')}};
+ setInterval(()=>{if(walk.pause)sync()},400);
+ $('#mpl').addEventListener('click',()=>{const t=pl();pause(false);if(t)t.click()});
+ $('#mch').addEventListener('click',()=>{const t=ch();pause(false);if(t)t.click()});
+ $('#mvo').addEventListener('click',()=>{const t=vo();if(t)t.click();setTimeout(sync,50)})}
+// phones: no buttons on the right. Tap punches, flick sideways kicks, flick up jumps (again in the air to fly), flick down sits,
+// press and hold hugs; while flying flick up or down to climb or drop and double tap to land; two-finger tap opens the menu.
+// Dragging still turns the camera; a flick puts the camera back where it was.
+if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=0,lastTap=0;
+ const press=(k,ms)=>{walk.keys[k]=true;setTimeout(()=>{walk.keys[k]=false},ms)},
+  mv=m=>{const b=document.querySelector('#mvs [data-mv='+m+']');if(b)b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))},
+  fly=()=>$('#swing').click();
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||walk.pause||e.target!==cv)return;
+  const p={x:e.clientX,y:e.clientY,t:performance.now(),yaw:look.yaw,pitch:look.pitch,max:0};P.set(e.pointerId,p);
+  if(P.size>=2){multi=1;multiT=performance.now();P.forEach(q=>clearTimeout(q.hold))}
+  else p.hold=setTimeout(()=>{if(P.get(e.pointerId)===p&&p.max<12&&!multi){p.done=1;if(!walk.fly)mv('hug')}},550)});
+ addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(p)p.max=Math.max(p.max,Math.hypot(e.clientX-p.x,e.clientY-p.y))});
+ addEventListener('pointerup',e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);clearTimeout(p.hold);
+  if(multi){if(!P.size){if(performance.now()-multiT<400&&p.max<24)pause(true);multi=0}return}
+  if(p.done)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,dt=performance.now()-p.t,d=Math.hypot(dx,dy);
+  if(d<12&&dt<300){if(walk.fly){const n=performance.now();if(n-lastTap<330){lastTap=0;fly()}else lastTap=n}else mv('punch');return}
+  if(dt<320&&d>55){look.yaw=p.yaw;look.pitch=p.pitch;
+   if(Math.abs(dy)>Math.abs(dx)*1.2){if(dy<0){if(walk.fly)press('Space',650);else if(walk.onG)press('Space',160);else fly()}else{if(walk.fly)press('KeyC',650);else mv('sit')}}
+   else if(!walk.fly)mv('kick')}});
+ addEventListener('pointercancel',e=>{const p=P.get(e.pointerId);if(p){clearTimeout(p.hold);P.delete(e.pointerId)}if(!P.size)multi=0})}
+// sound: every Web Audio context the game makes plays through one gain, so the pause menu's Sound button mutes them all; remembered on this device
+{const W=window,AC0=W.AudioContext||W.webkitAudioContext,G=[];let off=false;try{off=localStorage.getItem('mdMute')==='1'}catch(_){}
+ if(AC0){const AC1=function(...a){const c=new AC0(...a),d=c.destination,g=c.createGain();g.gain.value=off?0:1;g.connect(d);Object.defineProperty(c,'destination',{get:()=>g});G.push(g);return c};AC1.prototype=AC0.prototype;W.AudioContext=AC1;if(W.webkitAudioContext)W.webkitAudioContext=AC1}
+ const b=$('#snd'),set=o=>{off=o;G.forEach(g=>{g.gain.value=o?0:1});b.textContent=o?'Sound off':'Sound on';b.setAttribute('aria-pressed',o);try{localStorage.setItem('mdMute',o?'1':'')}catch(_){}};
+ set(off);b.addEventListener('click',()=>set(!off))}
 // admin: the pause menu's "Get off at" stops and its settings (time, clock speed, comic look) show only on a device that opened the game with ?admin once (?admin=0 turns it off). It only hides menus; it is not security
 {let a='';try{const q=location.search.match(/[?&]admin(?:=([^&]*))?(?:&|$)/);if(q){a=q[1]==='0'?'':'1';localStorage.setItem('mdAdmin',a)}else a=localStorage.getItem('mdAdmin')||''}catch(_){}
  document.body.classList.toggle('admin',a==='1')}
@@ -103,9 +141,9 @@ kbd,.keys kbd{font:400 15px/1 var(--fh);letter-spacing:.04em;background:var(--pa
 #hud{left:max(32px,env(safe-area-inset-left));top:auto;bottom:max(40px,env(safe-area-inset-bottom));width:auto;max-width:calc(100% - 48px)}
 .logo{margin:0;font:600 88px/.85 var(--fh);letter-spacing:.01em;text-transform:uppercase;color:var(--yel);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;
  text-shadow:5px 6px 0 var(--ink);transform:none;transform-origin:left bottom}
-.logo span{display:inline-block;margin:0 0 10px 6px;padding:4px 12px 2px;font:800 24px/1.1 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--dots),var(--paper);border:3px solid var(--ink);box-shadow:var(--hard);-webkit-text-stroke:0;text-shadow:none;transform:none}
+.logo span{display:inline-block;margin:0 0 10px 2px;padding:4px 12px 2px;font:800 24px/1.1 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--dots),var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);-webkit-text-stroke:0;text-shadow:none;transform:none}
 .logo{display:flex;flex-direction:column;align-items:flex-start}
-.tag{display:inline-block;margin:16px 0 22px 8px;padding:5px 12px 4px;font:700 15px/1 var(--ft);letter-spacing:.06em;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:none}
+.tag{display:inline-block;margin:16px 0 22px 2px;padding:5px 12px 4px;font:700 15px/1 var(--ft);letter-spacing:.06em;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:none}
 .go{position:relative;background:var(--dots),var(--yel);color:var(--ink);border:3px solid var(--ink);border-radius:0;min-height:60px;padding:4px 28px 0 56px;font:400 30px/1 var(--fh);letter-spacing:.04em;
  box-shadow:5px 5px 0 var(--ink),9px 9px 0 var(--red);transform:none;transition:transform .08s,box-shadow .08s}
 .go::before{content:'';position:absolute;left:22px;top:50%;margin-top:-11px;border:11px solid transparent;border-left:17px solid var(--ink);border-right:0}
@@ -113,7 +151,7 @@ kbd,.keys kbd{font:400 15px/1 var(--fh);letter-spacing:.04em;background:var(--pa
 .go:active{transform: translate(4px,4px);box-shadow:1px 1px 0 var(--ink),3px 3px 0 var(--red)}
 #hud .go{width:auto;margin:0}
 #hud .row{display:flex;align-items:center;gap:18px}
-#fs{width:52px;height:52px;min-height:52px;padding:0;display:grid;place-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);transform:none}
+#fs{width:60px;height:60px;min-height:60px;padding:0;display:grid;place-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);transform:none}
 #fs:active{transform: translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 body.nofs #fs,body.nofs #fs2{display:none}
 #fstip{display:none;flex-basis:100%;margin:0;font:700 13px/1.35 var(--ft);color:var(--ink);opacity:.75}
@@ -149,7 +187,7 @@ body .nt-feed{top:auto;bottom:max(150px,env(safe-area-inset-bottom));left:max(24
 body .nt-feed div{padding:2px 0;border:0;border-radius:0;background:none;color:var(--paper);font:700 15px/1.35 var(--ft);text-shadow:var(--out);max-width:100%}
 body .nt-feed b{font:400 17px/1 var(--fh);letter-spacing:.04em;margin-right:4px}
 @media(min-width:701px) and (pointer:fine){body .nt-chat{left:max(24px,env(safe-area-inset-left));transform:none;bottom:24px;width:min(360px,calc(100% - 48px));height:min(46vh,380px)}}
-@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(140px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:14px}.nt-feed div:nth-last-child(n+5){display:none}}
+@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(146px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:14px}.nt-feed div:nth-last-child(n+5){display:none}}
 @media(pointer:coarse) and (max-height:500px){body .nt-feed{top:56px;width:min(240px,40vw)}.nt-feed div:nth-last-child(n+4){display:none}}
 /* phone controls: as few as possible. Jump and Punch only; Fly, Kick, Hug and Sit sit behind a small dots button */
 #joy{width:112px;height:112px;background:radial-gradient(circle,rgba(255,246,224,.45) 1.3px,transparent 1.8px) 0 0/8px 8px,rgba(17,16,20,.14);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px rgba(255,246,224,.6);opacity:.8}
@@ -176,6 +214,14 @@ body.more #more{background:var(--yel)}
  body .nt-bar{right:calc(max(16px,env(safe-area-inset-right)) + 50px);gap:6px}.nt-bar button{height:40px;min-height:40px;padding:0 11px;font-size:15px}}
 @media(pointer:coarse) and (max-height:500px){#ask{bottom:20px}#here{top:12px;left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 56px)}#here span{font-size:20px}#here b{font-size:13px}.walking.flying #alt{top:56px}
  #swing{bottom:150px}#mvs [data-mv=kick]{bottom:192px}#mvs [data-mv=hug]{right:104px;bottom:150px}#mvs [data-mv=sit]{right:104px;bottom:192px}}
+/* no buttons over the game: right-hand buttons gone on phones (gestures instead), Players / Chat / Voice moved into the pause menu */
+body .nt-bar{display:none!important}
+@media(pointer:coarse){#jump,#swing,#down,#mvs,#more{display:none!important}#ask{bottom:40px}}
+#menu{width:44px!important;height:44px!important;min-height:44px!important;background:none!important;border:0!important;box-shadow:none!important}
+#menu i{left:12px!important;top:12px!important;width:20px!important;height:20px!important;border-radius:50%;background:var(--yel)!important;border:3px solid var(--ink);box-shadow:2px 2px 0 var(--ink)!important}
+#menu:active i{background:var(--paper)!important}
+@media(pointer:coarse){body.nodot #menu{display:none!important}}
+#mvo[aria-pressed=true]{background:var(--dots),var(--yel)}
 /* standby */
 body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
 #idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:none;transform-origin:left bottom}
@@ -193,7 +239,8 @@ body.admin .sheet header h2::after{content:'Admin';display:inline-block;margin-l
 .sheet{padding:10px;display:grid;gap:10px;box-shadow:7px 7px 0 var(--ink)}
 .sheet header{background:var(--dots),var(--yel);border:3px solid var(--ink);padding:16px 22px 12px}
 h2{font:400 44px/1 var(--fh);letter-spacing:.03em;color:var(--paper);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);transform:none}
-h3{font:400 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);margin-bottom:12px}
+h3{font:600 24px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);margin-bottom:12px}
+h2{text-transform:uppercase}body .nt-head,.nt-top h3{text-transform:uppercase}
 #resume{font-size:24px;min-height:52px;padding-left:48px;background:var(--paper);transform:none}#resume::before{left:18px;margin-top:-9px;border-width:9px;border-left-width:14px}
 #resume:hover{background:var(--paper);transform: translate(-2px,-2px)}
 .tabs{display:flex;gap:8px;margin:4px 0 0;width:max-content;max-width:100%}
@@ -207,7 +254,8 @@ h3{font:400 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);margin-bottom
 .line button::before{top:10px;height:5px;background:var(--red)}
 .line button::after{width:20px;height:20px;margin:1px 0 6px;border:4px solid var(--ink);background:var(--paper)}
 .line button:hover::after{background:var(--yel)}.line button[aria-pressed=true]::after{background:var(--yel);border-color:var(--red)}
-.sheet footer{border:3px solid var(--ink);padding:12px 16px}
+.sheet footer{border:3px solid var(--ink);padding:12px 16px;gap:12px 16px}
+#snd[aria-pressed=true]{background:var(--dots),var(--yel)}
 .sheet footer label{font:400 18px/1 var(--fh);letter-spacing:.05em}
 .sheet footer button{text-decoration:none;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:0 14px;background:var(--paper);font-size:18px}
 .sheet footer button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
