@@ -323,6 +323,9 @@ for(const[k,f,c]of[['tRd','road_d',0x5a5a55],['tR2','road2_d',0x86817e],['tPr','
   new THREE.TextureLoader().load('assets/md/'+f+'.webp',q=>{q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=8;U[k].value=q})}
 U.tSky={value:new THREE.DataTexture(new Uint8Array([200,200,195,255]),1,1,THREE.RGBAFormat)};U.tSky.value.needsUpdate=true;U.uSkyOn={value:0};
 U.uMorn={value:0};
+// the painted clouds (blender/paint_sky.py): red thickness, green and blue which way it thickens, for lighting
+U.tCl={value:new THREE.DataTexture(new Uint8Array([0,128,128,255]),1,1,THREE.RGBAFormat)};U.tCl.value.needsUpdate=true;
+new THREE.TextureLoader().load('assets/sky/clouds.webp',t=>{t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;U.tCl.value=t});
 const FOG=`
 #ifndef UDAY
 #define UDAY
@@ -386,23 +389,20 @@ lo=mix(lo,mix(vec3(.82,.88,.96),vec3(1.02,.97,.88),w),uDay);mi=mix(mi,mix(vec3(.
 vec3 c=mix(lo,mi,smoothstep(.0,.13,y));c=mix(c,hi,smoothstep(.10,.34,y));c=mix(c,tp,smoothstep(.30,.80,y));
 vec3 nt=mix(vec3(.12,.075,.18),vec3(.025,.025,.075),smoothstep(0.,.42,y))+(vec3(.06,.025,.04)+vec3(.035,.015,0.)*(1.-smoothstep(0.,.04,y)))*(1.-smoothstep(0.,.14,y))+vec3(.08,.03,.04)*w*(1.-smoothstep(0.,.2,y));
 return mix(c,nt,smoothstep(.05,1.,n));}`;
-const sky=new THREE.Mesh(new THREE.SphereGeometry(30000,32,16),new THREE.ShaderMaterial({uniforms:U,defines:LITE?{LITE:1}:{},side:THREE.BackSide,depthWrite:false,extensions:{derivatives:true},
+const sky=new THREE.Mesh(new THREE.SphereGeometry(30000,32,16),new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,extensions:{derivatives:true},
 vertexShader:`varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-fragmentShader:`uniform sampler2D tSky;uniform float uSkyOn;uniform vec3 uSun,uSunCol,uZen,uHor,uFog;uniform float uNight,uT;varying vec3 vD;
+fragmentShader:`uniform sampler2D tSky,tCl;uniform float uSkyOn;uniform vec3 uSun,uSunCol,uZen,uHor,uFog;uniform float uNight,uT;varying vec3 vD;
 ${NOISE}${SKYB}
 void main(){vec3 d=normalize(vD);float y=d.y,s=max(dot(d,uSun),0.),w=pow(max(dot(normalize(d.xz+1e-5),normalize(uSun.xz)),0.),1.4),dk=1.-smoothstep(.05,.9,uNight);
 vec3 c=skyB(d,uSun,uNight);
-vec2 cp=d.xz/(max(y,0.)+.08)*.55+vec2(uT*.0016,uT*.0005),sv=normalize(uSun.xz+1e-4)*vec2(.9,1.5)*.22;
-float wp=fbm(cp*.45+5.3);vec2 q2=(cp+vec2(wp-.5,(wp-.5)*.6)*1.6)*vec2(.9,1.5);float dn=fbm(q2),d2=fbm(q2+sv);
-float hz=smoothstep(.0,.18,y),cv=smoothstep(.44,.72,dn)*hz,lt=mix(clamp(.55+(dn-d2)*4.,0.,1.),1.,.35*w);
+float az=atan(d.z,d.x);vec3 ct=texture2D(tCl,vec2(fract(az/6.2831853+uT*.00004),asin(clamp(y,0.,1.))/1.5707963)).rgb;
+vec2 rd=normalize(d.xz+1e-5),gw=(ct.g*2.-1.)*vec2(-rd.y,rd.x)-(ct.b*2.-1.)*rd;
+float hz=smoothstep(0.,.03,y),cv=ct.r*hz,lt=clamp(.55-dot(gw,normalize(uSun.xz+1e-5))*.9,0.,1.);lt=mix(mix(lt,1.,.35*w),.8,uDay*.4);
 vec3 cs=mix(vec3(.52,.40,.62),vec3(.68,.44,.56),w),cl=mix(vec3(1.12,.70,.76),vec3(1.40,.92,.66),w);
 cs=mix(cs,vec3(.64,.56,.76),uMorn);cl=mix(cl,vec3(1.25,.98,.88),uMorn);cs=mix(cs,vec3(.66,.72,.84),uDay);cl=mix(cl,vec3(1.,1.,.98),uDay);
 cs=mix(vec3(.05,.045,.09),cs,dk);cl=mix(vec3(.16,.10,.16),cl,dk);
 vec3 cc=mix(cs,cl,lt)+cl*.5*pow(s,6.)*(1.-smoothstep(0.,.6,cv))*dk;cc=mix(c,cc,.35+.65*smoothstep(0.,.35,y));
-c=mix(c,cc,cv*mix(.9,.55,uNight));
-#ifndef LITE
-float ci=fbm(cp*vec2(.18,1.6)+vec2(7.,1.));c=mix(c,mix(c,cl,.55),smoothstep(.55,.85,ci)*smoothstep(.12,.45,y)*.28*dk);
-#endif
+c=mix(c,cc,cv*mix(.92,.55,uNight));
 float sd=smoothstep(.9972,.9977,s);c+=dk*(mix(vec3(1.3,.6,.4)*.45,vec3(.30,.26,.18)*.7,uDay)*pow(s,12.)+mix(vec3(1.5,.9,.55),vec3(1.2,1.1,.9),uDay)*pow(s,60.)*.6+vec3(1.6,.95,.45)*pow(s,300.)*.8);
 c=mix(c,mix(vec3(3.,2.6,1.9),vec3(3.2,3.,2.6),uDay),sd*dk*(1.-cv*.8));
 vec3 q=floor(d*400.);c+=step(.9982,fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5))*smoothstep(.35,1.,uNight)*smoothstep(.05,.3,y)*(1.-cv)*.9;
@@ -3751,11 +3751,11 @@ c=c*bT+bE*mix(1.7,.85,uNight);
 c*=mix(mix(1.45,3.0,smoothstep(.1,.9,uNight)),1.95,uDay);vec2 q=vU-.5;c*=1.-.5*dot(q,q);c=mix(vec3(lu3(c)),c,mix(.86,1.,max(uDay,smoothstep(.2,.8,uNight))));c=agx(c);c=mix(c,c*c*(3.-2.*c),.2);
 c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(.0031308,c));
 if(uCo>.5){float l=lu3(c),w=uLt>.5?1.:1.5;vec3 hu=c/max(l,.002);
- float b4=l*4.,lq=(floor(b4)+smoothstep(.35,.65,fract(b4)))/4.;c=mix(c,hu*max(lq,.04),.75);l=lu3(c);
- c=mix(vec3(l),c,1.3);c=mix(c,c*vec3(.80,.95,1.18)+vec3(0.,.015,.04),(1.-l)*.55);c+=vec3(.10,.01,.05)*l*l;
- {float cs=uLt>.5?5.:6.5;vec2 g=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/cs,f=fract(g)-.5;float r=sqrt(clamp(1.-l*1.8,0.,1.))*.62,dt=1.-smoothstep(r-.07,r+.07,length(f));c*=1.-dt*.38*smoothstep(.55,.15,l);}
- if(uLt<.5){float m=ink(uw+vec2(2.,1.)*uPx,w),y=ink(uw-vec2(2.,1.)*uPx,w);c=mix(c,vec3(.98,.22,.58),m*.5);c=mix(c,vec3(.10,.78,.92),y*.5);}
- c=mix(c,vec3(.05,.03,.08),ink(uw,w));c=clamp(c,0.,1.);}
+ float b4=l*4.,lq=(floor(b4)+smoothstep(.35,.65,fract(b4)))/4.;c=mix(c,hu*max(lq,.04),.55);l=lu3(c);
+ c=mix(vec3(l),c,1.18);c=mix(c,c*vec3(.80,.95,1.18)+vec3(0.,.015,.04),(1.-l)*.55);c+=vec3(.10,.01,.05)*l*l;
+ {float cs=uLt>.5?5.:6.5;vec2 g=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/cs,f=fract(g)-.5;float r=sqrt(clamp(1.-l*1.8,0.,1.))*.62,dt=1.-smoothstep(r-.07,r+.07,length(f));c*=1.-dt*.24*smoothstep(.55,.15,l);}
+ if(uLt<.5){float m=ink(uw+vec2(2.,1.)*uPx,w),y=ink(uw-vec2(2.,1.)*uPx,w);c=mix(c,vec3(.98,.22,.58),m*.3);c=mix(c,vec3(.10,.78,.92),y*.3);}
+ c=mix(c,vec3(.05,.03,.08),ink(uw,w)*.8);c=clamp(c,0.,1.);}
 c+=(hh(vU*1000.+fract(uT))-.5)*.016;
 gl_FragColor=vec4(clamp(c,0.,1.),1.);}`);
 mFinal.fragmentShader='uniform float uLq;\n'+mFinal.fragmentShader;mFinal.uniforms.uLq={value:0};

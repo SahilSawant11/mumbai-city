@@ -1,8 +1,8 @@
 # marine-drive.html: a soft, painted sky (swingverse.io was the cue). Run last (blender/md.sh does).
 # Sunset is dusty violet into rose and peach with a big glowing sun; day a soft blue; dawn peach and lilac; night deep indigo
-# with a faint city glow, stars and a hazy moon. Clouds are soft, domain-warped banks lit from the sun's side (a second
-# look toward the sun shades them), with thin edges glowing near the sun, far ones melting into the horizon, and faint
-# high wisps (not on phones). The photographed sky (assets/real/sky.hdr, 4.4 MB) is no longer loaded, so phones carry less.
+# with a faint city glow, stars and a hazy moon. Clouds come from a painted cloud picture (assets/sky/clouds.webp, made by
+# blender/paint_sky.py), lit from wherever the sun is, with thin edges glowing near it and far ones melting into the horizon.
+# No noise in the sky shader any more, so it is cheaper than before. The photographed sky (assets/real/sky.hdr, 4.4 MB) is no longer loaded, so phones carry less.
 import os
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P=ROOT+'/marine-drive.html'; s=open(P).read()
@@ -21,6 +21,9 @@ def between(a,b,new):
 R("""// The photographed sky, turned so its sun sits where the page's sun is
 new THREE.RGBELoader().setDataType(THREE.HalfFloatType).load('assets/real/sky.hdr',t=>{t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;if(LITE)halfSky(t);U.tSky.value=t;U.uSkyOn.value=1});
 ""","""U.uMorn={value:0};
+// the painted clouds (blender/paint_sky.py): red thickness, green and blue which way it thickens, for lighting
+U.tCl={value:new THREE.DataTexture(new Uint8Array([0,128,128,255]),1,1,THREE.RGBAFormat)};U.tCl.value.needsUpdate=true;
+new THREE.TextureLoader().load('assets/sky/clouds.webp',t=>{t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;U.tCl.value=t});
 """)
 R("if(m!==dayM){dayM=m;","if(m!==dayM){dayM=m;U.uMorn.value=m;")
 R("uDay:U.uDay,uT:U.uT,uCo:","uDay:U.uDay,uMorn:U.uMorn,uT:U.uT,uCo:")
@@ -45,17 +48,14 @@ return mix(c,nt,smoothstep(.05,1.,n));}`;""")
 
 # the sky dome
 between("vec2 cp=d.xz/(max(y,0.)+.20)+vec2(uT*.0022,0.);","gl_FragColor=vec4(c,1.);}`}));",r"""vec3 c=skyB(d,uSun,uNight);
-vec2 cp=d.xz/(max(y,0.)+.08)*.55+vec2(uT*.0016,uT*.0005),sv=normalize(uSun.xz+1e-4)*vec2(.9,1.5)*.22;
-float wp=fbm(cp*.45+5.3);vec2 q2=(cp+vec2(wp-.5,(wp-.5)*.6)*1.6)*vec2(.9,1.5);float dn=fbm(q2),d2=fbm(q2+sv);
-float hz=smoothstep(.0,.18,y),cv=smoothstep(.44,.72,dn)*hz,lt=mix(clamp(.55+(dn-d2)*4.,0.,1.),1.,.35*w);
+float az=atan(d.z,d.x);vec3 ct=texture2D(tCl,vec2(fract(az/6.2831853+uT*.00004),asin(clamp(y,0.,1.))/1.5707963)).rgb;
+vec2 rd=normalize(d.xz+1e-5),gw=(ct.g*2.-1.)*vec2(-rd.y,rd.x)-(ct.b*2.-1.)*rd;
+float hz=smoothstep(0.,.03,y),cv=ct.r*hz,lt=clamp(.55-dot(gw,normalize(uSun.xz+1e-5))*.9,0.,1.);lt=mix(mix(lt,1.,.35*w),.8,uDay*.4);
 vec3 cs=mix(vec3(.52,.40,.62),vec3(.68,.44,.56),w),cl=mix(vec3(1.12,.70,.76),vec3(1.40,.92,.66),w);
 cs=mix(cs,vec3(.64,.56,.76),uMorn);cl=mix(cl,vec3(1.25,.98,.88),uMorn);cs=mix(cs,vec3(.66,.72,.84),uDay);cl=mix(cl,vec3(1.,1.,.98),uDay);
 cs=mix(vec3(.05,.045,.09),cs,dk);cl=mix(vec3(.16,.10,.16),cl,dk);
 vec3 cc=mix(cs,cl,lt)+cl*.5*pow(s,6.)*(1.-smoothstep(0.,.6,cv))*dk;cc=mix(c,cc,.35+.65*smoothstep(0.,.35,y));
-c=mix(c,cc,cv*mix(.9,.55,uNight));
-#ifndef LITE
-float ci=fbm(cp*vec2(.18,1.6)+vec2(7.,1.));c=mix(c,mix(c,cl,.55),smoothstep(.55,.85,ci)*smoothstep(.12,.45,y)*.28*dk);
-#endif
+c=mix(c,cc,cv*mix(.92,.55,uNight));
 float sd=smoothstep(.9972,.9977,s);c+=dk*(mix(vec3(1.3,.6,.4)*.45,vec3(.30,.26,.18)*.7,uDay)*pow(s,12.)+mix(vec3(1.5,.9,.55),vec3(1.2,1.1,.9),uDay)*pow(s,60.)*.6+vec3(1.6,.95,.45)*pow(s,300.)*.8);
 c=mix(c,mix(vec3(3.,2.6,1.9),vec3(3.2,3.,2.6),uDay),sd*dk*(1.-cv*.8));
 vec3 q=floor(d*400.);c+=step(.9982,fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5))*smoothstep(.35,1.,uNight)*smoothstep(.05,.3,y)*(1.-cv)*.9;
@@ -63,7 +63,13 @@ float mo=max(dot(d,normalize(vec3(.62,.32,.2))),0.);c+=(vec3(.95,.93,1.)*(smooth
 c=pow(max(c,vec3(0.)),vec3(2.2));
 gl_FragColor=vec4(c,1.);}`}));""")
 
-R("new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,","new THREE.ShaderMaterial({uniforms:U,defines:LITE?{LITE:1}:{},side:THREE.BackSide,depthWrite:false,")
+R("fragmentShader:`uniform sampler2D tSky;uniform float uSkyOn;uniform vec3 uSun","fragmentShader:`uniform sampler2D tSky,tCl;uniform float uSkyOn;uniform vec3 uSun")
+# the comic look (pause menu switch), a notch quieter: softer colour steps, lighter dots, fainter colour fringes and ink
+R("c=mix(c,hu*max(lq,.04),.75);l=lu3(c);","c=mix(c,hu*max(lq,.04),.55);l=lu3(c);")
+R("c=mix(vec3(l),c,1.3);","c=mix(vec3(l),c,1.18);")
+R("c*=1.-dt*.38*smoothstep(.55,.15,l);","c*=1.-dt*.24*smoothstep(.55,.15,l);")
+R("c=mix(c,vec3(.98,.22,.58),m*.5);c=mix(c,vec3(.10,.78,.92),y*.5);","c=mix(c,vec3(.98,.22,.58),m*.3);c=mix(c,vec3(.10,.78,.92),y*.3);")
+R("c=mix(c,vec3(.05,.03,.08),ink(uw,w));","c=mix(c,vec3(.05,.03,.08),ink(uw,w)*.8);")
 # reflections: the painted sky only
 R("if(uSkyOn>.5&&uDay>0.){float az=atan(d.z,d.x)-atan(s.z,s.x);c=mix(c,min(texture2D(tSky,vec2(fract(az/6.2831853+.6001),.5+asin(clamp(d.y,-1.,1.))/3.1415927)).rgb,vec3(5.)),uDay);}","")
 open(P,'w').write(s); print('patch_sky ok',len(s))
