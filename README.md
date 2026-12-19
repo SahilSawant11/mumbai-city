@@ -26,6 +26,9 @@ Players meet through a small room server in `server/`, a Cloudflare Worker with 
 
 In the page address: `?room=name` puts friends in their own room, `?name=` sets your gamer tag, `?net=wss://…` tries another server, `?solo` turns multiplayer off. Test the server locally with `npx wrangler dev` and `?net=ws://127.0.0.1:8787`.
 
+### Punch, kick, sit and hug
+`blender/real_moves.js` (added by `blender/patch_moves.py`, run last by `md.sh`). R punches (left and right in turn), T kicks, X sits or stands, H hugs; on phones the Moves button next to Jump opens the same four. Sit takes the nearest bench or the sea wall within about 2 m (on the wall you face the sea with your legs over the edge), otherwise the ground; moving or jumping gets you up. Hug: press H near another player to open your arms, and when they press H too you both step in for about 3 seconds (it lapses after 5 if they don't). A punch or kick that lands makes the other player stagger back, with a POW! or BAM! in comic mode; there's no health, and players you blocked can't push you. The hero has no clips for these, so the poses are built in code on top of the clips (each limb turned to point a set way), the same for you and the other players. The move travels in spare bytes of the 48-byte packet, which the room server passes on unchanged, so it needs no new deploy.
+
 ### Chat, gamer tags and sign-in
 `blender/real_social.js` (added by `blender/patch_md.py` just before `real_net.js`) has the players badge, chat, player cards and your profile. Each player's gamer tag floats above them, with a blue tick when they're signed in, and what they say shows as a bubble for a few seconds. Tap the badge for who's here and your profile, tap a player for their card (their socials, Mute, Block, Report), and press Enter or tap Chat to talk. Up to 3 social handles (Instagram, X, GitHub, LinkedIn, YouTube, Discord) are shown only if the player turns sharing on.
 
