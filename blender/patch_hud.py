@@ -35,8 +35,8 @@ R('<div id="hint"></div><button id="ask"></button>','<button id="more" type="but
 R('<div class="keys"><section><h3>On foot</h3>',
   '<div class="tabs" role="group" aria-label="Show controls for"><button type="button" data-k="key" aria-pressed="true">Keyboard</button><button type="button" data-k="touch" aria-pressed="false">Touch</button></div>\n'
   '<div class="keys" id="kkey"><section><h3>On foot</h3>')
-TOUCH=[('Move','Drag on the left'),('Look','Drag on the right'),('Sprint','Push the stick to the edge'),('Punch','Tap on the right'),
-       ('Kick','Flick sideways'),('Jump','Flick up'),('Fly','Flick up again while in the air'),('Sit','Flick down'),('Hug','Press and hold'),
+TOUCH=[('Move','Drag on the left'),('Look','Drag on the right, any speed'),('Sprint','Push the stick to the edge'),('Punch','Tap on the right'),
+       ('Kick','Double tap'),('Jump','Flick up'),('Fly','Flick up again while in the air'),('Sit','Flick down'),('Hug','Press and hold'),
        ('Up, down','Flick up or down while flying'),('Land','Double tap while flying'),('Menu','Two-finger tap, or the dot top right'),('Board','Tap the prompt')]
 R('<div class="trip"><h3>Get off at</h3>',
   '<div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl>'+''.join('<dt>%s</dt><dd>%s</dd>'%t for t in TOUCH)+'</dl></section></div>\n'
@@ -66,26 +66,28 @@ const MENU_DOT=true;
  $('#mpl').addEventListener('click',()=>{const t=pl();pause(false);if(t)t.click()});
  $('#mch').addEventListener('click',()=>{const t=ch();pause(false);if(t)t.click()});
  $('#mvo').addEventListener('click',()=>{const t=vo();if(t)t.click();setTimeout(sync,50)})}
-// phones: no buttons on the right. Tap punches, flick sideways kicks, flick up jumps (again in the air to fly), flick down sits,
-// press and hold hugs; while flying flick up or down to climb or drop and double tap to land; two-finger tap opens the menu.
-// Dragging still turns the camera; a flick puts the camera back where it was.
-if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=0,lastTap=0;
+// phones: no buttons on the right. Dragging always turns the camera, straight away. On top of that: tap punches, double tap kicks,
+// a fast short flick up jumps (again in the air to fly), a fast flick down sits, press and hold hugs; while flying a flick up or down
+// climbs or drops and a double tap lands; a two-finger tap opens the menu. Only a fast, short, mostly vertical flick counts as a flick,
+// so turning the camera (sideways or slow) is never taken for one; a flick only puts back the camera's up-down tilt it caused.
+if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=0,tapT=0,tapTimer=0;
  const press=(k,ms)=>{walk.keys[k]=true;setTimeout(()=>{walk.keys[k]=false},ms)},
   mv=m=>{const b=document.querySelector('#mvs [data-mv='+m+']');if(b)b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))},
   fly=()=>$('#swing').click();
  addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||walk.pause||e.target!==cv)return;
-  const p={x:e.clientX,y:e.clientY,t:performance.now(),yaw:look.yaw,pitch:look.pitch,max:0};P.set(e.pointerId,p);
+  const p={x:e.clientX,y:e.clientY,t:performance.now(),pitch:look.pitch,max:0};P.set(e.pointerId,p);
   if(P.size>=2){multi=1;multiT=performance.now();P.forEach(q=>clearTimeout(q.hold))}
-  else p.hold=setTimeout(()=>{if(P.get(e.pointerId)===p&&p.max<12&&!multi){p.done=1;if(!walk.fly)mv('hug')}},550)});
- addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(p)p.max=Math.max(p.max,Math.hypot(e.clientX-p.x,e.clientY-p.y))});
+  else p.hold=setTimeout(()=>{if(P.get(e.pointerId)===p&&p.max<12&&!multi){p.done=1;if(!walk.fly)mv('hug')}},550)},{passive:true});
+ addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(p)p.max=Math.max(p.max,Math.hypot(e.clientX-p.x,e.clientY-p.y))},{passive:true});
  addEventListener('pointerup',e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);clearTimeout(p.hold);
   if(multi){if(!P.size){if(performance.now()-multiT<400&&p.max<24)pause(true);multi=0}return}
   if(p.done)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,dt=performance.now()-p.t,d=Math.hypot(dx,dy);
-  if(d<12&&dt<300){if(walk.fly){const n=performance.now();if(n-lastTap<330){lastTap=0;fly()}else lastTap=n}else mv('punch');return}
-  if(dt<320&&d>55){look.yaw=p.yaw;look.pitch=p.pitch;
-   if(Math.abs(dy)>Math.abs(dx)*1.2){if(dy<0){if(walk.fly)press('Space',650);else if(walk.onG)press('Space',160);else fly()}else{if(walk.fly)press('KeyC',650);else mv('sit')}}
-   else if(!walk.fly)mv('kick')}});
- addEventListener('pointercancel',e=>{const p=P.get(e.pointerId);if(p){clearTimeout(p.hold);P.delete(e.pointerId)}if(!P.size)multi=0})}
+  if(p.max<12&&dt<300){const n=performance.now();
+   if(n-tapT<300){clearTimeout(tapTimer);tapT=0;if(walk.fly)fly();else mv('kick')}
+   else{tapT=n;tapTimer=setTimeout(()=>{tapT=0;if(!walk.fly)mv('punch')},260)}return}
+  if(dt<250&&Math.abs(dy)>70&&Math.abs(dy)>2*Math.abs(dx)){look.pitch=p.pitch;
+   if(dy<0){if(walk.fly)press('Space',650);else if(walk.onG)press('Space',160);else fly()}else{if(walk.fly)press('KeyC',650);else mv('sit')}}},{passive:true});
+ addEventListener('pointercancel',e=>{const p=P.get(e.pointerId);if(p){clearTimeout(p.hold);P.delete(e.pointerId)}if(!P.size)multi=0},{passive:true})}
 // sound: every Web Audio context the game makes plays through one gain, so the pause menu's Sound button mutes them all; remembered on this device
 {const W=window,AC0=W.AudioContext||W.webkitAudioContext,G=[];let off=false;try{off=localStorage.getItem('mdMute')==='1'}catch(_){}
  if(AC0){const AC1=function(...a){const c=new AC0(...a),d=c.destination,g=c.createGain();g.gain.value=off?0:1;g.connect(d);Object.defineProperty(c,'destination',{get:()=>g});G.push(g);return c};AC1.prototype=AC0.prototype;W.AudioContext=AC1;if(W.webkitAudioContext)W.webkitAudioContext=AC1}
