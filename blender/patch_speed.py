@@ -9,6 +9,14 @@
 #    the game starts light instead of waiting for the frame rate to fall: pixel ratio 1, no glow, the low-quality screen pass,
 #    60% of the people and cars, near shadows every other frame and the big shadow map redrawn half as often.
 #    ?low forces it, ?high turns it off. The console says which one is on.
+# 5. Phones (the medium level, between weak-phone mode and a computer's full level), second pass:
+#    - 120 Hz and faster screens are held to 60 frames a second (90 Hz is left alone), and the idle wallpaper
+#      view runs at about 30, so phones heat up and slow down less
+#    - texture sharpening at slanted angles capped at 4x (2x in weak-phone mode); computers keep 8-16x
+#    - near shadows every other frame (they are snapped, so they don't swim)
+#    - one glow blur pass at the quarter size instead of two
+#    - the automatic quality steps start 3.5 s in instead of 6 s
+#    - no new vector every frame in the shadow pass; ?fps also shows the quality level
 # 4. Less hidden drawing: plain (not instanced) meshes that were drawn every frame, even behind the camera and in both shadow
 #    passes, get a padded bounding sphere so three.js skips them when they're out of view. Meshes whose vertex shader moves
 #    them (time, camera or swell), skinned and instanced meshes, and anything over 900 m across are left as they were.
@@ -54,7 +62,7 @@ R("const shadowPass=()=>{const c=walk.on?hero.position:ctl.target;if(sunMoved||(
   "while(shI<3&&hh>SHU[shI])shI++;while(shI>0&&hh<SHU[shI-1]*.8)shI--;const HB=SHL[shI];"
   "if(HB!==sCam.userData.H){sCam.userData.H=HB;sCam.userData.D=2000+HB;sCam.left=sCam.bottom=-HB;sCam.right=sCam.top=HB;sCam.far=4000+2*HB;sCam.updateProjectionMatrix();sunMoved=true}"
   "if(sunMoved||(c.x-sf.x)**2+(c.z-sf.z)**2>400*(HB/380)**2*(LOWQ?4:1)||sf.n++>(LOWQ?180:90)){sunMoved=false;sf={x:c.x,z:c.z,n:0};shRender(sCam,sRT,U.uSM.value,HB,c,false)}")
-R("if(ftA>17.6&&(sfN=!sfN))return;shRender(sCam2","if(shI>0){U.uSM2.value.makeTranslation(20,20,0);return}if((ftA>17.6||LOWQ)&&(sfN=!sfN))return;shRender(sCam2")
+R("if(ftA>17.6&&(sfN=!sfN))return;shRender(sCam2","if(shI>0){U.uSM2.value.makeTranslation(20,20,0);return}if((ftA>17.6||LITE)&&(sfN=!sfN))return;shRender(sCam2")
 
 # ---- 4. let three.js skip plain meshes that are out of view
 R("const getGLB=",
@@ -64,5 +72,18 @@ R("const getGLB=",
   "o.frustumCulled=true;n++});console.log('Out-of-view skipping on for',n,'meshes')};\n"
   "const getGLB=")
 R("slim();msg.remove();","slim();perfCull();msg.remove();")
+
+
+# ---- 5. phones: second pass
+R("ren.setPixelRatio(LOWQ?1:","if(LITE){const ma=ren.capabilities.getMaxAnisotropy();ren.capabilities.getMaxAnisotropy=()=>Math.min(ma,LOWQ?2:4)}\nren.setPixelRatio(LOWQ?1:")
+R("let bw=1,bh=1,rs=1,ftA=16,lastT=performance.now(),lastAdj=0;",
+  "let bw=1,bh=1,rs=1,ftA=16,lastT=performance.now(),lastAdj=0;const fSkip=()=>LITE&&performance.now()-lastT<(self.IDLE&&self.IDLE.on?30:10.5);")
+R("ren.setAnimationLoop(()=>{const dt=","ren.setAnimationLoop(()=>{if(fSkip())return;const dt=")
+R("ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{ren.info.reset();","ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{if(fSkip())return;ren.info.reset();")
+R("+'  low fx '+(LQ.on?'on':'off')+","+'  low fx '+(LQ.on?'on':'off')+'  '+(LOWQ?'weak-phone':LITE?'phone':'full')+")
+R("if(nowT-lastAdj>2500&&nowT>6000)","if(nowT-lastAdj>2500&&nowT>(LITE?3500:6000))")
+R("for(const k of[1,2]){mBlur","for(const k of LITE?[1.5]:[1,2]){mBlur")
+R("const f=walk.on?new THREE.Vector3(Math.sin(look.yaw)*-38+c.x,c.y,Math.cos(look.yaw)*-38+c.z):c;",
+  "const f=walk.on?(shadowPass.v||(shadowPass.v=new THREE.Vector3())).set(Math.sin(look.yaw)*-38+c.x,c.y,Math.cos(look.yaw)*-38+c.z):c;")
 
 open(P,'w').write(s); print('patch_speed ok',len(s))
