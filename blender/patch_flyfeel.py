@@ -4,8 +4,8 @@
 # 2. A slight forward lean when drifting slowly in the air, before the full flying pose takes over.
 # 3. Hovering breathes: a gentle bob up and down and a slow sway, faded out as you pick up speed.
 #    The sway rides on the body's roll, so other players see it; the bob is redone on their side (blender/real_net.js).
-# 4. The camera rolls a little with your bank (scaled by how far behind you it is) and, above about 110 km/h,
-#    shakes very slightly as if in the wind. Camera only, so it costs nothing.
+# 4. The camera rolls a little with your bank (scaled by how far behind you it is). Camera only, so it costs nothing.
+#    (A wind shake at top speed was tried and taken out: it felt jittery.)
 import os
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P=ROOT+'/marine-drive.html'; s=open(P).read()
@@ -24,10 +24,8 @@ R("HA.pv.rotation.x+=((fm?fm*(1.38-Math.asin(Math.max(-1,Math.min(1,walk.v.y/(fs
   "{const t=performance.now()/1000;HA.hv=(HA.hv||0)+((walk.fly?1-fm:0)-(HA.hv||0))*Math.min(1,dt*3);"
   "HA.pv.position.y=1+Math.sin(t*2.3)*.07*HA.hv;HA.pv.rotation.z=walk.bank+Math.sin(t*1.15)*.045*HA.hv}")
 
-# 4: camera roll with the bank, and a faint wind shake at speed
+# 4: camera roll with the bank
 R("cam.lookAt(aim)}}",
-  "cam.lookAt(aim)}if(walk.fly){const k=Math.max(0,Math.min(1,(v.length()-30)/45)),t=performance.now()/1000;"
-  "cam.rotateZ(walk.bank*.16*Math.cos(walk.yaw-look.yaw));"
-  "if(k>0){cam.rotateX((Math.sin(t*23)+Math.sin(t*37)*.6)*.0022*k*k);cam.rotateY((Math.sin(t*29)+Math.sin(t*17)*.5)*.0022*k*k)}}}")
+  "cam.lookAt(aim)}if(walk.fly)cam.rotateZ(walk.bank*.16*Math.cos(walk.yaw-look.yaw))}")
 
 open(P,'w').write(s); print('patch_flyfeel ok',len(s))

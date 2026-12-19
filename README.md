@@ -52,4 +52,4 @@ Street things and birds, same licence, converted by `SET=props` in `blender/real
 People and their motion: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT licence, skin and hair colours changed. 18 recorded motions are stored as skeleton poses (`blender/real_people.py`); what people do on the promenade is in `blender/real_crowd.js`.
 
 ### Flying feel
-`blender/patch_flyfeel.py` (run last by `md.sh`) adds small touches on top of the Fly and Hover clips: you bank into turns at slow flying speeds too, lean forward a little while drifting, and bob and sway gently while hovering. The camera rolls slightly with your bank and shakes very faintly above about 110 km/h. Other players see the sway and bob too (the bob is redone in `blender/real_net.js`). No new assets.
+`blender/patch_flyfeel.py` (run last by `md.sh`) adds small touches on top of the Fly and Hover clips: you bank into turns at slow flying speeds too, lean forward a little while drifting, and bob and sway gently while hovering. The camera rolls slightly with your bank. Other players see the sway and bob too (the bob is redone in `blender/real_net.js`). No new assets.
