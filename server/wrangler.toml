@@ -14,8 +14,8 @@ new_sqlite_classes = ["Room"]
 # Supabase project for signed-in players (Project Settings → API). Both values are public by design.
 # Leave them empty and everyone plays as a guest.
 [vars]
-SB_URL = ""
-SB_KEY = ""
+SB_URL = "https://puxwkxnkrwmzkzwxtoed.supabase.co"
+SB_KEY = "sb_publishable_gMCJ60nQT_9-KJCJ6l5tdQ_p45KeaG5"
 
 # keeps the Worker's logs (player reports) in the Cloudflare dashboard
 [observability]

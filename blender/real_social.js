@@ -3,7 +3,7 @@
 // set (a Supabase project: README, Multiplayer), players can also sign in with Google or Discord; their gamer tag is then reserved in
 // the profiles table and other players see a tick beside it. Whatever other players wrote goes on the page as plain text (textContent
 // or canvas), never as HTML, and social links are built from fixed site addresses plus a checked handle.
-const SB_URL='',SB_KEY='';
+const SB_URL='https://puxwkxnkrwmzkzwxtoed.supabase.co',SB_KEY='sb_publishable_gMCJ60nQT_9-KJCJ6l5tdQ_p45KeaG5';
 const SOCIAL=(()=>{const Q=new URLSearchParams(location.search),coarse=matchMedia('(pointer:coarse)').matches;
   const SITES=[['instagram','Instagram','https://www.instagram.com/',/^[A-Za-z0-9._]{1,30}$/],['x','X','https://x.com/',/^[A-Za-z0-9_]{1,15}$/],
     ['github','GitHub','https://github.com/',/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/],['linkedin','LinkedIn','https://www.linkedin.com/in/',/^[A-Za-z0-9-]{3,100}$/],
