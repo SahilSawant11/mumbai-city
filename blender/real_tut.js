@@ -1,0 +1,80 @@
+// ---- first-launch tutorial (blender/real_tut.js, added by blender/patch_tut.py)
+// Four short comic panels the first time someone presses Play: moving, jump and fly, fight moves, chat and voice.
+// Phone and keyboard get their own wording. Each panel moves on by itself after a few seconds; Next goes faster, Skip ends it.
+// The game keeps running behind it. Shown once per device (localStorage mdTut); "How to play" in the pause menu shows it again.
+// Plain DOM and CSS: one small card, one transform animation for the timer, nothing drawn per frame.
+{
+const TUT=self.TUT={},D=document,B=D.body,MS=5200;
+const K=k=>'<kbd>'+k+'</kbd>';
+// [title, keyboard line, touch line, icon, controls to point at on a phone, and which of them by their words]
+const P=[
+ ['Walk the Necklace',K('W')+K('A')+K('S')+K('D')+' to walk, '+K('Shift')+' to run. Drag the mouse to look around.',
+  'Drag the left side to walk, push to the edge to run. Drag the right side to look.','walk','#joy'],
+ ['Jump and fly',K('Space')+' to jump. '+K('F')+' to fly over the city, '+K('F')+' again to land.',
+  'Tap Jump. Tap ··· then Fly to take off over the city.','fly','#jump,#more'],
+ ['Throw down',K('R')+' punch, '+K('T')+' kick. Hits turn you to the nearest person. '+K('X')+' sit, '+K('H')+' hug.',
+  'Tap Punch to hit the nearest person. Kick, Hug and Sit are under ···.','pow','#mvs [data-mv=punch],#more'],
+ ['Say hi',K('Enter')+' to chat. '+K('V')+' turns on voice, so players near you can hear you.',
+  'Tap Chat to type. Tap Voice to talk to players near you.','talk','.nt-bar button',/^(Chat|Voice)/]];
+const IC={
+ walk:'<path d="M14 30c0-6 3-9 6-9s4 4 3 8-3 9-5 9-4-3-4-8z"/><path d="M28 17c0-5 2-8 5-8s4 3 3 7-2 8-4 8-4-2-4-7z"/><path d="M15 43h8M28 29h8"/>',
+ fly:'<path d="M8 40c6-14 14-22 32-28"/><path d="M33 9l8 3-4 8"/><path d="M8 46h10M24 46h4"/>',
+ pow:'<path d="M24 5l4 9 9-5-2 10 10 3-9 6 6 8-10-1-1 10-6-8-7 7-1-10-10 1 6-8-9-5 10-3-3-10 9 5z"/>',
+ talk:'<path d="M7 10h34v22H22l-9 8v-8H7z"/><path d="M14 18h20M14 24h12"/>'};
+const css=`
+#tut{position:fixed;z-index:6;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 64px);width:min(380px,calc(100% - 28px));transform:translateX(-50%);
+ color:var(--ink);background:var(--dots),var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:26px 16px 14px;font:800 16px/1.35 var(--ft)}
+#tut[hidden]{display:none}
+#tut h3{position:absolute;left:-3px;top:-19px;margin:0;padding:6px 12px 2px;font:600 30px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;
+ background:var(--dots),var(--yel);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
+#tut .tn{position:absolute;right:52px;top:-13px;padding:3px 7px 0;font:600 17px/1 var(--fh);letter-spacing:.06em;background:var(--ink);color:var(--paper)}
+#tut .tx{position:absolute;right:6px;top:4px;min-height:32px;padding:0 6px;font:600 16px/1 var(--fh);letter-spacing:.06em;color:var(--ink);opacity:.7;background:none;border:0;box-shadow:none}
+#tut .tc{display:flex;gap:12px;align-items:center;margin-top:6px}
+#tut svg{flex:none;width:54px;height:54px;background:var(--yel);border:3px solid var(--ink);fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+#tut p{margin:0}
+#tut kbd{font-size:14px;padding:4px 5px 2px;min-width:22px;margin:0 1px}
+#tut .tf{display:flex;align-items:center;gap:12px;margin-top:12px}
+#tut .tb{flex:1;display:flex;gap:4px}
+#tut .tb i{flex:1;height:6px;border:2px solid var(--ink);background:var(--paper);overflow:hidden}
+#tut .tb i.d{background:var(--ink)}
+#tut .tb i b{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
+#tut .tb i.on b{animation:tutt var(--tt) linear forwards}
+#tut .tg{min-height:40px;padding:3px 18px 0;font:600 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);background:var(--dots),var(--yel);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink)}
+#tut .tg:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+#tut.in{animation:tutin .18s ease-out}
+.tut-hl{outline:3px solid var(--yel)!important;outline-offset:4px;animation:tuth .9s steps(2) infinite}
+@keyframes tutt{to{transform:scaleX(1)}}
+@keyframes tutin{from{transform:translate(-50%,10px);opacity:0}}
+@keyframes tuth{50%{outline-color:var(--ink)}}
+@media(pointer:coarse){#tut{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 190px);font-size:15px}#tut h3{font-size:27px}}
+@media(prefers-reduced-motion:reduce){#tut.in,.tut-hl{animation:none}#tut .tb i.on b{animation:none;transform:scaleX(1)}}`;
+const st=D.createElement('style');st.textContent=css;D.head.append(st);
+const el=D.createElement('div');el.id='tut';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','How to play');
+el.innerHTML='<h3></h3><span class="tn"></span><button type="button" class="tx">Skip</button><div class="tc"><svg viewBox="0 0 48 48" aria-hidden="true"></svg><p></p></div>'+
+ '<div class="tf"><span class="tb">'+P.map(()=>'<i><b></b></i>').join('')+'</span><button type="button" class="tg">Next</button></div>';
+el.style.setProperty('--tt',MS+'ms');B.append(el);
+const q=s=>el.querySelector(s),bars=[...el.querySelectorAll('.tb i')];
+let i=-1,tm=0,hl=[];
+TUT.touch=null; // null: ask the device; true/false: force phone or keyboard wording (the shots page uses it)
+const touch=()=>TUT.touch!=null?TUT.touch:matchMedia('(pointer:coarse)').matches;
+const unhl=()=>{hl.forEach(e=>e.classList.remove('tut-hl'));hl=[]};
+const show=n=>{clearTimeout(tm);unhl();i=n;const p=P[n],t=touch();
+ q('h3').textContent=p[0];q('.tn').textContent=(n+1)+' / '+P.length;q('p').innerHTML=t?p[2]:p[1];q('svg').innerHTML=IC[p[3]];
+ q('.tg').textContent=n===P.length-1?'Play':'Next';
+ bars.forEach((b,k)=>{b.classList.toggle('d',k<n);b.classList.remove('on')});void el.offsetWidth;bars[n].classList.add('on');
+ el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
+ if(t){hl=[...D.querySelectorAll(p[4])].filter(e=>e.offsetParent&&(!p[5]||p[5].test(e.textContent.trim())));hl.forEach(e=>e.classList.add('tut-hl'))}
+ if(!TUT.freeze)tm=setTimeout(next,MS)};
+const end=()=>{clearTimeout(tm);unhl();el.hidden=true;i=-1;B.classList.remove('tut');try{localStorage.setItem('mdTut','1')}catch(_){}};
+const next=()=>{i<P.length-1?show(i+1):end()};
+// after a click the button lets go of focus, so Space and Enter go to the game (jump, chat) and not to the card
+const bl=f=>e=>{e.currentTarget.blur();f()};q('.tg').addEventListener('click',bl(next));q('.tx').addEventListener('click',bl(end));
+TUT.start=(n=0)=>{el.hidden=false;B.classList.add('tut');show(n)};TUT.end=end;
+let seen='';try{seen=localStorage.getItem('mdTut')||''}catch(_){}
+// first time the player is in the city: wait a moment so the place name lands first
+if(!seen&&!/[?&]notut/.test(location.search)){const mo=new MutationObserver(()=>{if(B.classList.contains('walking')){mo.disconnect();setTimeout(()=>{if(B.classList.contains('walking')&&i<0)TUT.start()},1400)}});mo.observe(B,{attributes:true,attributeFilter:['class']})}
+// pause menu: How to play shows it again
+const hp=D.getElementById('howto');if(hp)hp.addEventListener('click',()=>{const r=D.getElementById('resume');if(r)r.click();TUT.start()});
+// leaving to the title screen closes it
+new MutationObserver(()=>{if(i>=0&&!B.classList.contains('walking'))end()}).observe(B,{attributes:true,attributeFilter:['class']});
+}
