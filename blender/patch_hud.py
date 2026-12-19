@@ -103,7 +103,14 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
 // ?promo in the link: the fast trailer-style shots (orbit round the player, then 8 s shots that swing and push in), standby after 2 s, for screen recording
 self.PROMO=/[?&]promo(=|&|$)/.test(location.search);if(self.PROMO)document.body.classList.add('promo');
 self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=new THREE.Vector3();let was=false,t=0,i=-1,shot=null,sh=null;const P=self.PROMO,D=P?8:18,F=P?.4:1.2,cut=$('#cut');
- const build=()=>{sh=VW.map(w=>({c:w[2].clone(),g:w[3].clone()}));if(VW.length>3){sh.push({c:VW[3][2].clone().setY(140),g:VW[0][3].clone()});sh.push({c:VW[0][2].clone().setY(7),g:VW[3][3].clone()})}},
+ // shots: mostly the city (Wankhede, a rooftop view, streets picked from the road map), with two of the sea
+ const build=()=>{sh=[];const P2=(a,b,c,d,e,f)=>sh.push({c:L(a,b,c),g:L(d,e,f)});
+  if(VW.length>3){sh.push({c:VW[1][2].clone(),g:VW[1][3].clone()});sh.push({c:VW[3][2].clone().setY(140),g:VW[0][3].clone()})}
+  P2(18.9361,72.8236,55,18.9389,72.8258,10);P2(18.9393,72.8237,30,18.9388,72.8258,12);P2(18.9346,72.8228,85,18.9338,72.8286,12);
+  try{const gy=(x,z)=>{const y=gAt(x,z);return y>-2&&y<60?y:0},seg=[];
+   (world.roads||[]).forEach(l=>{if(l.w!=null&&l.w<9)return;for(let k=0;k+3<l.length;k+=2){const x=l[k],z=l[k+1],dx=l[k+2]-x,dz=l[k+3]-z,n=Math.hypot(dx,dz);if(n>45&&x>390&&x<1000&&z>2950&&z<4450)seg.push([x,z,dx/n,dz/n])}});
+   seg.sort((p,q)=>p[1]-q[1]);const m=Math.min(6,seg.length);
+   for(let j=0;j<m;j++){const[x,z,ux,uz]=seg[Math.floor((j+.5)*seg.length/m)],y=gy(x,z);sh.push({c:new THREE.Vector3(x-uz*3,y+6,z+ux*3),g:new THREE.Vector3(x+ux*70,gy(x+ux*70,z+uz*70)+3,z+uz*70)})}}catch(e){}},
   pick=()=>{let n;do n=Math.floor(Math.random()*sh.length);while(n===i&&sh.length>1);i=n;shot=sh[n];t=0};
  return{pre(){if(was){cam.position.copy(real);cam.quaternion.copy(rq)}},
   post(dt){const I=self.IDLE,on=I&&I.on;
