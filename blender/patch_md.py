@@ -99,10 +99,10 @@ R("Math.min(3072,ren.capabilities.maxTextureSize)","(LITE?1024:Math.min(3072,ren
 R("const S=A[0].width/8,n=S*S*4,c=document.createElement('canvas');c.width=A[0].width;c.height=S;","const WA=LITE?A[0].width>>1:A[0].width,S=WA/8,n=S*S*4,c=document.createElement('canvas');c.width=WA;c.height=S;")
 R("const D=A.map(i=>{g.drawImage(i,0,-r*S);","const D=A.map(i=>{g.drawImage(i,0,-r*S,WA,WA);")
 R("t.unpackAlignment=4;t.needsUpdate=true;return t};tu.tA.value=mk(a)","t.unpackAlignment=4;t.needsUpdate=true;if(LITE)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t};tu.tA.value=mk(a)")
-# ---------------------------------------------------------------- multiplayer: other players through the room server in server/ (blender/real_net.js)
+# ---------------------------------------------------------------- multiplayer: other players through the room server in server/ (blender/real_net.js), chat, cards and sign-in (blender/real_social.js)
 R('examples/js/loaders/GLTFLoader.js"></script>','examples/js/loaders/GLTFLoader.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>')
 R("HA.a[c.name]=a})};","HA.a[c.name]=a});HA.G=G};")
-R("const walkBtn=$('#walk');",open(ROOT+'/blender/real_net.js').read()+"const walkBtn=$('#walk');")
+R("const walkBtn=$('#walk');",open(ROOT+'/blender/real_social.js').read()+open(ROOT+'/blender/real_net.js').read()+"const walkBtn=$('#walk');")
 R("if(walk.on)stepWalk(dt);","if(walk.on)stepWalk(dt);if(NET)NET.step(dt);")
 R("ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}","ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}if(small&&NET)NET.shadow(cm);")
 # phones: let go of each decoded picture once it is on the GPU, and halve the sky.

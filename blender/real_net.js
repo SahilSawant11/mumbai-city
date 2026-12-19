@@ -1,38 +1,54 @@
 // ---- multiplayer (blender/real_net.js, added to marine-drive.html by patch_md.py): other players roaming Marine Drive with you.
 // Players meet through the room server in server/ (a Cloudflare Worker). NET_URL is its address; ?net=wss://... in the page
-// address overrides it, ?room=name puts friends in one room, ?name=... sets your name (or tap the players badge), ?solo turns it off.
+// address overrides it, ?room=name puts friends in one room, ?name=... sets your gamer tag, ?solo turns it off.
 // Each player sends where they are and how the hero is posed 10 times a second (48 bytes); the others are drawn about 0.12 s
 // behind, smoothed between packets. Crowd, cars, footballs and the black hole stay local to each player.
+// Above each player: their gamer tag (a tick when signed in) and, for a few seconds, what they said. Tap a player for their card.
+// The badge, chat panel, cards and profile are in blender/real_social.js (SOCIAL).
 const NET_URL='';
 const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||NET_URL;
   if(!base||Q.has('solo')||!THREE.SkeletonUtils||!window.WebSocket)return null;
-  const lite=typeof LITE!=='undefined'&&LITE,MAXA=lite?6:12,SHA=lite?2:4,FAR=lite?160:260,DELAY=.12,SIZE=48,
+  const lite=typeof LITE!=='undefined'&&LITE,MAXA=lite?6:12,SHA=lite?2:4,FAR=lite?160:260,DELAY=.12,SIZE=48,SAY=6,
     CLIPS=['Idle','Walk','Run','Jump','Swing','Hover','Fly'],COL=[0xff7a59,0x4fc3f7,0x9ccc65,0xffd54f,0xba68c8,0x4db6ac,0xf06292,0xff9e40];
-  const store=k=>{try{return localStorage.getItem(k)||''}catch(_){return''}},keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
-  let name=(Q.get('name')||store('mdName')).slice(0,16),ws=null,me=0,wait=1,retryAt=0,sendT=0;
+  let ws=null,me=0,wait=1,retryAt=0,sendT=0;
   const room=(Q.get('room')||'').slice(0,24),P=new Map(),G=new THREE.Group(),buf=new ArrayBuffer(SIZE),dv=new DataView(buf),v1=new THREE.Vector3(),v2=new THREE.Vector3(),UPv=new THREE.Vector3(0,1,0);
   G.userData.noCast=true;scene.add(G);
-  // badge: how many are here; tap it to set your name
-  const el=document.createElement('button');el.style.cssText='position:fixed;z-index:3;top:12px;left:50%;transform:translateX(-50%);display:none;border:0;border-radius:14px;padding:5px 12px;font:600 14px system-ui,sans-serif;color:#fff;background:rgba(20,8,40,.55);cursor:pointer';
-  document.body.appendChild(el);let badge='';
-  el.addEventListener('click',e=>{e.stopPropagation();const n=prompt('Your name for other players',name);if(n===null)return;name=n.trim().slice(0,16);keep('mdName',name);if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'name',name}))});
-  const url=()=>{const u=new URL(base,location.href);if(!/\/ws$/.test(u.pathname))u.pathname=u.pathname.replace(/\/$/,'')+'/ws';if(room)u.searchParams.set('room',room);if(name)u.searchParams.set('name',name);return u.href};
-  // ---- players and their avatars: the hero model, visor and a touch of the suit in the player's colour, a name tag above
-  const tag=p=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=256;c.height=64;g.font='600 30px system-ui,sans-serif';const w=Math.min(236,g.measureText(p.name).width+48);
-    g.fillStyle='rgba(20,8,40,.6)';g.beginPath();g.moveTo(128-w/2+16,8);g.arcTo(128+w/2,8,128+w/2,56,24);g.arcTo(128+w/2,56,128-w/2,56,24);g.arcTo(128-w/2,56,128-w/2,8,24);g.arcTo(128-w/2,8,128+w/2,8,24);g.fill();
-    g.fillStyle='#'+new THREE.Color(p.col).getHexString();g.beginPath();g.arc(128-w/2+22,32,7,0,7);g.fill();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(p.name,128-w/2+36,33,w-46);
-    const s=p.av.tag;if(s.material.map)s.material.map.dispose();s.material.map=new THREE.CanvasTexture(c);s.material.needsUpdate=true};
+  const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+  const url=()=>{const u=new URL(base,location.href);if(!/\/ws$/.test(u.pathname))u.pathname=u.pathname.replace(/\/$/,'')+'/ws';if(room)u.searchParams.set('room',room);if(SOCIAL.me.tag)u.searchParams.set('name',SOCIAL.me.tag);return u.href};
+  // tell the room who you are: your tag (checked with Supabase when signed in) and, if you chose to, your socials
+  const intro=async()=>{tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{}});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
+  // ---- canvas sprites: the gamer tag, and a speech bubble
+  const rr=(g,x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.fill()};
+  const paint=(s,c)=>{if(s.material.map)s.material.map.dispose();s.material.map=new THREE.CanvasTexture(c);s.material.needsUpdate=true};
+  const tag=p=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=256;c.height=64;g.font='600 30px Mukta,system-ui,sans-serif';const tw=Math.min(p.v?150:176,g.measureText(p.name).width),w=tw+(p.v?82:56);
+    g.fillStyle='rgba(20,8,40,.6)';rr(g,128-w/2,8,w,48,24);
+    g.fillStyle='#'+new THREE.Color(p.col).getHexString();g.beginPath();g.arc(128-w/2+22,32,7,0,7);g.fill();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(p.name,128-w/2+36,33,tw);
+    if(p.v){const x=128-w/2+36+tw+16;g.fillStyle='#1d9bf0';g.beginPath();g.arc(x,32,11,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=3.5;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(x-5,32);g.lineTo(x-1.5,36);g.lineTo(x+5.5,27.5);g.stroke()}
+    paint(p.av.tag,c)};
+  const bubble=(s,text)=>{const c=document.createElement('canvas'),g=c.getContext('2d'),F='500 28px Mukta,system-ui,sans-serif',W=440;c.width=512;g.font=F;
+    const lines=[];let cur='';for(const w of text.split(' ')){const t=cur?cur+' '+w:w;if(g.measureText(t).width<=W||!cur)cur=t;else{lines.push(cur);cur=w}if(lines.length===3)break}if(cur&&lines.length<3)lines.push(cur);
+    if(lines.length===3&&lines.join(' ').length<text.length)lines[2]=lines[2].replace(/.{0,2}$/,'…');
+    const lw=Math.min(W,Math.max(...lines.map(l=>g.measureText(l).width))),h=lines.length*36+24;c.height=h+16;g.font=F;
+    g.fillStyle='rgba(255,255,255,.94)';rr(g,256-lw/2-16,0,lw+32,h,18);g.beginPath();g.moveTo(244,h-1);g.lineTo(256,h+14);g.lineTo(268,h-1);g.fill();
+    g.fillStyle='#17131f';g.textBaseline='middle';g.textAlign='center';lines.forEach((l,i)=>g.fillText(l,256,12+18+i*36,W));
+    paint(s,c);s.userData.h=c.height/512;s.visible=true};
+  const sprite=()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));s.renderOrder=3;return s};
+  const mine={b:sprite(),until:0};mine.b.visible=false;G.add(mine.b);
+  // ---- players and their avatars: the hero model, visor and a touch of the suit in the player's colour
   const mkAv=p=>{if(!HA.G)return null;const root=new THREE.Group(),pv=new THREE.Group(),sc=THREE.SkeletonUtils.clone(HA.G.scene),col=new THREE.Color(p.col),mats=[],meshes=[];let hand=null;
     pv.rotation.order='ZXY';pv.position.y=1;sc.position.y=-1;pv.add(sc);root.add(pv);
     sc.traverse(o=>{if(o.name==='handR')hand=o;if(!o.isSkinnedMesh)return;o.frustumCulled=false;const m0=o.material,m=m0.clone();m.onBeforeCompile=m0.onBeforeCompile;
       if(m.isMeshBasicMaterial)m.color.copy(col);else if(m.roughness>.7)m.color.lerp(col,.35);o.material=m;mats.push(m);meshes.push(o)});
     const mixer=new THREE.AnimationMixer(sc),acts={};HA.G.animations.forEach(c=>{const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Idle'?1:0);acts[c.name]=a});
-    const t=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));t.position.y=2.35;t.scale.set(1.6,.4,1);root.add(t);
+    const t=sprite();t.position.y=2.35;t.scale.set(1.6,.4,1);const bb=sprite();bb.visible=false;root.add(t,bb);
     const r=new THREE.Mesh(rope.geometry,rope.material);r.visible=false;G.add(root,r);
-    const av={root,pv,mixer,acts,mats,meshes,hand,tag:t,rope:r};p.av=av;tag(p);return av};
-  const drop=id=>{const p=P.get(id);if(!p)return;if(p.av){const a=p.av;G.remove(a.root,a.rope);a.mats.forEach(m=>m.dispose());a.tag.material.map&&a.tag.material.map.dispose();a.tag.material.dispose();a.mixer.stopAllAction()}P.delete(id)};
-  const add=(id,nm)=>{let p=P.get(id);if(!p){p={id,name:nm||'Player '+id,col:COL[id%COL.length],snaps:[],last:0,av:null,cur:null,d2:0};P.set(id,p)}else if(nm&&nm!==p.name){p.name=nm;if(p.av)tag(p)}return p};
+    const av={root,pv,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;tag(p);if(p.said&&performance.now()/1000<p.said.until)bubble(bb,p.said.text);return av};
+  const drop=id=>{const p=P.get(id);if(!p)return;if(p.av){const a=p.av;G.remove(a.root,a.rope);a.mats.forEach(m=>m.dispose());[a.tag,a.bub].forEach(s=>{s.material.map&&s.material.map.dispose();s.material.dispose()});a.mixer.stopAllAction()}P.delete(id)};
+  const add=(id,nm,v,s)=>{let p=P.get(id);if(!p){p={id,name:nm||'Player '+id,v:!!v,s:s&&typeof s==='object'?s:{},col:COL[id%COL.length],snaps:[],last:0,av:null,cur:null,d2:0,said:null};P.set(id,p)}
+    else if(nm&&(nm!==p.name||!!v!==p.v)){p.name=nm;p.v=!!v;if(p.av)tag(p)}return p};
   const clear=()=>{for(const id of[...P.keys()])drop(id)};
+  const say=(id,text)=>{const now=performance.now()/1000;if(id===me){bubble(mine.b,text);mine.until=now+SAY;SOCIAL.message({id,name:SOCIAL.me.tag||'You',v:SOCIAL.me.v,col:COL[id%COL.length]},text);return}
+    const p=P.get(id);if(!p||SOCIAL.blocked(id))return;p.said={text,until:now+SAY};if(p.av)bubble(p.av.bub,text);SOCIAL.message(p,text)};
   // ---- packets: 0 id (the server writes it), 1 flags (1 rope), 4..15 position, 16..23 angles x 10000, 24..30 clip weights x 255, 31..32 walk and run speed x 50, 36..47 rope anchor
   const ang=x=>Math.max(-32767,Math.min(32767,Math.round(Math.atan2(Math.sin(x),Math.cos(x))*1e4)));
   const pack=()=>{const h=hero.position,A=HA.a,sw=walk.swing&&rope.visible;dv.setUint8(0,0);dv.setUint8(1,sw?1:0);dv.setFloat32(4,h.x,true);dv.setFloat32(8,h.y,true);dv.setFloat32(12,h.z,true);
@@ -45,12 +61,27 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
       w:CLIPS.map((_,i)=>d.getUint8(24+i)/255),ws:d.getUint8(31)/50,rs:d.getUint8(32)/50,rope:d.getUint8(1)&1,ax:d.getFloat32(36,true),ay:d.getFloat32(40,true),az:d.getFloat32(44,true)};
     if(!Number.isFinite(s.x+s.y+s.z+s.ax+s.ay+s.az)||Math.abs(s.x)+Math.abs(s.z)>1e5||Math.abs(s.y)>1e4)return;const p=add(id,'');p.snaps.push(s);if(p.snaps.length>10)p.snaps.shift();p.last=s.t};
   // ---- connection: opens once you start roaming, closes while the page is hidden, comes back with growing waits
+  const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
   const connect=()=>{let w;try{w=new WebSocket(url())}catch(_){retryAt=performance.now()+3e4;return}ws=w;w.binaryType='arraybuffer';
     w.onopen=()=>{wait=1};
-    w.onmessage=e=>{if(ws!==w)return;if(typeof e.data!=='string'){recv(e.data);return}let m;try{m=JSON.parse(e.data)}catch(_){return}
-      if(m.t==='hi'){me=m.id;clear();(m.peers||[]).forEach(q=>add(q.id,q.name))}else if(m.t==='join')add(m.id,m.name);else if(m.t==='leave')drop(m.id);else if(m.t==='name')add(m.id,m.name)};
+    w.onmessage=e=>{if(ws!==w)return;if(typeof e.data!=='string'){recv(e.data);return}let m;try{m=JSON.parse(e.data)}catch(_){return}if(!m||typeof m!=='object')return;
+      if(m.t==='hi'){me=m.id;clear();(Array.isArray(m.peers)?m.peers:[]).forEach(q=>add(q.id,str(q.name,16),q.v,q.s));intro();SOCIAL.connected()}
+      else if(m.t==='join')add(m.id,str(m.name,16),m.v,m.s);
+      else if(m.t==='leave'){drop(m.id);SOCIAL.left(m.id)}
+      else if(m.t==='name')add(m.id,str(m.name,16),m.v);
+      else if(m.t==='profile'){const p=P.get(m.id);if(p)p.s=m.s&&typeof m.s==='object'?m.s:{}}
+      else if(m.t==='chat'&&typeof m.text==='string')say(m.id,m.text.slice(0,120));
+      else if(m.t==='authed'&&!m.ok)SOCIAL.note('Couldn\'t confirm your sign-in, so others see you as a guest.');
+      else if(m.t==='err'&&m.why==='slow')SOCIAL.note('Slow down a little, then try again.')};
     w.onclose=()=>{if(ws!==w)return;ws=null;me=0;clear();retryAt=performance.now()+wait*1000;wait=Math.min(30,wait*2)};w.onerror=()=>{}};
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&ws){const w=ws;ws=null;me=0;clear();wait=1;retryAt=0;try{w.close()}catch(_){}}});
+  Object.assign(SOCIAL.hooks,{send:tx,me:()=>me,col:()=>COL[me%COL.length],room:()=>room,list:()=>[...P.values()].filter(p=>p.snaps.length),changed:intro});
+  // tap a player (or their tag) to open their card; on a computer this comes before the click that locks the mouse
+  const near=[],pv3=new THREE.Vector3();
+  cv.addEventListener('click',e=>{if(!walk.on||!me||look.moved>=4||document.pointerLockElement===cv)return;const r=cv.getBoundingClientRect();let best=null,bd=40*40;
+    for(const p of near){const a=p.av;if(!a||!a.root.visible)continue;for(const y of[1,a.tag.position.y]){pv3.copy(a.root.position);pv3.y+=y;pv3.project(cam);if(pv3.z>1)continue;
+      const dx=(pv3.x+1)/2*r.width+r.left-e.clientX,dy=(1-pv3.y)/2*r.height+r.top-e.clientY,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p}}}
+    if(best){e.stopImmediatePropagation();SOCIAL.card(best)}},true);
   // ---- each frame
   const lerpA=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
   const sample=(p,rt)=>{const S=p.snaps;let i=S.length-1;while(i>0&&S[i-1].t>rt)i--;const b=S[i],a=S[Math.max(0,i-1)];
@@ -58,19 +89,24 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     const c=p.cur||(p.cur={w:[0,0,0,0,0,0,0]}),L=(k)=>a[k]+(b[k]-a[k])*t;
     c.x=L('x');c.y=L('y');c.z=L('z');c.ry=lerpA(a.ry,b.ry,t);c.rx=lerpA(a.rx,b.rx,t);c.px=lerpA(a.px,b.px,t);c.pz=lerpA(a.pz,b.pz,t);for(let k=0;k<7;k++)c.w[k]=a.w[k]+(b.w[k]-a.w[k])*t;
     c.ws=L('ws');c.rs=L('rs');c.rope=b.rope;c.ax=b.ax;c.ay=b.ay;c.az=b.az;return c};
-  const pose=(p,dt)=>{const a=p.av,c=p.cur;a.root.visible=true;a.root.position.set(c.x,c.y,c.z);a.root.rotation.set(c.rx,c.ry,0);a.pv.rotation.x=c.px;a.pv.rotation.z=c.pz;
+  // a bubble sits on top of the tag, sized to its text
+  const place=(s,k,y)=>{const w=2.4*k;s.scale.set(w,w*(s.userData.h||.2),1);s.position.y=y+s.scale.y/2};
+  const pose=(p,dt,now)=>{const a=p.av,c=p.cur;a.root.visible=true;a.root.position.set(c.x,c.y,c.z);a.root.rotation.set(c.rx,c.ry,0);a.pv.rotation.x=c.px;a.pv.rotation.z=c.pz;
     CLIPS.forEach((k,i)=>{if(a.acts[k])a.acts[k].setEffectiveWeight(c.w[i])});if(a.acts.Walk)a.acts.Walk.timeScale=c.ws||1;if(a.acts.Run)a.acts.Run.timeScale=c.rs||1;a.mixer.update(dt);
     const d=Math.sqrt(p.d2),k=Math.max(1,Math.min(4,d/14));a.tag.scale.set(1.6*k,.4*k,1);a.tag.position.y=2.35+(k-1)*.25;
+    const sp=p.said&&now<p.said.until;if(!sp&&a.bub.visible)a.bub.visible=false;if(sp)place(a.bub,k,a.tag.position.y+.22*k);
     if(c.rope){a.root.updateMatrixWorld(true);a.hand?a.hand.getWorldPosition(v1):v1.set(c.x,c.y+2.1,c.z);v2.set(c.ax,c.ay,c.az).sub(v1);const l=v2.length();a.rope.visible=l>.1;a.rope.position.copy(v1);a.rope.quaternion.setFromUnitVectors(UPv,v2.normalize());a.rope.scale.set(1,l,1)}else a.rope.visible=false};
   const hide=p=>{if(p.av){p.av.root.visible=false;p.av.rope.visible=false}};
-  const near=[];
   const step=dt=>{const now=performance.now(),rt=now/1000-DELAY,c=cam.position;if(!walk.started)return;
     if(!ws&&!document.hidden&&now>=retryAt)connect();
     if(ws&&ws.readyState===1&&walk.on&&HA.m&&now-sendT>=100){sendT=now;pack();ws.send(buf)}
-    near.length=0;for(const p of P.values()){if(!p.snaps.length||now/1000-p.last>3){hide(p);continue}sample(p,rt);p.d2=(p.cur.x-c.x)**2+(p.cur.z-c.z)**2;if(p.d2<FAR*FAR)near.push(p);else hide(p)}
-    near.sort((a,b)=>a.d2-b.d2);near.forEach((p,i)=>{if(i>=MAXA||(!p.av&&!mkAv(p))){hide(p);return}pose(p,Math.min(dt,.1))});
-    const n=ws&&me?P.size+1:0,t=n?(n===1?'Only you here':n+' players here')+(room?' · '+room:''):'';if(t!==badge){badge=t;el.textContent=t}const sh=walk.on&&n?'block':'none';if(el.style.display!==sh)el.style.display=sh};
-  // nearby players cast shadows like the hero (called from the close shadow map)
+    near.length=0;for(const p of P.values()){if(!p.snaps.length||now/1000-p.last>3||SOCIAL.blocked(p.id)){hide(p);continue}sample(p,rt);p.d2=(p.cur.x-c.x)**2+(p.cur.z-c.z)**2;if(p.d2<FAR*FAR)near.push(p);else hide(p)}
+    near.sort((a,b)=>a.d2-b.d2);near.forEach((p,i)=>{if(i>=MAXA||(!p.av&&!mkAv(p))){hide(p);return}pose(p,Math.min(dt,.1),now/1000)});
+    // your own bubble, above your hero
+    const sm=walk.on&&now/1000<mine.until;mine.b.visible=sm;if(sm){const h=hero.position;mine.b.position.copy(h);place(mine.b,Math.max(1,Math.min(4,Math.sqrt((h.x-c.x)**2+(h.z-c.z)**2)/14)),h.y+2.45)}
+    const n=ws&&me?P.size+1:0;SOCIAL.bar(n?(n===1?'Only you here':n+' players here')+(room?' · '+room:''):'',!!(walk.on&&n))};
+  // nearby players cast shadows like the hero (called from the close shadow map); their tag and bubble don't
   const shadow=cm=>{let k=0;const ac=ren.autoClear;ren.autoClear=false;for(const p of near){if(k>=SHA||p.d2>40*40)break;const a=p.av;if(!a||!a.root.visible)continue;k++;
-    const ms=a.meshes.map(m=>m.material);a.meshes.forEach(m=>{m.material=dMatS});ren.render(a.root,cm);a.meshes.forEach((m,i)=>{m.material=ms[i]})}ren.autoClear=ac};
+    const ms=a.meshes.map(m=>m.material),tv=a.tag.visible,bv=a.bub.visible;a.tag.visible=a.bub.visible=false;a.meshes.forEach(m=>{m.material=dMatS});ren.render(a.root,cm);
+    a.meshes.forEach((m,i)=>{m.material=ms[i]});a.tag.visible=tv;a.bub.visible=bv}ren.autoClear=ac};
   return{step,shadow,get players(){return P},get id(){return me}}})();

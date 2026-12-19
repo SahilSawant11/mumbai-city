@@ -1,11 +1,42 @@
 // Room server for Mumbai at dusk multiplayer: a Cloudflare Worker with one Durable Object per room.
 // Players connect to /ws (optionally ?room=name&name=Sahil). Each sends a 48-byte state packet about 10 times a second;
-// the room stamps the sender's id on byte 0 and passes it to everyone else. Join and leave go out as small JSON messages.
+// the room stamps the sender's id on byte 0 and passes it to everyone else. Everything else goes as small JSON messages:
+//   from a player: auth (Supabase sign-in token), name (guest gamer tag), profile (social handles), chat, report
+//   to players:    hi, join, leave, name, profile, chat, authed, err
+// Signed-in players: SB_URL and SB_KEY in wrangler.toml point at the Supabase project. The room checks the player's token
+// with Supabase and reads their reserved gamer tag from the profiles table (server/supabase.sql); they get a tick (v: 1).
+// Reports are written to the Worker's logs (Cloudflare dashboard → Workers → mumbai-dusk-rooms → Logs, or npx wrangler tail).
 // Deploy from this folder: npx wrangler deploy
-const MAX = 16, SIZE = 48, PUBLIC_ROOMS = 50;
+const MAX = 16, SIZE = 48, PUBLIC_ROOMS = 50, CHAT = 120;
 // pages allowed to connect: the live site, its Vercel previews, and a local server
 const ORIGIN = /^https:\/\/marine-drive[a-z0-9-]*\.vercel\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
-const clean = (s, n) => (s || '').normalize('NFKC').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, n);
+const clean = (s, n) => (typeof s === 'string' ? s : '').normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// ---- a basic word filter: words containing these (after undoing l33t spelling and doubled letters) are masked with *
+const ROOTS = ['fuck', 'shit', 'bitch', 'cunt', 'whore', 'slut', 'motherf', 'ashole', 'bastard', 'retard',
+  'chutiy', 'chutia', 'chotiy', 'madarch', 'madharch', 'bhench', 'behench', 'bhosd', 'harami', 'lauda', 'lavda', 'randwa'];
+const WORDS = new Set(['dick', 'cock', 'pusy', 'fag', 'twat', 'wanker', 'rape', 'bsdk', 'bkl', 'mkc', 'lund', 'gandu', 'randi', 'kamine']);
+const RAW = ['nigger', 'nigga', 'faggot'];
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' };
+const bad = w => {
+  const a = w.toLowerCase().replace(/[013457@$!]/g, c => LEET[c]).replace(/[^a-z]/g, ''), b = a.replace(/(.)\1+/g, '$1');
+  return !!a && (WORDS.has(b) || ROOTS.some(r => b.includes(r)) || RAW.some(r => a.includes(r)));
+};
+const mask = s => s.split(/(\s+)/).map(w => (/\S/.test(w) && bad(w) ? '*'.repeat([...w].length) : w)).join('');
+
+// ---- social handles: only these sites, each handle checked against the site's own rules; pages build the links themselves
+const SOC = {
+  instagram: /^[A-Za-z0-9._]{1,30}$/, x: /^[A-Za-z0-9_]{1,15}$/, github: /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/,
+  linkedin: /^[A-Za-z0-9-]{3,100}$/, youtube: /^[A-Za-z0-9._-]{3,30}$/, discord: /^[a-z0-9._]{2,32}$/
+};
+const socials = o => {
+  const out = {};
+  if (o && typeof o === 'object') for (const k of Object.keys(SOC)) {
+    const h = typeof o[k] === 'string' ? o[k].trim().replace(/^@/, '') : '';
+    if (h && SOC[k].test(h) && Object.keys(out).length < 3) out[k] = h;
+  }
+  return out;
+};
 
 export default {
   async fetch(req, env) {
@@ -26,47 +57,95 @@ export default {
 };
 
 export class Room {
-  constructor(state) { this.state = state; }
+  constructor(state, env) { this.state = state; this.env = env; this.said = new Map(); }
   info(ws) { try { return ws.deserializeAttachment() || {}; } catch (_) { return {}; } }
+  save(ws, me) { try { ws.serializeAttachment(me); } catch (_) {} }
   send(ws, m) { try { ws.send(m); } catch (_) {} }
+  others(ws, m) { for (const w of this.state.getWebSockets()) if (w !== ws) this.send(w, m); }
+  all(m) { for (const w of this.state.getWebSockets()) this.send(w, m); }
+  pub(me) { return { id: me.id, name: me.name, v: me.v ? 1 : 0, s: me.s || {} }; }
   async fetch(req) {
     const socks = this.state.getWebSockets();
     if (socks.length >= MAX) return new Response('Room full', { status: 409 });
     const used = new Set(socks.map(w => this.info(w).id));
     let id = 1; while (used.has(id)) id++;
-    const name = clean(new URL(req.url).searchParams.get('name'), 16) || 'Guest ' + id;
+    const name = mask(clean(new URL(req.url).searchParams.get('name'), 16)) || 'Guest ' + id;
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server);
-    server.serializeAttachment({ id, name, n: 0, t: 0 });
-    this.send(server, JSON.stringify({ t: 'hi', id, peers: socks.map(w => ({ id: this.info(w).id, name: this.info(w).name })) }));
-    const j = JSON.stringify({ t: 'join', id, name });
-    for (const w of socks) this.send(w, j);
+    const me = { id, name, v: 0, uid: '', s: {}, n: 0, t: 0, cb: 5, ct: Date.now(), rt: 0, at: 0 };
+    this.save(server, me);
+    this.send(server, JSON.stringify({ t: 'hi', id, peers: socks.map(w => this.pub(this.info(w))) }));
+    this.others(server, JSON.stringify({ t: 'join', ...this.pub(me) }));
     return new Response(null, { status: 101, webSocket: client });
   }
   async webSocketMessage(ws, msg) {
-    const me = this.info(ws);
-    if (typeof msg === 'string') {
-      // the only text message a player sends is a new name
-      let m; try { m = JSON.parse(msg); } catch (_) { return; }
-      if (m.t !== 'name') return;
-      me.name = clean(m.name, 16) || me.name; ws.serializeAttachment(me);
-      const out = JSON.stringify({ t: 'name', id: me.id, name: me.name });
-      for (const w of this.state.getWebSockets()) if (w !== ws) this.send(w, out);
+    let me = this.info(ws);
+    if (typeof msg !== 'string') {
+      if (msg.byteLength !== SIZE) return;
+      // at most 15 packets a second per player
+      const now = Date.now();
+      if (now - me.t > 1000) { me.t = now; me.n = 0; }
+      if (++me.n > 15) return;
+      this.save(ws, me);
+      const b = new Uint8Array(msg); b[0] = me.id;
+      this.others(ws, b);
       return;
     }
-    if (msg.byteLength !== SIZE) return;
-    // at most 15 packets a second per player
+    if (msg.length > 6000) return;
+    let m; try { m = JSON.parse(msg); } catch (_) { return; }
+    if (!m || typeof m !== 'object') return;
     const now = Date.now();
-    if (now - me.t > 1000) { me.t = now; me.n = 0; }
-    if (++me.n > 15) return;
-    ws.serializeAttachment(me);
-    const b = new Uint8Array(msg); b[0] = me.id;
-    for (const w of this.state.getWebSockets()) if (w !== ws) this.send(w, b);
+    if (m.t === 'name') {
+      // guests choose their tag; a signed-in player's tag comes from their profile
+      if (me.v) return;
+      me.name = mask(clean(m.name, 16)) || me.name; this.save(ws, me);
+      this.others(ws, JSON.stringify({ t: 'name', id: me.id, name: me.name, v: 0 }));
+    } else if (m.t === 'profile') {
+      me.s = socials(m.s); this.save(ws, me);
+      this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s }));
+    } else if (m.t === 'chat') {
+      // up to 5 messages in a burst, then one every 2 seconds
+      me.cb = Math.min(5, me.cb + (now - me.ct) / 2000); me.ct = now;
+      if (me.cb < 1) { this.save(ws, me); this.send(ws, JSON.stringify({ t: 'err', why: 'slow' })); return; }
+      const text = mask((typeof m.text === 'string' ? m.text : '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, CHAT);
+      if (!text) return;
+      me.cb -= 1; this.save(ws, me);
+      const log = this.said.get(me.id) || []; log.push(text); if (log.length > 5) log.shift(); this.said.set(me.id, log);
+      this.all(JSON.stringify({ t: 'chat', id: me.id, text }));
+    } else if (m.t === 'report') {
+      if (now - me.rt < 10000) return;
+      const them = this.state.getWebSockets().map(w => this.info(w)).find(o => o.id === m.id && o.id !== me.id);
+      if (!them) return;
+      me.rt = now; this.save(ws, me);
+      console.log(JSON.stringify({ report: { from: { name: me.name, uid: me.uid || null }, about: { name: them.name, uid: them.uid || null, signedIn: !!them.v }, lastMessages: this.said.get(them.id) || [] } }));
+    } else if (m.t === 'auth') {
+      if (now - me.at < 3000) return;
+      me.at = now; this.save(ws, me);
+      const who = await this.verify(m.token);
+      me = this.info(ws);
+      if (!who) { this.send(ws, JSON.stringify({ t: 'authed', ok: false })); return; }
+      me.v = 1; me.uid = who.uid; me.name = who.tag; this.save(ws, me);
+      this.send(ws, JSON.stringify({ t: 'authed', ok: true, name: me.name }));
+      this.others(ws, JSON.stringify({ t: 'name', id: me.id, name: me.name, v: 1 }));
+    }
   }
-  bye(ws) {
-    const out = JSON.stringify({ t: 'leave', id: this.info(ws).id });
-    for (const w of this.state.getWebSockets()) if (w !== ws) this.send(w, out);
+  // ask Supabase who the token belongs to, then read their reserved gamer tag
+  async verify(token) {
+    const { SB_URL, SB_KEY } = this.env || {};
+    if (!SB_URL || !SB_KEY || typeof token !== 'string' || !token || token.length > 4096) return null;
+    try {
+      const h = { apikey: SB_KEY, Authorization: 'Bearer ' + token };
+      const u = await fetch(SB_URL + '/auth/v1/user', { headers: h });
+      if (!u.ok) return null;
+      const user = await u.json();
+      if (!user || typeof user.id !== 'string') return null;
+      const r = await fetch(SB_URL + '/rest/v1/profiles?select=tag&id=eq.' + encodeURIComponent(user.id), { headers: h });
+      if (!r.ok) return null;
+      const rows = await r.json(), tag = rows && rows[0] && rows[0].tag;
+      return typeof tag === 'string' && /^[A-Za-z0-9_]{3,16}$/.test(tag) ? { uid: user.id, tag } : null;
+    } catch (_) { return null; }
   }
+  bye(ws) { const me = this.info(ws); this.said.delete(me.id); this.others(ws, JSON.stringify({ t: 'leave', id: me.id })); }
   async webSocketClose(ws) { this.bye(ws); try { ws.close(); } catch (_) {} }
   async webSocketError(ws) { this.bye(ws); }
 }
