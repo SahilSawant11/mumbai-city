@@ -170,4 +170,24 @@ R("let bw=1,bh=1,rs=1,ftA=16,",
   "let bw=1,bh=1,rs=1,ftA=16,")
 R("else if(ftA>(adj.cap||24)&&rs>(LITE?1/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?1/ren.getPixelRatio():.65,rs-.12);fit()}",
   "else if(LITE&&!LQ.on&&ftA>(adj.cap||24)&&(rs<=1/ren.getPixelRatio()+.01||nowT<adj.hold)){LQ.set(1)}else if(ftA>(adj.cap||24)&&rs>(LITE?(LQ.on?.7:1)/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?(LQ.on?.7:1)/ren.getPixelRatio():.65,rs-.12);fit()}")
+# ---------------------------------------------------------------- comic look (menu switch, or ?comic): ink outlines from depth, flat colour bands, halftone dots in the shade,
+# a bolder dusk grade, misprinted colour edges (not on phones) and the hero animated on twos. All in the last screen pass, so off costs nothing
+R('<button id="leave">Back to the title screen</button></footer>','<label><input id="comic" type="checkbox"> Comic look</label><button id="leave">Back to the title screen</button></footer>')
+R("uniform sampler2D tS,tD,tB,tB2;uniform vec2 uPx;uniform float uN,uF,uNight,uT;varying vec2 vU;","uniform sampler2D tS,tD,tB,tB2;uniform vec2 uPx;uniform float uN,uF,uNight,uT,uCo,uLt;varying vec2 vU;")
+R("float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}","""float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float ink(vec2 p,float w){float d=ld(p),a=ld(p+vec2(w,0.)*uPx),b=ld(p-vec2(w,0.)*uPx),e=ld(p+vec2(0.,w)*uPx),f=ld(p-vec2(0.,w)*uPx);
+ float sil=(max(max(a,b),max(e,f))-d)/d,cr=abs(a+b+e+f-4.*d)/d;return max(smoothstep(.035,.09,sil),smoothstep(.02,.05,cr)*.8)*(1.-smoothstep(500.,2200.,d));}""")
+R("c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(.0031308,c));\nc+=(hh(","""c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(.0031308,c));
+if(uCo>.5){float l=lu3(c),w=uLt>.5?1.:1.5;vec3 hu=c/max(l,.002);
+ float b4=l*4.,lq=(floor(b4)+smoothstep(.35,.65,fract(b4)))/4.;c=mix(c,hu*max(lq,.04),.75);l=lu3(c);
+ c=mix(vec3(l),c,1.3);c=mix(c,c*vec3(.80,.95,1.18)+vec3(0.,.015,.04),(1.-l)*.55);c+=vec3(.10,.01,.05)*l*l;
+ {float cs=uLt>.5?5.:6.5;vec2 g=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/cs,f=fract(g)-.5;float r=sqrt(clamp(1.-l*1.8,0.,1.))*.62,dt=1.-smoothstep(r-.07,r+.07,length(f));c*=1.-dt*.38*smoothstep(.55,.15,l);}
+ if(uLt<.5){float m=ink(uw+vec2(2.,1.)*uPx,w),y=ink(uw-vec2(2.,1.)*uPx,w);c=mix(c,vec3(.98,.22,.58),m*.5);c=mix(c,vec3(.10,.78,.92),y*.5);}
+ c=mix(c,vec3(.05,.03,.08),ink(uw,w));c=clamp(c,0.,1.);}
+c+=(hh(""")
+R("uNight:U.uNight,uDay:U.uDay,uT:U.uT},\n`uniform vec4 uBH;","uNight:U.uNight,uDay:U.uDay,uT:U.uT,uCo:{value:0},uLt:{value:LITE?1:0}},\n`uniform vec4 uBH;")
+R("HA.m.update(dt);","if(COMIC){HA.tw=(HA.tw||0)+dt;if(HA.tw>=1/12){HA.m.update(HA.tw);HA.tw=0}}else HA.m.update(dt);")
+R("let bw=1,bh=1,rs=1,ftA=16,","""let COMIC=false;{const cb=$('#comic'),set=on=>{COMIC=on;cb.checked=on;mFinal.uniforms.uCo.value=on?1:0;document.body.classList.toggle('comic',on);try{localStorage.setItem('mdComic',on?'1':'0')}catch(_){}};
+ let st='';try{st=localStorage.getItem('mdComic')||''}catch(_){}set(/[?&]comic\\b/.test(location.search)||st==='1');cb.addEventListener('change',()=>set(cb.checked))}
+let bw=1,bh=1,rs=1,ftA=16,""")
 open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))
