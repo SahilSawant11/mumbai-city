@@ -100,15 +100,19 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
 // Marine Drive, a high wide shot over the bay, a low one along the sea wall), each about 8 s with a slow orbit and push-in and a
 // short fade between shots. It is only a camera: traffic, crowds, trains and the sea carry on as they are. Any input brings the
 // camera straight back to you, because the real camera is kept and put back before every frame.
-self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=new THREE.Vector3();let was=false,t=0,i=-1,shot=null,sh=null;const D=18,F=1.2,cut=$('#cut');
+// ?promo in the link: the fast trailer-style shots (orbit round the player, then 8 s shots that swing and push in), standby after 2 s, for screen recording
+self.PROMO=/[?&]promo(=|&|$)/.test(location.search);if(self.PROMO)document.body.classList.add('promo');
+self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=new THREE.Vector3();let was=false,t=0,i=-1,shot=null,sh=null;const P=self.PROMO,D=P?8:18,F=P?.4:1.2,cut=$('#cut');
  const build=()=>{sh=VW.map(w=>({c:w[2].clone(),g:w[3].clone()}));if(VW.length>3){sh.push({c:VW[3][2].clone().setY(140),g:VW[0][3].clone()});sh.push({c:VW[0][2].clone().setY(7),g:VW[3][3].clone()})}},
   pick=()=>{let n;do n=Math.floor(Math.random()*sh.length);while(n===i&&sh.length>1);i=n;shot=sh[n];t=0};
  return{pre(){if(was){cam.position.copy(real);cam.quaternion.copy(rq)}},
   post(dt){const I=self.IDLE,on=I&&I.on;
    if(!on){if(was){was=false;shot=null;i=-1;cut.classList.remove('on')}return}
    real.copy(cam.position);rq.copy(cam.quaternion);was=true;I.t=(I.t||0)+dt;
-   if(I.t<F){cut.classList.add('on');return}
+   if(P?I.t<6:I.t<F){if(!P)cut.classList.add('on');return}
    if(!sh)build();if(!shot)pick();t+=dt;if(t>D)pick();
+   if(P){const k=t/D,a=(k-.5)*.3,c=shot.c,g=shot.g,dx=c.x-g.x,dz=c.z-g.z,ca=Math.cos(a),sa=Math.sin(a),pu=1-.12*k;
+    cam.position.set(g.x+(dx*ca-dz*sa)*pu,c.y+(g.y-c.y)*.1*k,g.z+(dx*sa+dz*ca)*pu);cam.lookAt(g);cut.classList.toggle('on',t>D-F||t<.25);return}
    const k=t/D,c=shot.c,g=shot.g,pu=1-.02*k,d=Math.hypot(c.x-g.x,c.y-g.y,c.z-g.z),h=Math.min(.6,d*.004),w=(f,p)=>Math.sin(t*f+p)+.5*Math.sin(t*f*2.3+p*1.7);
    cam.position.set(g.x+(c.x-g.x)*pu+h*w(.31,0),c.y+h*.6*w(.43,2),g.z+(c.z-g.z)*pu+h*w(.27,4));
    hg.set(g.x+h*1.5*w(.22,1),g.y+h*w(.35,3),g.z+h*1.5*w(.19,5));cam.lookAt(hg);
@@ -121,7 +125,7 @@ self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=n
  B.classList.toggle('nofs',!can||app);B.classList.toggle('app',app);
  if(can){$('#fs').addEventListener('click',tog);$('#fs2').addEventListener('click',tog);d.addEventListener('fullscreenchange',lab);d.addEventListener('webkitfullscreenchange',lab);lab()}}
 // standby: after 8 s with no input everything fades, text included (no names, tags or captions), and the camera drifts slowly round you like a wallpaper; any touch, key, click or mouse move brings it all back
-{const I=self.IDLE={on:false},B=document.body,T=8000,W=$('#idl');let last=performance.now();
+{const I=self.IDLE={on:false},B=document.body,T=self.PROMO?2000:8000,W=$('#idl');let last=performance.now();
  const wake=()=>{last=performance.now();if(I.on){I.on=false;B.classList.remove('idle')}};
  ['pointerdown','keydown','wheel','touchstart'].forEach(t=>addEventListener(t,wake,{capture:true,passive:true}));
  addEventListener('mousemove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>3)wake()},{capture:true,passive:true});
@@ -130,7 +134,7 @@ self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=n
   if(busy){wake();return}
   if(I.on)fill();else if(performance.now()-last>T){fill();I.on=true;I.t=0;B.classList.add('idle')}},500)}""")
 R("if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;",
-  "if(self.IDLE&&self.IDLE.on){look.pitch+=(.16-look.pitch)*Math.min(1,dt*.4)}else if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;")
+  "if(self.IDLE&&self.IDLE.on){if(self.PROMO)look.yaw+=dt*.06;look.pitch+=(.16-look.pitch)*Math.min(1,dt*.4)}else if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;")
 R("const CO=()=>document.body.classList.contains('comic'),","const CO=()=>true,")
 R('family=Bangers&family=Comic+Neue:wght@700','family=Teko:wght@600&family=Nunito:wght@700;800')
 R("'32px Bangers,Mukta,system-ui,sans-serif'","'600 34px Teko,Mukta,system-ui,sans-serif'")
@@ -250,7 +254,7 @@ body .nt-bar{display:none!important}
 /* standby */
 body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs,body.idle #toast,body.idle #cred,body.idle .nt-chat{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
 #idl{display:none!important}
-#cut{position:fixed;inset:0;z-index:1;background:#0b0812;opacity:0;pointer-events:none;transition:opacity 1.2s ease-in-out}#cut.on{opacity:1}
+#cut{position:fixed;inset:0;z-index:1;background:#0b0812;opacity:0;pointer-events:none;transition:opacity 1.2s ease-in-out}#cut.on{opacity:1}body.promo #cut{transition:opacity .35s}
 #idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:none;transform-origin:left bottom}
 body.idle #idl{opacity:1;transition:opacity 1.8s .6s}
 #idl b{display:inline-block;margin-bottom:6px;padding:2px 10px 0;font:800 18px/1.2 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
