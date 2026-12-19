@@ -4,7 +4,7 @@
 # top right; phone buttons are dark round buttons with a neon ring in an arc around Jump.
 # Look: an original comic-book style: ink outlines, flat print colours, halftone dots and yellow caption boxes. No backdrop filter, no blur on moving things.
 # The menu's Comic look switch now changes only the 3D shading; the interface and the tags over players are always comic.
-# Fonts: Luckiest Guy (titles, buttons; Apache License 2.0) and Nunito (text; SIL Open Font License), from Google Fonts. Marathi stays in Mukta.
+# Fonts: Teko SemiBold (titles, buttons) and Nunito (text), both SIL Open Font License, from Google Fonts. All lettering sits level: nothing is tilted. Marathi stays in Mukta.
 import os,re
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P=ROOT+'/marine-drive.html'; s=open(P).read()
@@ -75,57 +75,58 @@ R("$('#menu').addEventListener('click',()=>pause(true));",
 R("if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;",
   "if(self.IDLE&&self.IDLE.on){look.yaw+=dt*.06;look.pitch+=(.16-look.pitch)*Math.min(1,dt*.4)}else if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;")
 R("const CO=()=>document.body.classList.contains('comic'),","const CO=()=>true,")
-R('family=Bangers&family=Comic+Neue:wght@700','family=Luckiest+Guy&family=Nunito:wght@700;800')
-R("'32px Bangers,Mukta,system-ui,sans-serif'","'30px \"Luckiest Guy\",Mukta,system-ui,sans-serif'")
-R("f.load('32px Bangers')","f.load('30px \"Luckiest Guy\"')")
+R('family=Bangers&family=Comic+Neue:wght@700','family=Teko:wght@600&family=Nunito:wght@700;800')
+R("'32px Bangers,Mukta,system-ui,sans-serif'","'600 34px Teko,Mukta,system-ui,sans-serif'")
+R("f.load('32px Bangers')","f.load('600 34px Teko')")
 R("'700 28px \"Comic Neue\",Mukta,system-ui,sans-serif'","'800 26px Nunito,Mukta,system-ui,sans-serif'")
 R("f.load('700 28px \"Comic Neue\"')","f.load('800 26px Nunito')")
-R("' Bangers,Mukta,system-ui,sans-serif'","' \"Luckiest Guy\",Mukta,system-ui,sans-serif'")
+R("' Bangers,Mukta,system-ui,sans-serif'","' Teko,Mukta,system-ui,sans-serif'")
+R("g.rotate(-.12);g.font=","g.font=")
 # player names in chat were darkened for a white panel; the panel is dark now
 R(".offsetHSL(0,0,-.18).getHexString()",".offsetHSL(0,0,.12).getHexString()")
 
 CSS=r"""
 /* ---- hud style (blender/patch_hud.py): an original comic-book look. Ink outlines, flat print colours, halftone dots,
-   yellow caption boxes. Lettering: Luckiest Guy (Apache 2.0) and Nunito (SIL OFL). */
+   yellow caption boxes. Lettering: Teko SemiBold and Nunito (both SIL OFL). */
 :root{--ink:#111014;--paper:#fff6e0;--yel:#ffd21f;--red:#e8262a;--cy:#1fb2e8;--mg:#e83a8c;--board:#ffd21f;
- --fh:'Luckiest Guy',Mukta,system-ui,sans-serif;--ft:Nunito,Mukta,system-ui,sans-serif;
+ --fh:Teko,Mukta,system-ui,sans-serif;--ft:Nunito,Mukta,system-ui,sans-serif;
  --dots:radial-gradient(circle,rgba(17,16,20,.16) 1.1px,transparent 1.6px) 0 0/7px 7px;
  --out:2px 2px 0 var(--ink),-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink);
  --hard:4px 4px 0 var(--ink)}
 html,body{background:#2a1c48;font:700 16px/1.4 var(--ft)}
 [lang=mr]{font-family:Mukta,system-ui,sans-serif;font-weight:800;letter-spacing:0}
-button{font:400 18px/1.1 var(--fh);letter-spacing:.05em;text-transform:none}
+button{font:600 21px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase}
 button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 kbd,.keys kbd{font:400 15px/1 var(--fh);letter-spacing:.04em;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:2px;box-shadow:2px 2px 0 var(--ink);min-width:26px;padding:5px 6px 3px}
 /* title */
 #bar{display:none!important}
 #hud{left:max(32px,env(safe-area-inset-left));top:auto;bottom:max(40px,env(safe-area-inset-bottom));width:auto;max-width:calc(100% - 48px)}
-.logo{margin:0;font:400 70px/.95 var(--fh);letter-spacing:.02em;color:var(--yel);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;
- text-shadow:5px 6px 0 var(--ink);transform:rotate(-3deg);transform-origin:left bottom}
-.logo span{display:inline-block;margin:0 0 10px 6px;padding:4px 12px 2px;font:800 24px/1.1 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--dots),var(--paper);border:3px solid var(--ink);box-shadow:var(--hard);-webkit-text-stroke:0;text-shadow:none;transform:rotate(2deg)}
+.logo{margin:0;font:600 88px/.85 var(--fh);letter-spacing:.01em;text-transform:uppercase;color:var(--yel);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;
+ text-shadow:5px 6px 0 var(--ink);transform:none;transform-origin:left bottom}
+.logo span{display:inline-block;margin:0 0 10px 6px;padding:4px 12px 2px;font:800 24px/1.1 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--dots),var(--paper);border:3px solid var(--ink);box-shadow:var(--hard);-webkit-text-stroke:0;text-shadow:none;transform:none}
 .logo{display:flex;flex-direction:column;align-items:flex-start}
-.tag{display:inline-block;margin:16px 0 22px 8px;padding:5px 12px 4px;font:700 15px/1 var(--ft);letter-spacing:.06em;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:rotate(-1deg)}
+.tag{display:inline-block;margin:16px 0 22px 8px;padding:5px 12px 4px;font:700 15px/1 var(--ft);letter-spacing:.06em;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:none}
 .go{position:relative;background:var(--dots),var(--yel);color:var(--ink);border:3px solid var(--ink);border-radius:0;min-height:60px;padding:4px 28px 0 56px;font:400 30px/1 var(--fh);letter-spacing:.04em;
- box-shadow:5px 5px 0 var(--ink),9px 9px 0 var(--red);transform:rotate(-1.5deg);transition:transform .08s,box-shadow .08s}
+ box-shadow:5px 5px 0 var(--ink),9px 9px 0 var(--red);transform:none;transition:transform .08s,box-shadow .08s}
 .go::before{content:'';position:absolute;left:22px;top:50%;margin-top:-11px;border:11px solid transparent;border-left:17px solid var(--ink);border-right:0}
-.go:hover{background:var(--dots),var(--yel);transform:rotate(-1.5deg) translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink),11px 11px 0 var(--red)}
-.go:active{transform:rotate(-1.5deg) translate(4px,4px);box-shadow:1px 1px 0 var(--ink),3px 3px 0 var(--red)}
+.go:hover{background:var(--dots),var(--yel);transform: translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink),11px 11px 0 var(--red)}
+.go:active{transform: translate(4px,4px);box-shadow:1px 1px 0 var(--ink),3px 3px 0 var(--red)}
 #hud .go{width:auto;margin:0}
 #hud .row{display:flex;align-items:center;gap:18px}
-#fs{width:52px;height:52px;min-height:52px;padding:0;display:grid;place-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);transform:rotate(2deg)}
-#fs:active{transform:rotate(2deg) translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+#fs{width:52px;height:52px;min-height:52px;padding:0;display:grid;place-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);transform:none}
+#fs:active{transform: translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 body.nofs #fs,body.nofs #fs2{display:none}
 #fstip{display:none;flex-basis:100%;margin:0;font:700 13px/1.35 var(--ft);color:var(--ink);opacity:.75}
 body.nofs:not(.app) #fstip{display:block}
 @media(pointer:fine){#fstip{display:none!important}}
 #cred{position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));margin:0;font:700 10px/1.2 var(--ft)}#cred a{color:rgba(255,246,224,.32);text-decoration:none}#cred a:hover{color:rgba(255,246,224,.7)}
 .walking #cred{display:none}
-#msg{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1.5deg);max-width:calc(100% - 32px);padding:10px 20px 7px;text-align:center;background:var(--dots),var(--yel);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);font:400 24px/1.15 var(--fh);letter-spacing:.05em}
+#msg{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100% - 32px);padding:10px 20px 7px;text-align:center;background:var(--dots),var(--yel);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);font:400 24px/1.15 var(--fh);letter-spacing:.05em}
 /* in game: place name, height, hints, prompts */
 #here{display:block!important;left:auto;right:max(28px,env(safe-area-inset-right));top:auto;bottom:max(34px,env(safe-area-inset-bottom));min-width:0;padding:0;text-align:right;background:none;box-shadow:none;
- pointer-events:none;opacity:0;transform:translateY(10px) rotate(-2deg);transition:opacity .4s,transform .4s}
+ pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s}
 body:not(.walking) #here{visibility:hidden}
-#here.show{opacity:1;transform:rotate(-2deg)}
+#here.show{opacity:1;transform:none}
 #here b{display:inline-block;margin-bottom:6px;padding:2px 10px 0;font:800 18px/1.2 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
 #here span{display:block;padding:6px 14px 3px;font:400 34px/1 var(--fh);letter-spacing:.04em;color:var(--ink);background:var(--dots),var(--yel);border:3px solid var(--ink);box-shadow:var(--hard)}
 #alt{font:400 16px/1.1 var(--fh);letter-spacing:.06em;color:var(--paper);text-shadow:var(--out)}
@@ -177,7 +178,7 @@ body.more #more{background:var(--yel)}
  #swing{bottom:150px}#mvs [data-mv=kick]{bottom:192px}#mvs [data-mv=hug]{right:104px;bottom:150px}#mvs [data-mv=sit]{right:104px;bottom:192px}}
 /* standby */
 body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
-#idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:rotate(-2deg);transform-origin:left bottom}
+#idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:none;transform-origin:left bottom}
 body.idle #idl{opacity:1;transition:opacity 1.8s .6s}
 #idl b{display:inline-block;margin-bottom:6px;padding:2px 10px 0;font:800 18px/1.2 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
 #idl span{display:block;font:400 56px/1 var(--fh);letter-spacing:.02em;color:var(--yel);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:5px 5px 0 var(--ink)}
@@ -186,15 +187,15 @@ body.idle #idl{opacity:1;transition:opacity 1.8s .6s}
 @media(prefers-reduced-motion:reduce){body.idle #idl{transition:none}}
 /* pause menu */
 body:not(.admin) .trip,body:not(.admin) .sheet footer label{display:none}
-body.admin .sheet header h2::after{content:'Admin';display:inline-block;margin-left:14px;padding:4px 8px 2px;vertical-align:middle;font:400 16px/1 var(--fh);letter-spacing:.08em;color:var(--paper);background:var(--red);border:2px solid var(--ink);-webkit-text-stroke:0;text-shadow:none;transform:rotate(4deg)}
+body.admin .sheet header h2::after{content:'Admin';display:inline-block;margin-left:14px;padding:4px 8px 2px;vertical-align:middle;font:400 16px/1 var(--fh);letter-spacing:.08em;color:var(--paper);background:var(--red);border:2px solid var(--ink);-webkit-text-stroke:0;text-shadow:none;transform:none}
 #pause{background:rgba(26,14,46,.6)}
 @media(pointer:fine){#pause{background:radial-gradient(circle,rgba(10,4,20,.42) 1.5px,transparent 2px) 0 0/9px 9px,rgba(26,14,46,.55)}}
 .sheet{padding:10px;display:grid;gap:10px;box-shadow:7px 7px 0 var(--ink)}
 .sheet header{background:var(--dots),var(--yel);border:3px solid var(--ink);padding:16px 22px 12px}
-h2{font:400 44px/1 var(--fh);letter-spacing:.03em;color:var(--paper);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);transform:rotate(-2deg)}
+h2{font:400 44px/1 var(--fh);letter-spacing:.03em;color:var(--paper);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);transform:none}
 h3{font:400 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);margin-bottom:12px}
-#resume{font-size:24px;min-height:52px;padding-left:48px;background:var(--paper);transform:rotate(1deg)}#resume::before{left:18px;margin-top:-9px;border-width:9px;border-left-width:14px}
-#resume:hover{background:var(--paper);transform:rotate(1deg) translate(-2px,-2px)}
+#resume{font-size:24px;min-height:52px;padding-left:48px;background:var(--paper);transform:none}#resume::before{left:18px;margin-top:-9px;border-width:9px;border-left-width:14px}
+#resume:hover{background:var(--paper);transform: translate(-2px,-2px)}
 .tabs{display:flex;gap:8px;margin:4px 0 0;width:max-content;max-width:100%}
 .tabs button{min-height:40px;padding:0 16px;font-size:18px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
 .tabs button[aria-pressed=true]{background:var(--dots),var(--yel)}
