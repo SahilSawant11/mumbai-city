@@ -30,7 +30,7 @@ R('<button id="menu">Menu</button>','<button id="menu" aria-label="Menu"><i></i>
 R('<h2 id="pt">Taking a break</h2>','<h2 id="pt">Paused</h2>')
 R('<button id="leave">Back to the title screen</button></footer>','<button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer>')
 R('<meta name="viewport" content="width=device-width, initial-scale=1">','<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Marine Drive"><meta name="theme-color" content="#120c24">')
-R('<div id="labs"></div>','<div id="labs"></div><div id="idl" aria-hidden="true"><b lang="mr"></b><span></span><small></small></div>')
+R('<div id="labs"></div>','<div id="labs"></div><div id="cut" aria-hidden="true"></div><div id="idl" aria-hidden="true"><b lang="mr"></b><span></span><small></small></div>')
 R('<div id="hint"></div><button id="ask"></button>','<button id="more" type="button" aria-label="More moves" aria-expanded="false"><i></i></button><div id="hint"></div><button id="ask"></button>')
 R('<div class="keys"><section><h3>On foot</h3>',
   '<div class="tabs" role="group" aria-label="Show controls for"><button type="button" data-k="key" aria-pressed="true">Keyboard</button><button type="button" data-k="touch" aria-pressed="false">Touch</button></div>\n'
@@ -96,6 +96,34 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
 // admin: the pause menu's "Get off at" stops and its settings (time, clock speed, comic look) show only on a device that opened the game with ?admin once (?admin=0 turns it off). It only hides menus; it is not security
 {let a='';try{const q=location.search.match(/[?&]admin(?:=([^&]*))?(?:&|$)/);if(q){a=q[1]==='0'?'':'1';localStorage.setItem('mdAdmin',a)}else a=localStorage.getItem('mdAdmin')||''}catch(_){}
  document.body.classList.toggle('admin',a==='1')}
+// standby city snippets: after a few seconds of turning round you, the camera cuts between live shots of the city (each stop on
+// Marine Drive, a high wide shot over the bay, a low one along the sea wall), each about 8 s with a slow orbit and push-in and a
+// short fade between shots. It is only a camera: traffic, crowds, trains and the sea carry on as they are. Any input brings the
+// camera straight back to you, because the real camera is kept and put back before every frame.
+// ?promo in the link: the fast trailer-style shots (orbit round the player, then 8 s shots that swing and push in), standby after 2 s, for screen recording
+self.PROMO=/[?&]promo(=|&|$)/.test(location.search);if(self.PROMO)document.body.classList.add('promo');
+self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=new THREE.Vector3();let was=false,t=0,i=-1,shot=null,sh=null;const P=self.PROMO,D=P?8:18,F=P?.4:1.2,cut=$('#cut');
+ // shots: mostly the city (Wankhede, a rooftop view, streets picked from the road map), with two of the sea
+ const build=()=>{sh=[];const P2=(a,b,c,d,e,f)=>sh.push({c:L(a,b,c),g:L(d,e,f)});
+  if(VW.length>3){sh.push({c:VW[1][2].clone(),g:VW[1][3].clone()});sh.push({c:VW[3][2].clone().setY(140),g:VW[0][3].clone()})}
+  P2(18.9361,72.8236,55,18.9389,72.8258,10);P2(18.9393,72.8237,30,18.9388,72.8258,12);P2(18.9346,72.8228,85,18.9338,72.8286,12);
+  try{const gy=(x,z)=>{const y=gAt(x,z);return y>-2&&y<60?y:0},seg=[];
+   (world.roads||[]).forEach(l=>{if(l.w!=null&&l.w<9)return;for(let k=0;k+3<l.length;k+=2){const x=l[k],z=l[k+1],dx=l[k+2]-x,dz=l[k+3]-z,n=Math.hypot(dx,dz);if(n>45&&x>390&&x<1000&&z>2950&&z<4450)seg.push([x,z,dx/n,dz/n])}});
+   seg.sort((p,q)=>p[1]-q[1]);const m=Math.min(6,seg.length);
+   for(let j=0;j<m;j++){const[x,z,ux,uz]=seg[Math.floor((j+.5)*seg.length/m)],y=gy(x,z);sh.push({c:new THREE.Vector3(x-uz*3,y+6,z+ux*3),g:new THREE.Vector3(x+ux*70,gy(x+ux*70,z+uz*70)+3,z+uz*70)})}}catch(e){}},
+  pick=()=>{let n;do n=Math.floor(Math.random()*sh.length);while(n===i&&sh.length>1);i=n;shot=sh[n];t=0};
+ return{pre(){if(was){cam.position.copy(real);cam.quaternion.copy(rq)}},
+  post(dt){const I=self.IDLE,on=I&&I.on;
+   if(!on){if(was){was=false;shot=null;i=-1;cut.classList.remove('on')}return}
+   real.copy(cam.position);rq.copy(cam.quaternion);was=true;I.t=(I.t||0)+dt;
+   if(P?I.t<6:I.t<F){if(!P)cut.classList.add('on');return}
+   if(!sh)build();if(!shot)pick();t+=dt;if(t>D)pick();
+   if(P){const k=t/D,a=(k-.5)*.3,c=shot.c,g=shot.g,dx=c.x-g.x,dz=c.z-g.z,ca=Math.cos(a),sa=Math.sin(a),pu=1-.12*k;
+    cam.position.set(g.x+(dx*ca-dz*sa)*pu,c.y+(g.y-c.y)*.1*k,g.z+(dx*sa+dz*ca)*pu);cam.lookAt(g);cut.classList.toggle('on',t>D-F||t<.25);return}
+   const k=t/D,c=shot.c,g=shot.g,pu=1-.02*k,d=Math.hypot(c.x-g.x,c.y-g.y,c.z-g.z),h=Math.min(.6,d*.004),w=(f,p)=>Math.sin(t*f+p)+.5*Math.sin(t*f*2.3+p*1.7);
+   cam.position.set(g.x+(c.x-g.x)*pu+h*w(.31,0),c.y+h*.6*w(.43,2),g.z+(c.z-g.z)*pu+h*w(.27,4));
+   hg.set(g.x+h*1.5*w(.22,1),g.y+h*w(.35,3),g.z+h*1.5*w(.19,5));cam.lookAt(hg);
+   cut.classList.toggle('on',t>D-F||t<.15)}}})();
 // full screen: the Fullscreen API where there is one; iPhone Safari has none for pages, so there the tip says to add it to the home screen
 {const d=document,el=d.documentElement,B=d.body,can=!!(el.requestFullscreen||el.webkitRequestFullscreen),app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
   on=()=>!!(d.fullscreenElement||d.webkitFullscreenElement),
@@ -104,16 +132,16 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
  B.classList.toggle('nofs',!can||app);B.classList.toggle('app',app);
  if(can){$('#fs').addEventListener('click',tog);$('#fs2').addEventListener('click',tog);d.addEventListener('fullscreenchange',lab);d.addEventListener('webkitfullscreenchange',lab);lab()}}
 // standby: after 8 s with no input everything fades, text included (no names, tags or captions), and the camera drifts slowly round you like a wallpaper; any touch, key, click or mouse move brings it all back
-{const I=self.IDLE={on:false},B=document.body,T=8000,W=$('#idl');let last=performance.now();
+{const I=self.IDLE={on:false},B=document.body,T=self.PROMO?2000:8000,W=$('#idl');let last=performance.now();
  const wake=()=>{last=performance.now();if(I.on){I.on=false;B.classList.remove('idle')}};
  ['pointerdown','keydown','wheel','touchstart'].forEach(t=>addEventListener(t,wake,{capture:true,passive:true}));
  addEventListener('mousemove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>3)wake()},{capture:true,passive:true});
  const fill=()=>{const h=$('#here').children;W.children[0].textContent=h[0].textContent;W.children[1].textContent=h[1].textContent;W.children[2].textContent=$('#clk').textContent||$('#clk').value||''};
  setInterval(()=>{const a=document.activeElement,busy=!B.classList.contains('walking')||B.classList.contains('paused')||document.querySelector('.nt-chat.open,.nt-modal.open')||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||Object.values(walk.keys).some(Boolean);
   if(busy){wake();return}
-  if(I.on)fill();else if(performance.now()-last>T){fill();I.on=true;B.classList.add('idle')}},500)}""")
+  if(I.on)fill();else if(performance.now()-last>T){fill();I.on=true;I.t=0;B.classList.add('idle')}},500)}""")
 R("if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;",
-  "if(self.IDLE&&self.IDLE.on){look.yaw+=dt*.06;look.pitch+=(.16-look.pitch)*Math.min(1,dt*.4)}else if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;")
+  "if(self.IDLE&&self.IDLE.on){if(self.PROMO)look.yaw+=dt*.06;look.pitch+=(.16-look.pitch)*Math.min(1,dt*.4)}else if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;")
 R("const CO=()=>document.body.classList.contains('comic'),","const CO=()=>true,")
 R('family=Bangers&family=Comic+Neue:wght@700','family=Teko:wght@600&family=Nunito:wght@700;800')
 R("'32px Bangers,Mukta,system-ui,sans-serif'","'600 34px Teko,Mukta,system-ui,sans-serif'")
@@ -125,6 +153,9 @@ R("g.rotate(-.12);g.font=","g.font=")
 # standby shows no text at all: the name tags and speech bubbles over players hide too
 R("t.material.opacity=o;t.visible=true}","t.material.opacity=o;t.visible=!(self.IDLE&&self.IDLE.on)}")
 R("b.material.opacity=o;b.visible=true}","b.material.opacity=o;b.visible=!(self.IDLE&&self.IDLE.on)}")
+# standby camera: before the frame's camera code put the real camera back; after it, take over with the city shot
+R("ctl.target.set(p.x,p.y+1.6-MOVES.low(),p.z);\n  if(self.IDLE&&self.IDLE.on){","if(self.IDLECAM)self.IDLECAM.pre();ctl.target.set(p.x,p.y+1.6-MOVES.low(),p.z);\n  if(self.IDLE&&self.IDLE.on){")
+R("cam.lookAt(aim)}}\n  MOVES.shakeCam(cam,dt);","cam.lookAt(aim)}}\n  MOVES.shakeCam(cam,dt);if(self.IDLECAM)self.IDLECAM.post(dt);")
 # player names in chat were darkened for a white panel; the panel is dark now
 R(".offsetHSL(0,0,-.18).getHexString()",".offsetHSL(0,0,.12).getHexString()")
 
@@ -230,6 +261,7 @@ body .nt-bar{display:none!important}
 /* standby */
 body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs,body.idle #toast,body.idle #cred,body.idle .nt-chat{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
 #idl{display:none!important}
+#cut{position:fixed;inset:0;z-index:1;background:#0b0812;opacity:0;pointer-events:none;transition:opacity 1.2s ease-in-out}#cut.on{opacity:1}body.promo #cut{transition:opacity .35s}
 #idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:none;transform-origin:left bottom}
 body.idle #idl{opacity:1;transition:opacity 1.8s .6s}
 #idl b{display:inline-block;margin-bottom:6px;padding:2px 10px 0;font:800 18px/1.2 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
@@ -286,6 +318,9 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 @media(max-width:600px){.logo{font-size:58px}.logo span{font-size:20px}#hud{left:20px;bottom:44px}h2{font-size:40px}.keys{grid-template-columns:minmax(0,1fr)}#ktouch dl{grid-template-columns:110px minmax(0,1fr)}}
 @media(max-height:520px){.logo{font-size:48px}.logo span{font-size:17px;margin-bottom:4px}.tag{display:none}#hud{bottom:30px}.logo{margin-bottom:16px}.go{min-height:50px;font-size:26px}}
 @media(prefers-reduced-motion:reduce){#here,.go{transition:none}}
+
+/* no controls card: the pause menu's Keyboard/Touch list and the in-game hint are hidden everywhere; the first-launch tutorial teaches the controls */
+.tabs,#kkey,#ktouch,#hint{display:none!important}
 """
 R('</style></head>',CSS+'</style></head>')
 open(P,'w').write(s)
