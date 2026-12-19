@@ -7,9 +7,11 @@
 // with Supabase and reads their reserved gamer tag from the profiles table (server/supabase.sql); they get a tick (v: 1).
 // Reports are written to the Worker's logs (Cloudflare dashboard → Workers → mumbai-dusk-rooms → Logs, or npx wrangler tail).
 // Deploy from this folder: npx wrangler deploy
-const MAX = 16, SIZE = 48, PUBLIC_ROOMS = 50, CHAT = 120;
-// pages allowed to connect: the live site, its Vercel previews, and a local server
-const ORIGIN = /^https:\/\/marine-drive[a-z0-9-]*\.vercel\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const MAX = 16, SIZE = 48, PUBLIC_ROOMS = 50, CHAT = 120, PER_IP = 4;
+// pages allowed to connect: the site on Cloudflare (site/wrangler.toml), the Vercel site and its previews, and a local server
+const ORIGIN = /^https:\/\/marine-drive\.zrfrw7zkgh\.workers\.dev$|^https:\/\/marine-drive[a-z0-9-]*\.vercel\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+// public rooms this copy of the Worker recently found full (each Cloudflare location keeps its own)
+const FULL = new Map();
 const clean = (s, n) => (typeof s === 'string' ? s : '').normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 // ---- a basic word filter: words containing these (after undoing l33t spelling and doubled letters) are masked with *
@@ -48,9 +50,13 @@ export default {
     const room = clean(url.searchParams.get('room'), 24).toLowerCase().replace(/[^a-z0-9-]/g, '');
     // a named room is shared by everyone with the link; otherwise fill public rooms one after another
     const names = room ? ['r-' + room] : Array.from({ length: PUBLIC_ROOMS }, (_, i) => 'pub-' + i);
+    // each room asked costs a request on the daily allowance, so skip rooms that were full a moment ago
+    const now = Date.now();
     for (const n of names) {
+      if (!room && now - (FULL.get(n) || 0) < 15000) continue;
       const res = await env.ROOM.get(env.ROOM.idFromName(n)).fetch(req);
-      if (res.status !== 409) return res;
+      if (res.status !== 409) { FULL.delete(n); return res; }
+      FULL.set(n, now);
     }
     return new Response('All rooms are full', { status: 409 });
   }
@@ -67,12 +73,15 @@ export class Room {
   async fetch(req) {
     const socks = this.state.getWebSockets();
     if (socks.length >= MAX) return new Response('Room full', { status: 409 });
+    // at most PER_IP players from one network address in a room, so one script can't fill rooms on its own
+    const ip = req.headers.get('CF-Connecting-IP') || '';
+    if (ip && socks.filter(w => this.info(w).ip === ip).length >= PER_IP) return new Response('Room full', { status: 409 });
     const used = new Set(socks.map(w => this.info(w).id));
     let id = 1; while (used.has(id)) id++;
     const name = mask(clean(new URL(req.url).searchParams.get('name'), 16)) || 'Guest ' + id;
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server);
-    const me = { id, name, v: 0, uid: '', s: {}, n: 0, t: 0, cb: 5, ct: Date.now(), rt: 0, at: 0 };
+    const me = { id, name, ip, v: 0, uid: '', s: {}, n: 0, t: 0, cb: 5, ct: Date.now(), rt: 0, at: 0, nt: 0, pt: 0 };
     this.save(server, me);
     this.send(server, JSON.stringify({ t: 'hi', id, peers: socks.map(w => this.pub(this.info(w))) }));
     this.others(server, JSON.stringify({ t: 'join', ...this.pub(me) }));
@@ -97,10 +106,13 @@ export class Room {
     const now = Date.now();
     if (m.t === 'name') {
       // guests choose their tag; a signed-in player's tag comes from their profile
-      if (me.v) return;
+      if (me.v || now - me.nt < 1000) return;
+      me.nt = now;
       me.name = mask(clean(m.name, 16)) || me.name; this.save(ws, me);
       this.others(ws, JSON.stringify({ t: 'name', id: me.id, name: me.name, v: 0 }));
     } else if (m.t === 'profile') {
+      if (now - me.pt < 2000) return;
+      me.pt = now;
       me.s = socials(m.s); this.save(ws, me);
       this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s }));
     } else if (m.t === 'chat') {
