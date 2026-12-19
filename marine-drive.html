@@ -4909,19 +4909,110 @@ const SHL=[380,760,1520,2400],SHU=[260,520,1100];let shI=0;
 const shadowPass=()=>{const c=walk.on?hero.position:ctl.target,hh=walk.on?cam.position.y:cam.position.distanceTo(c);while(shI<3&&hh>SHU[shI])shI++;while(shI>0&&hh<SHU[shI-1]*.8)shI--;const HB=SHL[shI];if(HB!==sCam.userData.H){sCam.userData.H=HB;sCam.userData.D=2000+HB;sCam.left=sCam.bottom=-HB;sCam.right=sCam.top=HB;sCam.far=4000+2*HB;sCam.updateProjectionMatrix();sunMoved=true}if(sunMoved||(c.x-sf.x)**2+(c.z-sf.z)**2>400*(HB/380)**2*(LOWQ?4:1)||sf.n++>(LOWQ?180:90)){sunMoved=false;sf={x:c.x,z:c.z,n:0};shRender(sCam,sRT,U.uSM.value,HB,c,false)}
   const f=walk.on?(shadowPass.v||(shadowPass.v=new THREE.Vector3())).set(Math.sin(look.yaw)*-38+c.x,c.y,Math.cos(look.yaw)*-38+c.z):c;if(shI>0){U.uSM2.value.makeTranslation(20,20,0);return}if((ftA>17.6||LITE)&&(sfN=!sfN))return;shRender(sCam2,sRT2,U.uSM2.value,NH,f,true)};
 const tmpV=new THREE.Vector3(),v3b=new THREE.Vector3();
-const post=()=>{mdLOD();hedgeLOD();if(U.uNight.value<.85)shadowPass();ren.setRenderTarget(rtS);ren.render(scene,cam);
+const post=()=>{if(EARTH.pre()){EARTH.draw();return}mdLOD();hedgeLOD();if(U.uNight.value<.85)shadowPass();ren.setRenderTarget(rtS);ren.render(scene,cam);
   mFinal.uniforms.uSp.value=walk.on&&walk.fly?Math.max(0,Math.min(1,(walk.v.length()-34)/40)):0;{const u=mFinal.uniforms;u.uPV.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);{const m=cam.matrixWorld.elements,e=cam.projectionMatrix.elements,a=1/e[0],b=1/e[5];u.uIV.value.set(m[0]*a,m[4]*b,-m[8],0,m[1]*a,m[5]*b,-m[9],0,m[2]*a,m[6]*b,-m[10],0,0,0,0,1)}u.uCam.value.copy(cam.position);u.uFoc.value=rtS.height*.5*cam.projectionMatrix.elements[5]}{const n=walk.on&&cam.position.y<14?.4:2;if(cam.near!==n){cam.near=n;cam.updateProjectionMatrix()}}{const q=mBright.uniforms.uSS.value,v=tmpV.copy(U.uSun.value).normalize().multiplyScalar(2e4).add(cam.position).project(cam),f=v3b.setFromMatrixColumn(cam.matrixWorld,2).dot(U.uSun.value)<0;q.set(v.x*.5+.5,v.y*.5+.5,f?Math.max(0,1-U.uNight.value*2.2)*Math.max(0,1-Math.max(0,Math.max(Math.abs(v.x),Math.abs(v.y))-1)/1.2):0,cam.aspect);mFinal.uniforms.uBH.value.set(HOLE.x,HOLE.y,HOLE.z,HOLE.rs*HOLE.k)}mFinal.uniforms.uN.value=cam.near;mFinal.uniforms.uF.value=cam.far;
   if(!noGlow){quad.material=mBright;ren.setRenderTarget(rtA);ren.render(qs,qc);
   for(const k of LITE?[1.5]:[1,2]){mBlur.uniforms.tI.value=rtA.texture;mBlur.uniforms.uDir.value.set(k/bw,0);quad.material=mBlur;ren.setRenderTarget(rtB);ren.render(qs,qc);
     mBlur.uniforms.tI.value=rtB.texture;mBlur.uniforms.uDir.value.set(0,k/bh);ren.setRenderTarget(rtA);ren.render(qs,qc)}
   {const w=rtC.width,h=rtC.height,B=(i,o,x,y)=>{mBlur.uniforms.tI.value=i.texture;mBlur.uniforms.uDir.value.set(x,y);quad.material=mBlur;ren.setRenderTarget(o);ren.render(qs,qc)};
     B(rtA,rtD,1/w,0);B(rtD,rtC,0,1/h);B(rtC,rtD,2.2/w,0);B(rtD,rtC,0,2.2/h)}}
-  quad.material=mFinal;ren.setRenderTarget(null);ren.render(qs,qc);if(NET)NET.over()};
+  quad.material=mFinal;ren.setRenderTarget(null);ren.render(qs,qc);EARTH.draw();if(NET&&EARTH.far<200)NET.over()};
 const fit=()=>{ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
   const pr=ren.getPixelRatio(),w=Math.floor(innerWidth*pr*rs),h=Math.floor(innerHeight*pr*rs);rtS.setSize(w,h);bw=Math.max(1,w>>2);bh=Math.max(1,h>>2);
   rtA.setSize(bw,bh);rtB.setSize(bw,bh);{const a=Math.max(1,bw>>2),b=Math.max(1,bh>>2);rtC.setSize(a,b);rtD.setSize(a,b)}mFinal.uniforms.uPx.value.set(1/w,1/h);mBright.uniforms.uPx.value.set(1/w,1/h);if(noGlow){for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}};
 addEventListener('resize',fit);fit();
 
+
+// ---- zoom out to the whole Earth (blender/patch_earth.py)
+const EARTH=(()=>{const RE=6371e3,HA=60e3,LAT0=18.97,LON0=72.82,HL=3.2,HW=3.4;
+  const Z={d:0,t:0,on:0,ld:0,full:false,hold:0,last:performance.now()};
+  const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+  // world (+x east, +y up, +z south, origin at 18.97 N 72.82 E) to Earth-fixed axes (x to 0 N 0 E, z to the north pole)
+  const la=LAT0*Math.PI/180,lo=LON0*Math.PI/180,E=[-Math.sin(lo),Math.cos(lo),0],Up=[Math.cos(la)*Math.cos(lo),Math.cos(la)*Math.sin(lo),Math.sin(la)],
+    No=[-Math.sin(la)*Math.cos(lo),-Math.sin(la)*Math.sin(lo),Math.cos(la)];
+  const mW2E=new THREE.Matrix3().set(E[0],Up[0],-No[0],E[1],Up[1],-No[1],E[2],Up[2],-No[2]);
+  const blank=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);blank.needsUpdate=true;
+  const u={uO:{value:new THREE.Vector3()},uC:{value:0},uCA:{value:0},uIV:{value:new THREE.Matrix4()},uSun:{value:new THREE.Vector3(0,1,0)},uM:{value:mW2E},
+    uA:{value:new THREE.Vector4()},uRect:{value:new THREE.Vector4(-5264,-11452,6316,11057)},tDay:{value:blank},tNight:{value:blank},tReg:{value:blank}};
+  const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,
+    vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:`precision highp float;
+uniform vec3 uO,uSun;uniform float uC,uCA;uniform mat4 uIV;uniform mat3 uM;uniform vec4 uA,uRect;uniform sampler2D tDay,tNight,tReg;varying vec2 vU;
+const float PI=3.14159265;
+float hs(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,45.164)))*43758.5453);}
+void main(){
+  vec3 d=normalize((uIV*vec4(vU*2.-1.,1.,0.)).xyz);float b=dot(uO,d);
+  float dG=b*b-uC,t=-1.;if(dG>0.&&b<0.)t=uC/(sqrt(dG)-b);
+  float dA=b*b-uCA,t0=0.,t1=0.;if(dA>0.){float q=sqrt(dA);t0=max(0.,-b-q);t1=max(0.,-b+q);}
+  float te=t>0.?t:t1,L=max(0.,te-t0);
+  vec3 m=normalize(uO+d*(t0+L*.5));float sm=dot(m,uSun);
+  // the air: blue where the sun is up, orange at the edge of night, dark on the night side
+  vec3 air=mix(vec3(.004,.006,.015),vec3(.32,.52,1.),smoothstep(-.15,.35,sm))+vec3(.9,.35,.12)*exp(-pow((sm-.02)/.08,2.))*(t>0.?.15:.5);
+  float hz=1.-exp(-L/(t>0.?900e3:180e3));
+  vec3 c;float a;
+  if(t>0.){
+    vec3 n=normalize(uO+d*t),e=uM*n;float lat=asin(clamp(e.z,-1.,1.)),lon=atan(e.y,e.x);
+    vec2 g=vec2(lon/(2.*PI)+.5,.5-lat/PI);vec3 dy=texture2D(tDay,g).rgb,nt=texture2D(tNight,g).rgb;
+    vec2 r=vec2((degrees(lon)-${(LON0-HW).toFixed(3)})/${(2*HW).toFixed(3)},(${(LAT0+HL).toFixed(3)}-degrees(lat))/${(2*HL).toFixed(3)});
+    float ir=smoothstep(0.,.1,r.x)*smoothstep(1.,.9,r.x)*smoothstep(0.,.1,r.y)*smoothstep(1.,.9,r.y);
+    dy=mix(dy,texture2D(tReg,clamp(r,0.,1.)).rgb,ir);
+    float sd=dot(n,uSun);
+    c=dy*dy*max(sd,0.)*1.5*mix(vec3(1.,.6,.4),vec3(1.),smoothstep(.02,.3,sd))+nt*nt*1.8*(1.-smoothstep(-.12,.08,sd));
+    // where on the game's own map this is: inside it the 3D city stays until high up
+    vec3 w=uO+d*t;float ins=min(min(w.x-uRect.x,uRect.z-w.x),min(w.z-uRect.y,uRect.w-w.z));
+    a=max(uA.x,(1.-smoothstep(-1500.,0.,ins))*uA.y);
+  }else{
+    float st=step(.9988,hs(floor(d*420.)))*(.35+.65*hs(floor(d*420.)+1.7));
+    c=vec3(st)*(1.-hz)*.7+vec3(1.,.95,.85)*smoothstep(.9994,.9998,dot(d,uSun))*6.;a=uA.z;
+  }
+  c=mix(c,air,hz);
+  gl_FragColor=vec4(sqrt(max(c,0.)),a*uA.w);
+}`});
+  const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);mesh.frustumCulled=false;qs.add(mesh);
+  const load=()=>{if(Z.ld)return;Z.ld=1;let n=0;const tl=new THREE.TextureLoader(),sf=LITE?'-phone':'';
+    for(const[k,f]of[['tDay','day'],['tNight','night'],['tReg','region']])tl.load('assets/earth/'+f+sf+'.webp?v=1',x=>{x.flipY=false;x.minFilter=THREE.LinearFilter;x.generateMipmaps=false;u[k].value=x;if(++n===3)Z.on=1})};
+  // how far out the whole globe still fits on screen
+  const dMax=()=>{const v=(cam.fov||55)*Math.PI/360,h=Math.atan(Math.tan(v)*cam.aspect);return RE/Math.sin(.8*Math.min(v,h))-RE};
+  const out=f=>{if(Z.t<=0&&look.dist<29.9){look.dist=Math.min(30,look.dist*f);return}Z.t=Math.min(dMax(),Math.max(Z.t,8)*f);load()};
+  const inn=f=>{if(Z.t>0){Z.t/=f;if(Z.t<8)Z.t=0}else look.dist=Math.max(4.5,look.dist/f)};
+  addEventListener('wheel',e=>{if(!walk.on||e.target!==cv)return;const y=Math.max(-160,Math.min(160,e.deltaMode===1?e.deltaY*33:e.deltaY));
+    if(y>0&&(Z.t>0||look.dist>=29.9)){out(Math.exp(y*.0032));e.stopPropagation()}else if(y<0&&Z.t>0){inn(Math.exp(-y*.0032));e.stopPropagation()}},{capture:true,passive:true});
+  const K={};addEventListener('keydown',e=>{if(/^(Minus|Equal|NumpadSubtract|NumpadAdd)$/.test(e.code)&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))K[e.code]=1});
+  addEventListener('keyup',e=>{K[e.code]=0});addEventListener('blur',()=>{for(const k in K)K[k]=0});
+  // two fingers that land together pinch the zoom
+  const T=new Map();let pin=null;
+  addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||e.target!==cv)return;T.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now()});
+    if(T.size===2){const[a,b]=[...T.values()];if(Math.abs(a.t-b.t)<350){pin=Math.hypot(a.x-b.x,a.y-b.y);look.drag=null}}},true);
+  addEventListener('pointermove',e=>{const p=T.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(pin&&T.size===2){const[a,b]=[...T.values()],q=Math.hypot(a.x-b.x,a.y-b.y);
+    if(q>10&&pin>10){const f=pin/q;if(f>1)out(Math.pow(f,1.6));else inn(Math.pow(1/f,1.6));pin=q}e.stopPropagation()}},true);
+  const end=e=>{if(T.delete(e.pointerId)&&T.size<2)pin=null};['pointerup','pointercancel'].forEach(t=>addEventListener(t,end,true));
+  {const q=location.search.match(/[?&]zoom=([\d.]+)/);if(q)Z.start=+q[1]*1e3}
+  const P=new THREE.Vector3(),Lk=new THREE.Vector3(),fw=new THREE.Vector3(),sv=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+  // before the frame: move the camera out, set the Earth's uniforms; says whether the city can be skipped
+  const pre=()=>{const nt=performance.now(),dt=Math.min(.1,(nt-Z.last)/1e3);Z.last=nt;
+    if(!walk.on){if(Z.d>0){Z.d=Z.t=0;cam.up.set(0,1,0)}Z.full=false;return false}
+    if(Z.start&&world){Z.t=Math.min(Z.start,dMax());Z.d=Z.t;Z.start=0;load()}
+    if(K.Minus||K.NumpadSubtract)out(Math.exp(dt*1.7));if(K.Equal||K.NumpadAdd)inn(Math.exp(dt*1.7));
+    if(Z.t>0)Z.t=Math.min(Z.t,dMax());
+    Z.d=Math.exp(Math.log(Z.d+1)+(Math.log(Z.t+1)-Math.log(Z.d+1))*(1-Math.exp(-dt*5)))-1;if(Z.t===0&&Z.d<.5)Z.d=0;
+    if(Z.d<=0){if(Z.was){Z.was=0;cam.up.set(0,1,0);cam.far=60000;cam.updateProjectionMatrix()}Z.full=false;return false}
+    Z.was=1;const tg=ctl.target,D=look.dist+Z.d,lD=Math.log(D),s=sm(Math.log(300),Math.log(4e4),lD),s2=sm(Math.log(2e5),Math.log(8e6),lD);
+    const el=look.pitch+(1.48-look.pitch)*s,cp=Math.cos(el);
+    P.set(tg.x+Math.sin(look.yaw)*cp*D,tg.y+Math.sin(el)*D,tg.z+Math.cos(look.yaw)*cp*D);cam.position.copy(P);
+    fw.set(-Math.sin(look.yaw),0,-Math.cos(look.yaw));cam.up.copy(UP).lerp(fw,s).normalize();
+    Lk.set(tg.x,tg.y-RE*s2,tg.z);cam.lookAt(Lk);cam.far=Math.max(60000,D*3);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    const h=Math.hypot(P.x,P.y+RE,P.z)-RE;
+    u.uO.value.set(P.x,P.y+RE,P.z);u.uC.value=P.x*P.x+P.z*P.z+P.y*(P.y+2*RE);u.uCA.value=P.x*P.x+P.z*P.z+(P.y-HA)*(P.y+2*RE+HA);
+    {const m=cam.matrixWorld.elements,e=cam.projectionMatrix.elements,a=1/e[0],b=1/e[5];u.uIV.value.set(m[0]*a,m[4]*b,-m[8],0,m[1]*a,m[5]*b,-m[9],0,m[2]*a,m[6]*b,-m[10],0,0,0,0,1)}
+    sunAt(hourNow(),sv);u.uSun.value.copy(sv).normalize();
+    const k=Z.on?1:0;u.uA.value.set(sm(6e3,3e4,h),sm(400,2500,h),sm(8e3,6e4,h),Math.min(1,(u.uA.value.w||0)+(k?dt*1.5:0)));
+    Z.full=u.uA.value.w>=1&&h>7e4;return Z.full};
+  const draw=()=>{if(Z.d<=0||u.uA.value.w<=0)return;const ac=ren.autoClear;ren.autoClear=false;ren.setRenderTarget(null);ren.render(qs,qc);ren.autoClear=ac};
+  // credit
+  {const add=()=>{const c=document.getElementById('cred');if(c&&!c.querySelector('.ecr')){const a=document.createElement('span');a.className='ecr';a.textContent=' · Earth: NASA, Natural Earth';c.appendChild(a)}
+   for(const p of document.querySelectorAll('p.credit'))if(!p.querySelector('.ecr')){const a=document.createElement('span');a.className='ecr';a.textContent='Earth pictures from NASA (Blue Marble, Earth at night) and coastlines from Natural Earth, both public domain.';p.append(' ',a)}};
+   document.readyState==='loading'?addEventListener('DOMContentLoaded',add):add()}
+  return{pre,draw,get far(){return Z.d}}})();
 const clk=new THREE.Clock();
 ren.setAnimationLoop(()=>{if(fSkip())return;const dt=Math.min(clk.getDelta(),.05)*slow()*MOVES.ts(),nowT=performance.now();ftA=ftA*.95+(nowT-lastT)*.05;lastT=nowT;
   if(nowT-lastAdj>2500&&nowT>(LITE?3500:6000)){lastAdj=nowT;if(adj.t&&ftA>adj.t*.93){rs=adj.r;adj.hold=nowT+9e4;adj.t=0;fit()}else if(LITE&&!noGlow&&ftA>(adj.cap||24)){noGlow=1;for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}else if(LITE&&!LQ.on&&ftA>(adj.cap||24)&&(rs<=1/ren.getPixelRatio()+.01||nowT<adj.hold)){LQ.set(1)}else if(ftA>(adj.cap||24)&&rs>(LITE?(LQ.on?.7:1)/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?(LQ.on?.7:1)/ren.getPixelRatio():.65,rs-.12);fit()}else adj.t=0}U.uT.value+=dt;dayTick();seaFollow();moveCars(dt);if(peds)peds(dt);if(trains)trains(dt);if(walk.on)stepWalk(dt);if(NET)NET.step(dt);
