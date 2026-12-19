@@ -67,6 +67,8 @@ s=s[:a]+"""const EDGE=%s.sort((a,b)=>a[1]-b[1]),edgeX=z=>{let i=1;while(i<EDGE.l
 let edT=0;const edgeEl=document.createElement('div');edgeEl.style.cssText='position:fixed;z-index:2;left:50%%;bottom:120px;transform:translateX(-50%%);font-weight:700;font-size:18px;text-shadow:0 1px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center';edgeEl.textContent='The map ends here for now';document.body.appendChild(edgeEl);
 const edge=(x,y,z,v)=>{const Z=Math.max(%d,Math.min(%d,z)),e=edgeX(Z),X=Math.max(e-260,Math.min(Math.max(e+215,470),x)),Y=Math.min(y,130);if(X!==x)v.x=0;if(Z!==z)v.z=0;if(Y!==y&&v.y>0)v.y=0;const hit=X!==x||Z!==z;if(hit)edT=performance.now();const o=performance.now()-edT<1400&&edT?'1':'0';if(edgeEl.style.opacity!==o)edgeEl.style.opacity=o;return[X,Y,Z]};
 """%(json.dumps(edge),Z0,Z1)+s[a:]
+# the first start: on the flying roof of the Air India building (103 m), at the bay end, looking up the curve of Marine Drive
+R("const[,,,,[a,o],[fa,fo]]=VW[START],p=L(a,o),f=L(fa,fo);bodyY=1e9;","const p={x:206.9,z:4547.6},f={x:400,z:3600};bodyY=1e9;")
 R("  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;","  [nx,ny,nz]=edge(nx,ny,nz,v);\n  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;")
 # ---------------------------------------------------------------- phones: a lighter page so iPhone Safari does not run out of memory and reload
 # LITE is on for touch screens, or on any machine with ?lite in the address (to try it on the Mac). Desktop stays as it was.
