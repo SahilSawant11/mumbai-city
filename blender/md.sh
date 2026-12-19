@@ -1,3 +1,3 @@
 #!/bin/bash
 # Rebuilds core-real.html and marine-drive.html
-set -e; cd "$(dirname "$0")/.."; python3 blender/patch_real.py; python3 blender/patch_md.py
+set -e; cd "$(dirname "$0")/.."; python3 blender/patch_real.py; python3 blender/patch_md.py; python3 blender/patch_day.py
