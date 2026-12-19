@@ -175,7 +175,7 @@ body .nt-feed{top:auto;bottom:max(150px,env(safe-area-inset-bottom));left:max(24
 body .nt-feed div{padding:2px 0;border:0;border-radius:0;background:none;color:var(--paper);font:700 15px/1.35 var(--ft);text-shadow:var(--out);max-width:100%}
 body .nt-feed b{font:400 17px/1 var(--fh);letter-spacing:.04em;margin-right:4px}
 @media(min-width:701px) and (pointer:fine){body .nt-chat{left:max(24px,env(safe-area-inset-left));transform:none;bottom:24px;width:min(360px,calc(100% - 48px));height:min(46vh,380px)}}
-@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(140px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:14px}.nt-feed div:nth-last-child(n+5){display:none}}
+@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(124px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:14px}.nt-feed div:nth-last-child(n+5){display:none}}
 @media(pointer:coarse) and (max-height:500px){body .nt-feed{top:56px;width:min(240px,40vw)}.nt-feed div:nth-last-child(n+4){display:none}}
 /* phone controls: as few as possible. Jump and Punch only; Fly, Kick, Hug and Sit sit behind a small dots button */
 #joy{width:112px;height:112px;background:radial-gradient(circle,rgba(255,246,224,.45) 1.3px,transparent 1.8px) 0 0/8px 8px,rgba(17,16,20,.14);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px rgba(255,246,224,.6);opacity:.8}
@@ -202,6 +202,14 @@ body.more #more{background:var(--yel)}
  body .nt-bar{right:calc(max(16px,env(safe-area-inset-right)) + 50px);gap:6px}.nt-bar button{height:40px;min-height:40px;padding:0 11px;font-size:15px}}
 @media(pointer:coarse) and (max-height:500px){#ask{bottom:20px}#here{top:12px;left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 56px)}#here span{font-size:20px}#here b{font-size:13px}.walking.flying #alt{top:56px}
  #swing{bottom:150px}#mvs [data-mv=kick]{bottom:192px}#mvs [data-mv=hug]{right:104px;bottom:150px}#mvs [data-mv=sit]{right:104px;bottom:192px}}
+/* no buttons over the game: right-hand buttons gone on phones (gestures instead), Players / Chat / Voice moved into the pause menu */
+body .nt-bar{display:none!important}
+@media(pointer:coarse){#jump,#swing,#down,#mvs,#more{display:none!important}#ask{bottom:40px}}
+#menu{width:44px!important;height:44px!important;min-height:44px!important;background:none!important;border:0!important;box-shadow:none!important}
+#menu i{left:12px!important;top:12px!important;width:20px!important;height:20px!important;border-radius:50%;background:var(--yel)!important;border:3px solid var(--ink);box-shadow:2px 2px 0 var(--ink)!important}
+#menu:active i{background:var(--paper)!important}
+@media(pointer:coarse){body.nodot #menu{display:none!important}}
+#mvo[aria-pressed=true]{background:var(--dots),var(--yel)}
 /* standby */
 body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
 #idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:none;transform-origin:left bottom}
@@ -219,7 +227,8 @@ body.admin .sheet header h2::after{content:'Admin';display:inline-block;margin-l
 .sheet{padding:10px;display:grid;gap:10px;box-shadow:7px 7px 0 var(--ink)}
 .sheet header{background:var(--dots),var(--yel);border:3px solid var(--ink);padding:16px 22px 12px}
 h2{font:400 44px/1 var(--fh);letter-spacing:.03em;color:var(--paper);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);transform:none}
-h3{font:400 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);margin-bottom:12px}
+h3{font:600 24px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);margin-bottom:12px}
+h2{text-transform:uppercase}body .nt-head,.nt-top h3{text-transform:uppercase}
 #resume{font-size:24px;min-height:52px;padding-left:48px;background:var(--paper);transform:none}#resume::before{left:18px;margin-top:-9px;border-width:9px;border-left-width:14px}
 #resume:hover{background:var(--paper);transform: translate(-2px,-2px)}
 .tabs{display:flex;gap:8px;margin:4px 0 0;width:max-content;max-width:100%}
@@ -277,9 +286,9 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 <div id="pause" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="sheet"><header><h2 id="pt">Paused</h2><button id="resume" class="go">Keep roaming</button></header>
 <div class="tabs" role="group" aria-label="Show controls for"><button type="button" data-k="key" aria-pressed="true">Keyboard</button><button type="button" data-k="touch" aria-pressed="false">Touch</button></div>
 <div class="keys" id="kkey"><section><h3>On foot</h3><dl id="kf"></dl></section><section><h3>In the air</h3><dl id="ka"></dl></section></div>
-<div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag the left side</dd><dt>Look</dt><dd>Drag the right side</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Jump</dt><dd>Tap Jump (Up in the air)</dd><dt>Fly / Land</dt><dd>Tap ··· then Fly</dd><dt>Go down</dt><dd>Hold Down while flying</dd><dt>Punch</dt><dd>Tap, aims at the nearest person</dd><dt>Kick, Hug, Sit</dt><dd>Tap ··· then the move</dd><dt>Board</dt><dd>Tap the prompt</dd><dt>Pause</dt><dd>Pause button, top right</dd></dl></section></div>
+<div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag on the left</dd><dt>Look</dt><dd>Drag on the right</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Punch</dt><dd>Tap on the right</dd><dt>Kick</dt><dd>Flick sideways</dd><dt>Jump</dt><dd>Flick up</dd><dt>Fly</dt><dd>Flick up again while in the air</dd><dt>Sit</dt><dd>Flick down</dd><dt>Hug</dt><dd>Press and hold</dd><dt>Up, down</dt><dd>Flick up or down while flying</dd><dt>Land</dt><dd>Double tap while flying</dd><dt>Menu</dt><dd>Two-finger tap, or the dot top right</dd><dt>Board</dt><dd>Tap the prompt</dd></dl></section></div>
 <div class="trip"><h3>Get off at</h3><div id="stops" class="line"></div></div>
-<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
+<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
 
 <style id="soc">
 .nt-bar{position:fixed;z-index:3;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:6px;white-space:nowrap}
