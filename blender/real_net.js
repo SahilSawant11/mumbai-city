@@ -42,15 +42,16 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const OV=new THREE.Scene(),TAGPX=matchMedia('(pointer:coarse)').matches?26:30,BUBPX=TAGPX*8.4,px=h=>h/innerHeight*2*Math.tan(cam.fov*Math.PI/360);
   const sprite=()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false,depthTest:false,fog:false,toneMapped:false,sizeAttenuation:false}));s.center.set(.5,0);s.visible=false;OV.add(s);return s};
   const mine={b:sprite(),until:0};
-  // a comic POW! (BAM! for a kick) where a punch or kick lands, comic look only
-  const POWS=[sprite(),sprite()],powC={};let powI=0;
-  const powTex=k=>{if(powC[k])return powC[k];const c=document.createElement('canvas'),g=c.getContext('2d'),w=c.width=c.height=256;g.translate(w/2,w/2);
+  // a comic burst word where a punch or kick lands (comic look only): a different word and colour each time, popping out tilted
+  const POWS=[sprite(),sprite(),sprite()],powC={},PW=['POW!','WHAM!','SMACK!','KAPOW!'],KW=['BAM!','THWACK!','WHUMP!','KRAK!'],
+    PC=[['#ffc91f','#ff3b30'],['#29e3ff','#ff2bd6'],['#ff2bd6','#ffe600'],['#b6ff3b','#2b6bff']];let powI=0;
+  const powTex=(k,ci)=>{const id=k+ci;if(powC[id])return powC[id];const[c1,c2]=PC[ci];const c=document.createElement('canvas'),g=c.getContext('2d'),w=c.width=c.height=256;g.translate(w/2,w/2);
     const star=(r1,r2)=>{g.beginPath();for(let i=0;i<24;i++){const r=i%2?r2:r1*(.86+.14*Math.sin(i*7.3)),a=i/24*Math.PI*2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath()};
-    g.lineJoin='round';star(122,78);g.fillStyle=INK;g.fill();star(112,70);g.fillStyle='#ffc91f';g.fill();star(84,56);g.fillStyle='#ff5a36';g.fill();
-    g.rotate(-.12);g.font='64px Bangers,Mukta,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle=INK;g.strokeText(k,0,4);g.fillStyle='#fff';g.fillText(k,0,4);
-    return powC[k]=new THREE.CanvasTexture(c)};
-  const pow=(x,y,z,kick)=>{if(!CO())return;const s=POWS[powI++%POWS.length];s.material.map=powTex(kick?'BAM!':'POW!');s.material.needsUpdate=true;s.position.set(x,y,z);s.center.set(.5,.5);s.userData.t=0;s.visible=true};
-  const powStep=dt=>{for(const s of POWS){if(!s.visible)continue;const t=s.userData.t+=dt;if(t>.6){s.visible=false;continue}const k=px(TAGPX)*(t<.08?2.5+t*31:5)*(t>.45?1-(t-.45)/.15*.4:1);s.scale.set(k,k,1);s.material.opacity=t>.45?1-(t-.45)/.15:1}};
+    g.lineJoin='round';star(122,78);g.fillStyle=INK;g.fill();star(112,70);g.fillStyle=c1;g.fill();star(84,56);g.fillStyle=c2;g.fill();
+    g.rotate(-.12);g.font=(k.length>5?'50px':'64px')+' Bangers,Mukta,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle=INK;g.strokeText(k,0,4);g.fillStyle='#fff';g.fillText(k,0,4);
+    return powC[id]=new THREE.CanvasTexture(c)};
+  const pow=(x,y,z,kick)=>{if(!CO())return;const s=POWS[powI++%POWS.length],W=kick?KW:PW;s.material.map=powTex(W[Math.random()*W.length|0],Math.random()*PC.length|0);s.material.rotation=(Math.random()-.5)*.6;s.material.needsUpdate=true;s.position.set(x,y,z);s.center.set(.5,.5);s.userData.t=0;s.visible=true};
+  const powStep=dt=>{for(const s of POWS){if(!s.visible)continue;const t=s.userData.t+=dt;if(t>.6){s.visible=false;continue}const k=px(TAGPX)*(t<.06?2+t*80:t<.14?6.8-(t-.06)*22:5)*(t>.45?1-(t-.45)/.15*.4:1);s.scale.set(k,k,1);s.material.opacity=t>.45?1-(t-.45)/.15:1}};
   // ---- players and their avatars: the hero model, visor and a touch of the suit in the player's colour
   const mkAv=p=>{if(!HA.G)return null;const root=new THREE.Group(),pv=new THREE.Group(),sc=THREE.SkeletonUtils.clone(HA.G.scene),col=new THREE.Color(p.col),mats=[],meshes=[];let hand=null;
     pv.rotation.order='ZXY';pv.position.y=1;sc.position.y=-1;pv.add(sc);root.add(pv);

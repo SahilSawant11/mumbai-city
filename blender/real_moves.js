@@ -17,47 +17,60 @@ const MOVES=(()=>{
   const T={1:[.42,.05,0],2:[.42,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.35,.3],6:[1e9,.35,.3],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
   const SIT=m=>m>=4&&m<=6,HOLD=m=>SIT(m)||m===8;
   // ---- poses: limb directions (body frame) and turns [x pitch forward, y turn left, z]; drop lowers the body (m)
-  const mir=d=>[-d[0],d[1],d[2]];
-  const P2=(a,f,o)=>Object.assign({armL:a[0],foreL:a[1],armR:mir(a[2]||a[0]),foreR:mir(a[3]||a[1])},o||{});
-  const GUARD={armL:[.3,-.7,.4],foreL:[-.3,.75,.6],armR:[-.3,-.7,.4],foreR:[.3,.75,.6],head:[.05,0,0]};
-  const pun=s=>{const k=s>0?['armL','foreL']:['armR','foreR'];return Object.assign({},GUARD,{[k[0]]:[-.12*s,.1,1],[k[1]]:[-.06*s,.1,1],chest:[.05,-.5*s,0],hips:[0,-.15*s,0],head:[0,.35*s,0]})};
-  const PUN={1:pun(1),2:pun(-1)};
-  const KARMS={armL:[.6,-.55,.25],foreL:[.45,-.15,.8],armR:[-.55,-.55,-.4],foreR:[-.3,-.65,-.2]};
-  const K0=Object.assign({thighR:[-.04,-1,0],shinR:[0,-1,0],spine:[0,0,0]},KARMS),
-    K1=Object.assign({thighR:[-.05,-.05,1],shinR:[0,-1,.15],spine:[-.15,0,0]},KARMS),
-    K2=Object.assign({thighR:[-.03,.3,1],shinR:[0,.4,1],spine:[-.3,0,0]},KARMS);
-  const HIT=P2([[.7,-.25,.45],[.5,.55,.35]],null,{spine:[-.35,0,0],head:[-.3,0,0]});
-  const WANT=P2([[.85,.25,.45],[.55,.45,.7]],null,{head:[-.08,0,0]});
-  const HUG={armL:[.45,.12,.88],foreL:[-.85,.1,.5],armR:[-.45,-.12,.88],foreR:[.85,-.05,.5],spine:[.12,0,0],head:[0,.45,0]};
-  const SITG=Object.assign(P2([[.06,-.5,.75],[0,-.55,.8]]),{thighL:[.16,.45,1],shinL:[0,-.75,.6],thighR:[-.16,.45,1],shinR:[0,-.75,.6],spine:[.1,0,0],drop:.75});
-  const SITB=Object.assign(P2([[.12,-.85,.35],[0,-.3,1]]),{thighL:[.1,.03,1],shinL:[0,-1,.08],thighR:[-.1,.03,1],shinR:[0,-1,.08],drop:.43});
-  const SITW=Object.assign(P2([[.45,-.85,-.15],[.1,-1,.05]]),{thighL:[.1,-.12,1],thighR:[-.1,-.12,1],drop:.85});
-  const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+  // Each move is a few key poses with timing: a wind-up, a fast snap (eased out), a short hold, a recovery.
+  const O=(...ps)=>Object.assign({},...ps);
+  // fighting stance: left foot forward, knees bent, body turned a little to the right, eyes and fists up
+  const GUARD={thighL:[.12,-.95,.3],shinL:[.04,-1,-.04],thighR:[-.12,-.95,-.24],shinR:[-.04,-1,-.3],
+    armL:[.3,-.68,.45],foreL:[-.28,.78,.55],armR:[-.32,-.72,.3],foreR:[.3,.8,.5],hips:[0,-.28,0],chest:[.06,-.08,0],head:[.04,.34,0],drop:.08};
+  // jab with the lead (left) hand, cross with the rear (right): load, snap, hold, back to the guard
+  const JAB0=O(GUARD,{chest:[.06,.08,0],head:[.04,.2,0],drop:.1}),
+    JAB=O(GUARD,{armL:[.05,.1,1],foreL:[.03,.08,1],chest:[.1,-.45,0],hips:[0,-.38,0],head:[.06,.78,0],spine:[.08,0,0],thighL:[.12,-.9,.38],drop:.11});
+  const CRS0=O(GUARD,{armR:[-.4,-.6,-.1],foreR:[.12,.85,.35],chest:[.04,-.3,0],hips:[0,-.4,0],head:[.04,.68,0],drop:.11}),
+    CRS=O(GUARD,{armR:[-.06,.08,1],foreR:[-.02,.06,1],chest:[.14,.5,0],hips:[0,.15,0],head:[.06,-.62,0],spine:[.14,0,0],thighR:[-.1,-.96,-.32],shinR:[0,-1,-.12],thighL:[.12,-.88,.42],shinL:[.04,-1,.04],drop:.12});
+  // front snap kick with the rear leg: knee up, snap out leaning back with the arms for balance, knee back, foot down
+  const KA={armL:[.45,-.5,.55],foreL:[-.2,.7,.65],armR:[-.6,-.55,-.35],foreR:[-.25,-.5,-.3]};
+  const KCH=O(KA,{thighL:[.08,-.98,.12],shinL:[.03,-1,-.1],thighR:[-.06,-.05,1],shinR:[0,-1,.18],hips:[0,.1,0],spine:[-.12,0,0],head:[.1,0,0],drop:.07}),
+    KSN=O(KA,{thighL:[.08,-.98,.08],shinL:[.03,-1,-.12],thighR:[-.03,.38,1],shinR:[0,.5,1],hips:[0,.2,0],spine:[-.38,0,0],head:[.3,-.1,0],drop:.05});
+  // taking a hit: head snaps back, arms fly up, a step back; then catching yourself
+  const HIT0={head:[-.65,.2,0],spine:[-.38,0,0],chest:[0,.25,0],armL:[.75,-.1,.35],foreL:[.4,.6,.3],armR:[-.7,-.25,.5],foreR:[-.3,.5,.5],thighR:[-.1,-.92,-.38],shinR:[0,-1,-.15],thighL:[.1,-.98,.1],shinL:[0,-1,0],drop:.06},
+    HIT1={head:[-.22,0,0],spine:[-.14,0,0],chest:[0,0,0],armL:[.5,-.6,.3],foreL:[.3,-.2,.8],armR:[-.5,-.6,.3],foreR:[-.3,-.2,.8],thighR:[-.1,-.97,-.2],shinR:[0,-1,-.05],thighL:[.1,-.97,.05],shinL:[0,-1,0],drop:.04};
+  const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),snap=x=>x<=0?0:x>=1?1:1-(1-x)**3,lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
   // blend two poses; a turn or drop missing from one counts as none, a limb missing from one keeps the other's way
   const TURNS={hips:1,spine:1,chest:1,head:1},Z3=[0,0,0];
-  const mixP=(A,B,k)=>{k=ease(k);const o={};for(const n of new Set([...Object.keys(A),...Object.keys(B)])){const a=A[n],b=B[n];
+  const mixP=(A,B,k,e)=>{k=e==='o'?snap(k):ease(k);const o={};for(const n of new Set([...Object.keys(A),...Object.keys(B)])){const a=A[n],b=B[n];
     o[n]=n==='drop'?(a||0)+((b||0)-(a||0))*k:a&&b?lerp(a,b,k):TURNS[n]?lerp(a||Z3,b||Z3,k):a||b}return o};
-  const pose=(m,t)=>{
-    if(m===1||m===2)return t<.1?mixP(GUARD,PUN[m],t/.1):t<.18?PUN[m]:mixP(PUN[m],GUARD,(t-.18)/.24);
-    if(m===3)return t<.18?mixP(K0,K1,t/.18):t<.32?mixP(K1,K2,(t-.18)/.14):t<.48?mixP(K2,K1,(t-.32)/.16):mixP(K1,K0,(t-.48)/.24);
-    if(m===6){const a=Math.sin(t*2.5)*.18;return Object.assign({shinL:[0,-1,-.1+a],shinR:[0,-1,-.1-a]},SITW)}
-    return{4:SITG,5:SITB,7:WANT,8:HUG,9:HIT,10:GUARD}[m]||null};
+  // key poses [time, pose, 'o' for a snap] played through
+  const seq=K=>t=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const[a,A]=K[i-1],[b,B,e]=K[i];return mixP(A,B,(t-a)/(b-a),e)}return K[K.length-1][1]};
+  const SEQ={1:seq([[0,GUARD],[.05,JAB0],[.1,JAB,'o'],[.2,JAB],[.42,GUARD]]),2:seq([[0,GUARD],[.07,CRS0],[.13,CRS,'o'],[.22,CRS],[.42,GUARD]]),
+    3:seq([[0,GUARD],[.12,KCH],[.22,KSN,'o'],[.34,KSN],[.48,KCH],[.72,GUARD]]),9:seq([[0,HIT1],[.06,HIT0,'o'],[.28,HIT1],[.55,HIT1]])};
+  const STRIKE={1:.1,2:.13,3:.22};
+  // open arms, a little bounce while you wait
+  const wantP=t=>{const b=Math.sin(t*6)*.06;return{armL:[.85,.25+b,.45],foreL:[.55,.45+b,.7],armR:[-.85,.25+b,.45],foreR:[-.55,.45+b,.7],spine:[-.05,0,0],head:[-.08,0,0]}};
+  // the hug: one arm over the shoulder, one under; chin over their shoulder, a slight sway, a couple of pats on the back
+  const hugP=t=>{const pat=t>1&&t<2.6?Math.max(0,Math.sin(t*11))*.28:0;return{armL:[.5,.22,.84],foreL:[-.92,.18,.3],armR:[-.42,-.18,.88],foreR:[.9,-.1+pat,.38],spine:[.16,0,0],head:[.12,.5,0],hips:[0,0,Math.sin(t*2.2)*.05]}};
+  // seats: on the ground leaning back on your hands with a knee up; on a bench sitting back; on the wall leaning forward, legs swinging
+  const SITG={thighL:[.15,.55,1],shinL:[0,-.82,.55],thighR:[-.12,.02,1],shinR:[0,-.06,1],spine:[-.28,0,0],head:[.18,0,0],armL:[.3,-.8,-.55],foreL:[.06,-.9,-.3],armR:[-.3,-.8,-.55],foreR:[-.06,-.9,-.3],drop:.84};
+  const SITB={thighL:[.1,.03,1],shinL:[0,-1,.15],thighR:[-.08,.06,1],shinR:[0,-1,.2],spine:[-.12,0,0],head:[.08,0,0],armL:[.2,-.85,.25],foreL:[.02,-.4,1],armR:[-.2,-.85,.25],foreR:[-.02,-.4,1],drop:.43};
+  const sitw=t=>{const a=Math.sin(t*2.5)*.18;return{thighL:[.1,-.12,1],thighR:[-.1,-.12,1],shinL:[0,-1,-.1+a],shinR:[0,-1,-.1-a],spine:[.16,0,0],head:[-.05,0,0],armL:[.4,-.85,.15],foreL:[.05,-1,.1],armR:[-.4,-.85,.15],foreR:[-.05,-1,.1],drop:.85}};
+  const pose=(m,t)=>SEQ[m]?SEQ[m](t):m===4?SITG:m===5?SITB:m===6?sitw(t):m===7?wantP(t):m===8?hugP(t):m===10?GUARD:null;
   // ---- turning the bones (after the clips have posed them)
   const Y=new THREE.Vector3(0,1,0),qf=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),e1=new THREE.Euler();
   const LIMBS=['armL','foreL','armR','foreR','thighL','shinL','thighR','shinR'],NAMES=['hips','spine','chest','head',...LIMBS];
   const bones=sc=>{const B={};NAMES.forEach(n=>{B[n]=sc.getObjectByName(n)});return B.hips&&B.armL&&B.thighL?B:null};
-  const turn=(B,P,w)=>{if(!P||w<=.002)return;const W=Math.min(1,w);
+  const LEG={thighL:1,shinL:1,thighR:1,shinR:1};
+  const turn=(B,P,w,lw=1)=>{if(!P||w<=.002)return;const W=Math.min(1,w);
     for(const k of['hips','spine','chest','head'])if(P[k]&&B[k]){e1.set(P[k][0]*W,P[k][1]*W,P[k][2]*W);B[k].quaternion.multiply(q1.setFromEuler(e1))}
     B.hips.parent.getWorldQuaternion(qf);
-    for(const k of LIMBS){const d=P[k],b=B[k];if(!d||!b)continue;b.parent.getWorldQuaternion(q2).invert();
+    for(const k of LIMBS){const d=P[k],b=B[k],ww=LEG[k]?W*lw:W;if(!d||!b||ww<=.002)continue;b.parent.getWorldQuaternion(q2).invert();
       v1.fromArray(d).normalize().applyQuaternion(qf).applyQuaternion(q2);v2.copy(Y).applyQuaternion(b.quaternion);
-      q1.setFromUnitVectors(v2,v1).multiply(b.quaternion);b.quaternion.slerp(q1,W);b.updateMatrixWorld(true)}};
+      q1.setFromUnitVectors(v2,v1).multiply(b.quaternion);b.quaternion.slerp(q1,ww);b.updateMatrixWorld(true)}};
   // one body's move: what it's doing now, plus the move it is fading out of
   const track=()=>({m:0,t:0,w:0,pm:0,pt:0,pw:0});
   const set=(k,m,t,w)=>{if(m!==k.m){if(k.m&&k.w>.02){k.pm=k.m;k.pt=k.t;k.pw=k.w}k.m=m}k.t=t;k.w=w};
-  const show=(k,B,sc,dt)=>{if(k.pw>0){k.pw=Math.max(0,k.pw-dt*6);k.pt+=dt}
-    const a=k.pw>0?pose(k.pm,k.pt):null,b=k.m?pose(k.m,k.t):null,drop=(a&&a.drop||0)*k.pw+(b&&b.drop||0)*k.w;
-    sc.position.y=-1-Math.min(1.2,drop);if(B){turn(B,a,k.pw);turn(B,b,k.w)}};
+  // lw: how much the legs follow the move (less while walking or running, so the stride carries on)
+  const show=(k,B,sc,dt,lw=1)=>{if(k.pw>0){k.pw=Math.max(0,k.pw-dt*6);k.pt+=dt}const la=SIT(k.pm)||HOLD(k.pm)?1:lw,lb=SIT(k.m)||HOLD(k.m)?1:lw;
+    const a=k.pw>0?pose(k.pm,k.pt):null,b=k.m?pose(k.m,k.t):null,drop=(a&&a.drop||0)*k.pw*la+(b&&b.drop||0)*k.w*lb;
+    sc.position.y=-1-Math.min(1.2,drop);if(B){turn(B,a,k.pw,la);turn(B,b,k.w,lb)}};
   // ---- your own hero
   const S=Object.assign(track(),{len:0,fi:.1,fo:.1,tg:0,hs:0,hp:0,pin:null,from:null,yaw:0,lone:0,lost:0,asked:new Map()});
   let HB=null;
@@ -81,10 +94,10 @@ const MOVES=(()=>{
   const aim=(R,lunge)=>{const[fx,fz]=fwd();for(const t of targets(R+(TOUCH?1.3:.8))){if(t.d>.05&&!TOUCH&&(t.dx*fx+t.dz*fz)/t.d<.2)continue;
       if(t.d>.05){walk.yaw=Math.atan2(t.dx,t.dz);hero.rotation.y=walk.yaw}if(lunge&&t.d>R-.2){const k=Math.min(4.5,(t.d-R+.5)*4.5);walk.v.x+=t.dx/t.d*k;walk.v.z+=t.dz/t.d*k}return t.d<R+.25?t:null}return null};
   // a hit lands: the player sees it in your next packets (who, and the hit count going up); crowd people react here
-  const strike=(t,kick)=>{const n=net(),d=t.d||1,dx=t.dx/d,dz=t.dz/d,pw=(x,y,z)=>{if(n&&n.pow)n.pow(x,y,z,kick)};
+  const strike=(t,kick)=>{const n=net(),d=t.d||1,dx=t.dx/d,dz=t.dz/d,pw=(x,y,z)=>{if(n&&n.pow)n.pow(x,y,z,kick)};S.freeze=kick?.09:.07;S.shake=kick?.6:.42;flash();
     if(t.k===0){S.tg=t.p.id;S.hs=(S.hs+1)&255;const c=t.p.cur;pw(c.x,c.y+1.9,c.z)}
     else if(t.k===1){const a=t.a;a.ow={t:0,dx,dz,f:kick?1.4:1};pw(a.x,a.y+1.7,a.z)}
-    else{const a=t.a;a.hu=2;a.hy=Math.atan2(-dx,-dz);a.kx=dx*(kick?1.3:1);a.kz=dz*(kick?1.3:1);pw(a.px,a.py+1.7,a.pz)}};
+    else{const a=t.a;a.hu=kick?3:2;a.kd=kick;a.hy=Math.atan2(-dx,-dz);a.kx=dx*(kick?1.3:1);a.kz=dz*(kick?1.3:1);pw(a.px,a.py+1.7,a.pz)}};
   // a punch can follow a punch once it's on its way back, or the guard, a seat or open arms
   const punch=()=>{if(!able()||!walk.onG)return;if(S.m===1||S.m===2?S.t<.2:S.m===3||S.m===8||S.m===9&&S.t<.4)return;S.side=-(S.side||1);start(S.side>0?1:2);aim(1.25,true)};
   const kick=()=>{if(!able()||!walk.onG||S.m===3||S.m===9)return;start(3);aim(1.55,true)};
@@ -106,18 +119,19 @@ const MOVES=(()=>{
   const ACT={punch,kick,sit,hug};
   // a hit landed on you (seen in the attacker's packet): stagger away from them
   const hitMe=(dx,dz)=>{if(!walk.on||walk.fly||walk.ride||walk.boat)return;const d=Math.hypot(dx,dz)||1;if(walk.swing)walk.swing=null;
-    start(9);walk.v.x+=dx/d*5;walk.v.z+=dz/d*5;walk.v.y=Math.max(walk.v.y,3.5);walk.onG=false;walk.yaw=Math.atan2(-dx,-dz)};
+    start(9);S.freeze=.05;S.shake=.75;flash();walk.v.x+=dx/d*5;walk.v.z+=dz/d*5;walk.v.y=Math.max(walk.v.y,3.5);walk.onG=false;walk.yaw=Math.atan2(-dx,-dz)};
   // ---- each frame, from stepWalk: before the step, while reading the controls, after the position is set, after the clips
   const pre=dt=>{if(!HA.G)return;S.dt=dt;if(!WL&&MOVES.wall)WL=MOVES.wall;
     if(!able()){if(S.m||S.pw)clear();return}
-    if(!S.m)return;S.t+=dt;const fade=Math.min(1,dt/Math.max(.01,S.fi));
+    if(S.shake>0)S.shake=Math.max(0,S.shake-dt*2.6);
+    if(!S.m)return;if(S.freeze>0){S.freeze-=dt;return}S.t+=dt;const fade=Math.min(1,dt/Math.max(.01,S.fi));
     if(S.t>=S.len){if(S.m===1||S.m===2){start(10);S.w=1}else{S.m=0;S.w=0;S.pin=null;S.tg=0;return}}
     const out=S.fo>0?Math.max(0,Math.min(1,(S.len-S.t)/S.fo)):1;S.w=Math.min(out,S.w+fade);
     // the hug: once you both want it, step in; it ends when either of you lets go
     if(S.m===7&&S.tg){const p=pl(S.tg),c=p&&p.cur,n=net();if(!c||!n.id){stop();return}
       if((c.mv===7||c.mv===8)&&c.tg===n.id&&Math.hypot(c.x-hero.position.x,c.z-hero.position.z)<3.2)start(8,{tg:S.tg})}
     if(S.m===8&&S.len>S.t+S.fo){const p=pl(S.tg),c=p&&p.cur,n=net();const ok=c&&n&&n.id&&(c.mv===7||c.mv===8)&&c.tg===n.id;S.lost=ok?0:S.lost+dt;if(S.lost>.6||!c)stop();
-      else{const h=hero.position,dx=h.x-c.x,dz=h.z-c.z,d=Math.hypot(dx,dz)||1,mx=(h.x+c.x)/2,mz=(h.z+c.z)/2;S.pin=new THREE.Vector3(mx+dx/d*.26,h.y,mz+dz/d*.26);S.yaw=Math.atan2(-dx,-dz)}}};
+      else{const h=hero.position,dx=h.x-c.x,dz=h.z-c.z,d=Math.hypot(dx,dz)||1,mx=(h.x+c.x)/2,mz=(h.z+c.z)/2;S.pin=new THREE.Vector3(mx+dx/d*.2,h.y,mz+dz/d*.2);S.yaw=Math.atan2(-dx,-dz)}}};
   // true while the controls shouldn't move you; moving or jumping gets you up from a seat or out of a hug
   const hold=(ix,iz,k)=>{if(!S.m)return false;const go=Math.abs(ix)+Math.abs(iz)>.2||k.Space;
     if(HOLD(S.m)&&go&&S.len>S.t+S.fo)stop();if(HOLD(S.m)||S.m===3){if(k.Space)walk.spPrev=true;return true}return S.m===9&&S.t<.3};
@@ -125,9 +139,9 @@ const MOVES=(()=>{
     p.lerp(tgt,k);v.set(0,0,0);walk.onG=true;if(!leaving)walk.yaw+=Math.atan2(Math.sin(S.yaw-walk.yaw),Math.cos(S.yaw-walk.yaw))*k;hero.rotation.y=walk.yaw};
   const me=dt=>{if(!HA.G)return;if(!HB)HB=bones(HA.G.scene);const up=HA.up;HA.up=0;
     // a landed punch or kick: who, counted so the other player sees each hit once
-    if((S.m===1||S.m===2)&&!S.hp&&S.t>=.12||S.m===3&&!S.hp&&S.t>=.3){S.hp=1;const t=aim(S.m===3?1.55:1.25,false);if(t)strike(t,S.m===3)}
+    if(STRIKE[S.m]&&!S.hp&&S.t>=STRIKE[S.m]){S.hp=1;const t=aim(S.m===3?1.55:1.25,false);if(t)strike(t,S.m===3)}
     // with the comic look the clips step on twos, so the poses do too
-    S.acc=(S.acc||0)+dt;if(up||!COMIC){show(S,HB,HA.G.scene,S.acc);S.acc=0}};
+    const lw=1-Math.min(1,Math.hypot(walk.v.x,walk.v.z)/2.5);S.acc=(S.acc||0)+dt;if(up||!COMIC){show(S,HB,HA.G.scene,S.acc,lw);S.acc=0}};
   // ---- the packet
   const out=()=>({m:S.m,t:SIT(S.m)?S.t%2.513:Math.min(2.55,S.t),w:S.w,tg:S.tg,hs:S.hs});
   // a packet from another player: hug requests to you, and hits on you
@@ -138,13 +152,24 @@ const MOVES=(()=>{
     if(s.tg!==id||!(s.mv===1||s.mv===2||s.mv===3||s.mv===10)||SOCIAL.blocked(p.id))return;
     const h=hero.position,dx=h.x-s.x,dz=h.z-s.z;if(dx*dx+dz*dz>3.5*3.5||Math.abs(h.y-s.y)>2)return;hitMe(dx,dz);if(n.pow)n.pow(h.x,h.y+1.9,h.z,s.mv===3)};
   // another player's avatar: their move, from their packets
-  const them=(a,c,dt)=>{if(!a.B)a.B=bones(a.sc)||0;const k=a.mv||(a.mv=track());set(k,c.mv||0,c.mt||0,c.mw||0);show(k,a.B||null,a.sc,dt)};
+  const them=(a,c,dt)=>{if(!a.B)a.B=bones(a.sc)||0;const k=a.mv||(a.mv=track());set(k,c.mv||0,c.mt||0,c.mw||0);show(k,a.B||null,a.sc,dt,1-Math.min(1,(c.w[1]||0)+(c.w[2]||0)))};
   // ---- keys and the phone buttons
   addEventListener('keydown',e=>{if(!walk.on||walk.pause||e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;
     const f={KeyR:punch,KeyT:kick,KeyX:sit,KeyH:hug}[e.code];if(f){e.preventDefault();f()}});
   const ui=()=>{const box=document.getElementById('mvs');if(!box)return;
     box.querySelectorAll('[data-mv]').forEach(x=>x.addEventListener('pointerdown',e=>{e.preventDefault();ACT[x.dataset.mv]()}))};
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',ui);else setTimeout(ui,0);
+  // ---- effects
+  // streaks off the fist (or the kicking foot) through the snap; drawn by the flight trails
+  const streak=()=>{const m=S.m,t=S.t;if(!walk.on)return 0;if(m===1||m===2)return t>.03&&t<.24?1-Math.max(0,t-.16)/.08:0;if(m===3)return t>.13&&t<.4?1-Math.max(0,t-.32)/.08:0;return 0};
+  // a kicked crowd person: down on their back over .3 s, lying till 1.6 s, back up by 2.2 s (elapsed time in, lean back out)
+  const down=e=>e<.3?1.45*snap(e/.3):e<1.6?1.45:e<2.2?1.45*(1-ease((e-1.6)/.6)):0;
+  const limbs=()=>S.m===3?['handL','footR']:['handL','handR'];
+  // the camera shakes a little when a hit lands (called after the camera is placed each step)
+  const shakeCam=(c,dt)=>{if(!(S.shake>0))return;const a=S.shake*S.shake;c.position.x+=(Math.random()-.5)*a*.16;c.position.y+=(Math.random()-.5)*a*.12;c.rotateZ((Math.random()-.5)*a*.05)};
+  // in comic mode the frame flashes white for an instant
+  let fl=null;const flash=()=>{if(!COMIC)return;if(!fl){fl=document.createElement('div');fl.style.cssText='position:fixed;inset:0;z-index:1;pointer-events:none;background:#fff;mix-blend-mode:screen;opacity:0';document.body.append(fl)}
+    fl.style.transition='none';fl.style.opacity='.42';requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.style.transition='opacity .14s ease-out';fl.style.opacity='0'}))};
   // how far the camera's aim comes down while you sit
   const low=()=>HA.G?Math.max(0,-1-HA.G.scene.position.y)*.6:0;
-  return{C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,act:ACT,wall:null,get state(){return S}}})();
+  return{C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,act:ACT,wall:null,get state(){return S}}})();
