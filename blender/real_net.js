@@ -5,7 +5,7 @@
 // behind, smoothed between packets. Crowd, cars, footballs and the black hole stay local to each player.
 // Above each player: their gamer tag (a tick when signed in) and, for a few seconds, what they said. Tap a player for their card.
 // The badge, chat panel, cards and profile are in blender/real_social.js (SOCIAL).
-const NET_URL='';
+const NET_URL='wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev';
 const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||NET_URL;
   if(!base||Q.has('solo')||!THREE.SkeletonUtils||!window.WebSocket)return null;
   const lite=typeof LITE!=='undefined'&&LITE,MAXA=lite?6:12,SHA=lite?2:4,FAR=lite?160:260,DELAY=.12,SIZE=48,SAY=6,
