@@ -129,9 +129,9 @@ kbd,.keys kbd{font:400 15px/1 var(--fh);letter-spacing:.04em;background:var(--pa
 #hud{left:max(32px,env(safe-area-inset-left));top:auto;bottom:max(40px,env(safe-area-inset-bottom));width:auto;max-width:calc(100% - 48px)}
 .logo{margin:0;font:600 88px/.85 var(--fh);letter-spacing:.01em;text-transform:uppercase;color:var(--yel);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;
  text-shadow:5px 6px 0 var(--ink);transform:none;transform-origin:left bottom}
-.logo span{display:inline-block;margin:0 0 10px 6px;padding:4px 12px 2px;font:800 24px/1.1 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--dots),var(--paper);border:3px solid var(--ink);box-shadow:var(--hard);-webkit-text-stroke:0;text-shadow:none;transform:none}
+.logo span{display:inline-block;margin:0 0 10px 2px;padding:4px 12px 2px;font:800 24px/1.1 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--dots),var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);-webkit-text-stroke:0;text-shadow:none;transform:none}
 .logo{display:flex;flex-direction:column;align-items:flex-start}
-.tag{display:inline-block;margin:16px 0 22px 8px;padding:5px 12px 4px;font:700 15px/1 var(--ft);letter-spacing:.06em;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:none}
+.tag{display:inline-block;margin:16px 0 22px 2px;padding:5px 12px 4px;font:700 15px/1 var(--ft);letter-spacing:.06em;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:none}
 .go{position:relative;background:var(--dots),var(--yel);color:var(--ink);border:3px solid var(--ink);border-radius:0;min-height:60px;padding:4px 28px 0 56px;font:400 30px/1 var(--fh);letter-spacing:.04em;
  box-shadow:5px 5px 0 var(--ink),9px 9px 0 var(--red);transform:none;transition:transform .08s,box-shadow .08s}
 .go::before{content:'';position:absolute;left:22px;top:50%;margin-top:-11px;border:11px solid transparent;border-left:17px solid var(--ink);border-right:0}
@@ -139,7 +139,7 @@ kbd,.keys kbd{font:400 15px/1 var(--fh);letter-spacing:.04em;background:var(--pa
 .go:active{transform: translate(4px,4px);box-shadow:1px 1px 0 var(--ink),3px 3px 0 var(--red)}
 #hud .go{width:auto;margin:0}
 #hud .row{display:flex;align-items:center;gap:18px}
-#fs{width:52px;height:52px;min-height:52px;padding:0;display:grid;place-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);transform:none}
+#fs{width:60px;height:60px;min-height:60px;padding:0;display:grid;place-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:var(--hard);transform:none}
 #fs:active{transform: translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 body.nofs #fs,body.nofs #fs2{display:none}
 #fstip{display:none;flex-basis:100%;margin:0;font:700 13px/1.35 var(--ft);color:var(--ink);opacity:.75}
@@ -233,7 +233,8 @@ h3{font:400 22px/1 var(--fh);letter-spacing:.05em;color:var(--ink);margin-bottom
 .line button::before{top:10px;height:5px;background:var(--red)}
 .line button::after{width:20px;height:20px;margin:1px 0 6px;border:4px solid var(--ink);background:var(--paper)}
 .line button:hover::after{background:var(--yel)}.line button[aria-pressed=true]::after{background:var(--yel);border-color:var(--red)}
-.sheet footer{border:3px solid var(--ink);padding:12px 16px}
+.sheet footer{border:3px solid var(--ink);padding:12px 16px;gap:12px 16px}
+#snd[aria-pressed=true]{background:var(--dots),var(--yel)}
 .sheet footer label{font:400 18px/1 var(--fh);letter-spacing:.05em}
 .sheet footer button{text-decoration:none;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:0 14px;background:var(--paper);font-size:18px}
 .sheet footer button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
@@ -278,7 +279,7 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 <div class="keys" id="kkey"><section><h3>On foot</h3><dl id="kf"></dl></section><section><h3>In the air</h3><dl id="ka"></dl></section></div>
 <div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag the left side</dd><dt>Look</dt><dd>Drag the right side</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Jump</dt><dd>Tap Jump (Up in the air)</dd><dt>Fly / Land</dt><dd>Tap ··· then Fly</dd><dt>Go down</dt><dd>Hold Down while flying</dd><dt>Punch</dt><dd>Tap, aims at the nearest person</dd><dt>Kick, Hug, Sit</dt><dd>Tap ··· then the move</dd><dt>Board</dt><dd>Tap the prompt</dd><dt>Pause</dt><dd>Pause button, top right</dd></dl></section></div>
 <div class="trip"><h3>Get off at</h3><div id="stops" class="line"></div></div>
-<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
+<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
 
 <style id="soc">
 .nt-bar{position:fixed;z-index:3;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:6px;white-space:nowrap}
