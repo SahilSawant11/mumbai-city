@@ -136,7 +136,7 @@ body .nt-feed{top:auto;bottom:max(150px,env(safe-area-inset-bottom));left:max(24
 body .nt-feed div{padding:2px 0;border:0;border-radius:0;background:none;color:var(--cream);font:600 14px/1.35 var(--ft);text-shadow:0 1px 2px #000,0 0 8px rgba(12,8,24,.9);max-width:100%}
 body .nt-feed b{font-weight:700;margin-right:2px}
 @media(min-width:701px) and (pointer:fine){body .nt-chat{left:max(24px,env(safe-area-inset-left));transform:none;bottom:24px;width:min(360px,calc(100% - 48px));height:min(46vh,380px)}}
-@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(116px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:13px}.nt-feed div:nth-last-child(n+5){display:none}}
+@media(pointer:coarse){body .nt-feed{bottom:auto;top:max(132px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(260px,62vw)}.nt-feed div{font-size:13px}.nt-feed div:nth-last-child(n+5){display:none}}
 @media(pointer:coarse) and (max-height:500px){body .nt-feed{top:56px;width:min(240px,40vw)}.nt-feed div:nth-last-child(n+4){display:none}}
 /* phone controls: as few as possible. Jump and Punch only; Fly, Kick, Hug and Sit sit behind a small dots button */
 #joy{width:112px;height:112px;background:rgba(12,8,24,.18);border:1.5px solid rgba(255,244,220,.35);box-shadow:none;opacity:.75}
