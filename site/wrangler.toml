@@ -1,0 +1,8 @@
+# The game's files on Cloudflare: free, with no charge for downloads (Vercel's free plan stops at 100 GB a month).
+# Serves the folder that blender/md_dist.sh builds, at https://marine-drive.zrfrw7zkgh.workers.dev
+# Deploy from the repo's top folder:  ./blender/md.sh && ./blender/md_dist.sh && (cd site && npx wrangler deploy)
+name = "marine-drive"
+compatibility_date = "2025-06-01"
+
+[assets]
+directory = "../dist/marine-drive"
