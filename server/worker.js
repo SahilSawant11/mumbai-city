@@ -1,8 +1,11 @@
 // Room server for Mumbai at dusk multiplayer: a Cloudflare Worker with one Durable Object per room.
 // Players connect to /ws (optionally ?room=name&name=Sahil). Each sends a 48-byte state packet about 10 times a second;
 // the room stamps the sender's id on byte 0 and passes it to everyone else. Everything else goes as small JSON messages:
-//   from a player: auth (Supabase sign-in token), name (guest gamer tag), profile (social handles), chat, report
-//   to players:    hi, join, leave, name, profile, chat, authed, err
+//   from a player: auth (Supabase sign-in token), name (guest gamer tag), profile (social handles), chat, report,
+//                  voice (Voice on or off), rtc (voice link setup for one other player)
+//   to players:    hi, join, leave, name, profile, chat, authed, err, voice, rtc
+// Voice itself goes straight between players (WebRTC, blender/real_voice.js); the room only passes setup messages between two
+// players who both have Voice on.
 // Signed-in players: SB_URL and SB_KEY in wrangler.toml point at the Supabase project. The room checks the player's token
 // with Supabase and reads their reserved gamer tag from the profiles table (server/supabase.sql); they get a tick (v: 1).
 // Reports are written to the Worker's logs (Cloudflare dashboard → Workers → mumbai-dusk-rooms → Logs, or npx wrangler tail).
@@ -38,6 +41,16 @@ const socials = o => {
   return out;
 };
 
+// ---- voice link setup: only these shapes are passed on (a session description, a network candidate, or goodbye)
+const rtc = d => {
+  if (!d || typeof d !== 'object') return null;
+  if (d.k === 'bye') return { k: 'bye' };
+  if (d.k === 'sdp') return (d.y === 'offer' || d.y === 'answer') && typeof d.s === 'string' && d.s.length < 8000 ? { k: 'sdp', y: d.y, s: d.s } : null;
+  if (d.k === 'ice') return typeof d.c === 'string' && d.c.length < 600 && (d.m == null || (typeof d.m === 'string' && d.m.length < 32)) &&
+    (d.i == null || (Number.isInteger(d.i) && d.i >= 0 && d.i < 16)) ? { k: 'ice', c: d.c, m: d.m == null ? null : d.m, i: d.i == null ? null : d.i } : null;
+  return null;
+};
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -63,7 +76,7 @@ export class Room {
   send(ws, m) { try { ws.send(m); } catch (_) {} }
   others(ws, m) { for (const w of this.state.getWebSockets()) if (w !== ws) this.send(w, m); }
   all(m) { for (const w of this.state.getWebSockets()) this.send(w, m); }
-  pub(me) { return { id: me.id, name: me.name, v: me.v ? 1 : 0, s: me.s || {} }; }
+  pub(me) { return { id: me.id, name: me.name, v: me.v ? 1 : 0, s: me.s || {}, vo: me.vo ? 1 : 0 }; }
   async fetch(req) {
     const socks = this.state.getWebSockets();
     if (socks.length >= MAX) return new Response('Room full', { status: 409 });
@@ -72,7 +85,7 @@ export class Room {
     const name = mask(clean(new URL(req.url).searchParams.get('name'), 16)) || 'Guest ' + id;
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server);
-    const me = { id, name, v: 0, uid: '', s: {}, n: 0, t: 0, cb: 5, ct: Date.now(), rt: 0, at: 0 };
+    const me = { id, name, v: 0, uid: '', s: {}, n: 0, t: 0, cb: 5, ct: Date.now(), rt: 0, at: 0, vo: 0, vt: 0, rb: 60, rc: Date.now() };
     this.save(server, me);
     this.send(server, JSON.stringify({ t: 'hi', id, peers: socks.map(w => this.pub(this.info(w))) }));
     this.others(server, JSON.stringify({ t: 'join', ...this.pub(me) }));
@@ -91,7 +104,7 @@ export class Room {
       this.others(ws, b);
       return;
     }
-    if (msg.length > 6000) return;
+    if (msg.length > 9000) return;
     let m; try { m = JSON.parse(msg); } catch (_) { return; }
     if (!m || typeof m !== 'object') return;
     const now = Date.now();
@@ -112,6 +125,19 @@ export class Room {
       me.cb -= 1; this.save(ws, me);
       const log = this.said.get(me.id) || []; log.push(text); if (log.length > 5) log.shift(); this.said.set(me.id, log);
       this.all(JSON.stringify({ t: 'chat', id: me.id, text }));
+    } else if (m.t === 'voice') {
+      if (now - me.vt < 300) return;
+      me.vt = now; me.vo = m.on ? 1 : 0; this.save(ws, me);
+      this.others(ws, JSON.stringify({ t: 'voice', id: me.id, on: me.vo }));
+    } else if (m.t === 'rtc') {
+      // link setup for one other player: both must have Voice on; up to 60 at once, then 15 a second
+      me.rb = Math.min(60, me.rb + (now - me.rc) * 0.015); me.rc = now;
+      if (!me.vo || me.rb < 1) { this.save(ws, me); return; }
+      me.rb -= 1; this.save(ws, me);
+      const d = rtc(m.d);
+      if (!d || typeof m.to !== 'number' || m.to === me.id) return;
+      const to = this.state.getWebSockets().find(w => this.info(w).id === m.to);
+      if (to && this.info(to).vo) this.send(to, JSON.stringify({ t: 'rtc', from: me.id, d }));
     } else if (m.t === 'report') {
       if (now - me.rt < 10000) return;
       const them = this.state.getWebSockets().map(w => this.info(w)).find(o => o.id === m.id && o.id !== me.id);
