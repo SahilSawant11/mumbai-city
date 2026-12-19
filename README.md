@@ -18,6 +18,14 @@ Then open http://localhost:8765/
 - `future.html`: the shelved 2090 version
 - `blender/`: model, texture and page build scripts (they use absolute paths to `~/mumbai-city`)
 
+## Multiplayer
+
+`marine-drive.html` shows other players roaming with you. `blender/real_net.js` (added by `blender/patch_md.py`) sends your position and the hero's pose 10 times a second and draws the others a moment behind, smoothed. On phones only the 6 nearest are animated.
+
+Players meet through a small room server in `server/`, a Cloudflare Worker with one Durable Object per room (16 players each; the next public room opens when one is full). It runs on Cloudflare's free plan. To put it online, from `server/`: `npx wrangler login`, then `npx wrangler deploy`. Put the `wss://…workers.dev` address it prints into `NET_URL` at the top of `blender/real_net.js` and run `./blender/md.sh`. The server only accepts the live site, its Vercel previews and localhost (`ORIGIN` in `server/worker.js`); add a custom domain there if you use one.
+
+In the page address: `?room=name` puts friends in their own room, `?name=` sets your name (or tap the players badge), `?net=wss://…` tries another server, `?solo` turns multiplayer off. Test the server locally with `npx wrangler dev` and `?net=ws://127.0.0.1:8787`.
+
 Map data © OpenStreetMap contributors. People and hero in `core.html` are dressed versions of Blender Studio's Human Base Meshes (CC0), kept as plain mesh data in `blender/src/`. Bandra's hills from NASA SRTM via Mapzen terrain tiles. Textures, sky, trees and the covered car in `marine-real.html`, and the textures and sky in `core-real.html`, are from Poly Haven (CC0).
 
 ### Models used by core-real.html
