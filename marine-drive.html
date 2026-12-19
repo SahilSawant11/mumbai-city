@@ -3557,7 +3557,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   return{step,shadow,over,pow,get players(){return P},get id(){return me}}})();
 const walkBtn=$('#walk');
 const enterWalk=()=>{if(!world)return;walk.on=true;tw=null;
-  if(!walk.started){walk.started=true;const p={x:206.9,z:4547.6},f={x:400,z:3600};bodyY=1e9;hero.position.set(p.x,gAt(p.x,p.z),p.z);walk.yaw=Math.atan2(f.x-p.x,f.z-p.z)}
+  if(!walk.started){walk.started=true;const p={x:353.5,z:2930},f={x:60,z:4700};bodyY=1e9;hero.position.set(p.x,gAt(p.x,p.z),p.z);walk.yaw=Math.atan2(f.x-p.x,f.z-p.z)}
   hero.visible=shadow.visible=true;hero.rotation.y=walk.yaw;showKeys();
   ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.16;look.dist=5.2;
   const p=hero.position;ctl.target.set(p.x,p.y+1.4,p.z);cam.position.set(p.x-Math.sin(walk.yaw)*7,p.y+3.4,p.z-Math.cos(walk.yaw)*7);
