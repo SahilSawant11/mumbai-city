@@ -176,18 +176,6 @@ if(matchMedia('(pointer:coarse)').matches){const J=$('#joy');let jid=null;
   e.stopPropagation();jid=e.pointerId;const w=J.offsetWidth||112;J.style.left=(e.clientX-w/2)+'px';J.style.top=(e.clientY-w/2)+'px';J.style.bottom='auto';
   try{J.setPointerCapture(e.pointerId)}catch(_){}},{capture:true});
  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>J.addEventListener(t,e=>{if(e.pointerId===jid){home();walk.joy.x=walk.joy.y=0;$('#knob').style.transform=''}}))}
-// minimap: a small round north-up map in the top right with you in the middle and an arrow for where the camera faces; hidden in standby
-{const mm=document.createElement('canvas'),g=mm.getContext('2d'),X0=-100,Z0=2600,S=4;mm.id='mmap';mm.width=mm.height=192;mm.setAttribute('aria-hidden','true');document.body.append(mm);let base=null,bc=null,row=0;
- // the map is drawn once, a strip at a time so the game never stalls: land, then roads
- const build=()=>{let W;try{W=world}catch(_){return}if(!W||!W.roads)return;if(!bc){bc=document.createElement('canvas');bc.width=325;bc.height=550;const c=bc.getContext('2d');c.fillStyle='#7fb7c9';c.fillRect(0,0,325,550)}
-  const c=bc.getContext('2d');c.fillStyle='#efe2c4';const e=Math.min(550,row+60);
-  for(let z=row;z<e;z+=2)for(let x=0;x<325;x+=2){try{if(W.isLand(X0+x*S+4,Z0+z*S+4))c.fillRect(x,z,2,2)}catch(_){}}row=e;if(row<550)return;
-  c.strokeStyle='#4a4450';c.lineCap='round';W.roads.forEach(l=>{c.lineWidth=Math.max(1,(l.w||7)/S*.9);c.beginPath();for(let k=0;k<l.length;k+=2){const x=(l[k]-X0)/S,z=(l[k+1]-Z0)/S;k?c.lineTo(x,z):c.moveTo(x,z)}c.stroke()});base=bc};
- setInterval(()=>{const B=document.body;if(!B.classList.contains('walking')||B.classList.contains('idle')||B.classList.contains('paused'))return;
-  if(!base){build();if(!base)return}const t=ctl.target,cx=(t.x-X0)/S,cz=(t.z-Z0)/S,R=45;
-  g.clearRect(0,0,192,192);g.save();g.beginPath();g.arc(96,96,96,0,7);g.clip();g.fillStyle='#7fb7c9';g.fillRect(0,0,192,192);g.drawImage(base,cx-R,cz-R,R*2,R*2,0,0,192,192);g.restore();
-  let dx=t.x-cam.position.x,dz=t.z-cam.position.z;const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
-  g.save();g.translate(96,96);g.rotate(Math.atan2(dz,dx));g.beginPath();g.moveTo(17,0);g.lineTo(-9,-11);g.lineTo(-4,0);g.lineTo(-9,11);g.closePath();g.fillStyle='#ffd21f';g.strokeStyle='#111014';g.lineWidth=4;g.lineJoin='round';g.stroke();g.fill();g.restore()},250)}
 // sound: every Web Audio context""")
 CSS=r"""
 /* ---- hud style (blender/patch_hud.py): an original comic-book look. Ink outlines, flat print colours, halftone dots,
@@ -352,10 +340,6 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 /* no controls card: the pause menu's Keyboard/Touch list and the in-game hint are hidden everywhere; the first-launch tutorial teaches the controls */
 .tabs,#kkey,#ktouch,#hint{display:none!important}
 
-/* minimap */
-#mmap{display:none;position:fixed;z-index:2;top:max(76px,calc(env(safe-area-inset-top) + 64px));right:max(18px,env(safe-area-inset-right));width:96px;height:96px;border-radius:50%;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);pointer-events:none;transition:opacity .6s}
-.walking #mmap{display:block}body.idle #mmap,body.paused #mmap{opacity:0}
-@media(pointer:coarse){#mmap{width:84px;height:84px}}
 /* chat: small, few lines, each message two lines at most */
 body .nt-feed{width:min(280px,calc(100% - 48px))}
 body .nt-feed div{font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
