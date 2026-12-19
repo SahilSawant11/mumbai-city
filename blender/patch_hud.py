@@ -30,11 +30,12 @@ R('<div id="hud"><div class="board"><h1><span lang="mr">मरीन ड्र�
 R('<div id="here" class="board">','<div id="here">')
 R('<button id="menu">Menu</button>','<button id="menu" aria-label="Menu"><i></i></button>')
 R('<h2 id="pt">Taking a break</h2>','<h2 id="pt">Paused</h2>')
+R('<div id="hint"></div><button id="ask"></button>','<button id="more" type="button" aria-label="More moves" aria-expanded="false"><i></i></button><div id="hint"></div><button id="ask"></button>')
 R('<div class="keys"><section><h3>On foot</h3>',
   '<div class="tabs" role="group" aria-label="Show controls for"><button type="button" data-k="key" aria-pressed="true">Keyboard</button><button type="button" data-k="touch" aria-pressed="false">Touch</button></div>\n'
   '<div class="keys" id="kkey"><section><h3>On foot</h3>')
 TOUCH=[('Move','Drag the left side'),('Look','Drag the right side'),('Sprint','Push the stick to the edge'),('Jump','Tap Jump (Up in the air)'),
-       ('Fly / Land','Tap Fly'),('Go down','Hold Down while flying'),('Punch, Kick','Tap, aims at the nearest person'),('Hug, Sit','Tap'),
+       ('Fly / Land','Tap ··· then Fly'),('Go down','Hold Down while flying'),('Punch','Tap, aims at the nearest person'),('Kick, Hug, Sit','Tap ··· then the move'),
        ('Board','Tap the prompt'),('Pause','Pause button, top right')]
 R('<div class="trip"><h3>Get off at</h3>',
   '<div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl>'+''.join('<dt>%s</dt><dd>%s</dd>'%t for t in TOUCH)+'</dl></section></div>\n'
@@ -48,7 +49,9 @@ R("hereEl.children[0].textContent=b[0];hereEl.children[1].textContent=b[1]}}};",
 R("$('#menu').addEventListener('click',()=>pause(true));",
   """$('#menu').addEventListener('click',()=>pause(true));
 {const tb=[...document.querySelectorAll('.tabs button')],pick=k=>{tb.forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$('#kkey').hidden=k!=='key';$('#ktouch').hidden=k!=='touch'};
- tb.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.k)));pick(matchMedia('(pointer:coarse)').matches?'touch':'key')}""")
+ tb.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.k)));pick(matchMedia('(pointer:coarse)').matches?'touch':'key')}
+{const mb=$('#more'),set=o=>{document.body.classList.toggle('more',o);mb.setAttribute('aria-expanded',o)};mb.addEventListener('click',()=>set(!document.body.classList.contains('more')));
+ document.querySelectorAll('#mvs [data-mv]:not([data-mv=punch]),#swing').forEach(b=>b.addEventListener('pointerup',()=>setTimeout(()=>set(false),120))) }""")
 # player names in chat were darkened for a white panel; the panel is dark now
 R(".offsetHSL(0,0,-.18).getHexString()",".offsetHSL(0,0,.12).getHexString()")
 
@@ -104,23 +107,31 @@ body:not(.walking) #here{visibility:hidden}
 .nt-feed{top:calc(max(14px,env(safe-area-inset-top)) + 4px);width:min(380px,calc(100% - 300px))}
 .nt-feed div{border-radius:0;clip-path:var(--cut);background:rgba(11,7,24,.78);border:1px solid var(--line);color:var(--cream);font:600 14px/1.3 var(--ft)}
 @media(max-width:700px){.nt-feed{top:calc(max(14px,env(safe-area-inset-top)) + 56px);width:calc(100% - 24px)}}
-/* phone controls: dark round buttons with a neon ring, in an arc around Jump */
-#joy{background:radial-gradient(circle,rgba(12,8,24,.15) 40%,rgba(12,8,24,.45));border:2px solid var(--cy);box-shadow:0 0 0 3px rgba(12,8,24,.45),0 0 14px rgba(45,226,230,.35)}
-#knob{background:var(--neon);border:3px solid var(--ink)}
-#jump,#swing,#down,#mvs button{background:radial-gradient(circle at 50% 32%,rgba(46,34,82,.9),rgba(11,7,24,.9));color:var(--cream);border:2px solid var(--cy);border-radius:50%;
- box-shadow:0 0 0 3px rgba(12,8,24,.5),0 0 12px rgba(45,226,230,.35);font:400 15px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;transition:transform .06s}
-#jump:active,#swing:active,#down:active,#mvs button:active{background:var(--neon);color:var(--ink);border-color:var(--ink);transform:scale(.93)}
-#jump{right:22px;bottom:30px;width:88px;height:88px;border-width:3px;border-color:var(--neon);font-size:19px;box-shadow:0 0 0 3px rgba(12,8,24,.5),0 0 14px rgba(255,225,77,.4)}
-#swing{right:36px;bottom:152px;width:60px;height:60px;background:radial-gradient(circle at 50% 32%,rgba(46,34,82,.9),rgba(11,7,24,.9))}
-#down{right:139px;bottom:39px;width:70px;height:70px}
-#mvs button{font-size:14px}
-#mvs [data-mv=punch]{right:139px;bottom:39px;width:70px;height:70px;border-width:2px;border-color:var(--pk);font-size:17px;box-shadow:0 0 0 3px rgba(12,8,24,.5),0 0 12px rgba(255,61,129,.45)}
-#mvs [data-mv=kick]{right:112px;bottom:120px;width:60px;height:60px;font-size:15px;border-color:var(--pk);box-shadow:0 0 0 3px rgba(12,8,24,.5),0 0 12px rgba(255,61,129,.4)}
-#mvs [data-mv=hug]{right:133px;bottom:222px;width:50px;height:50px;font-size:13px}
-#mvs [data-mv=sit]{right:58px;bottom:244px;width:50px;height:50px;font-size:13px}
-@media(pointer:coarse){#here{right:auto;left:max(18px,env(safe-area-inset-left));top:max(70px,env(safe-area-inset-top));bottom:auto;text-align:left;transform:translateX(-24px)}#ask{bottom:300px}
- .walking.flying #alt{top:70px}}
-@media(pointer:coarse) and (max-height:500px){#ask{bottom:24px}#here{top:12px;left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 60px)}#here span{font-size:28px}#here b{font-size:17px}.walking.flying #alt{top:62px}}
+/* phone controls: as few as possible. Jump and Punch only; Fly, Kick, Hug and Sit sit behind a small dots button */
+#joy{width:112px;height:112px;background:rgba(12,8,24,.18);border:1.5px solid rgba(255,244,220,.35);box-shadow:none;opacity:.75}
+#knob{left:34px;top:34px;width:40px;height:40px;background:rgba(255,244,220,.9);border:0;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#jump,#swing,#down,#mvs button,#more{background:rgba(12,8,24,.42);color:var(--cream);border:1.5px solid rgba(255,244,220,.45);border-radius:50%;box-shadow:none;
+ font:700 12px/1 var(--ft);letter-spacing:.12em;text-transform:uppercase;transition:transform .06s,background .06s}
+#jump:active,#swing:active,#down:active,#mvs button:active,#more:active{background:var(--neon);color:var(--ink);border-color:var(--neon);transform:scale(.94)}
+#jump{right:24px;bottom:30px;width:68px;height:68px;font-size:13px}
+#mvs [data-mv=punch]{right:104px;bottom:36px;width:54px;height:54px;font-size:11px;border-width:1.5px}
+#down{right:104px;bottom:36px;width:54px;height:54px;font-size:11px}
+#more{display:none;position:fixed;z-index:2;right:40px;bottom:112px;width:36px;height:36px;min-height:36px;padding:0;touch-action:none}
+#more i,#more i::before,#more i::after{position:absolute;top:16px;width:4px;height:4px;border-radius:50%;background:var(--cream)}
+#more i{left:16px}#more i::before,#more i::after{content:'';top:0}#more i::before{left:-8px}#more i::after{left:8px}
+body.more #more{background:var(--cream)}body.more #more i,body.more #more i::before,body.more #more i::after{background:var(--ink)}
+/* the tray: small pills stacked above the dots, shown only while open */
+#swing,#mvs [data-mv=kick],#mvs [data-mv=hug],#mvs [data-mv=sit]{right:24px;width:auto;min-width:68px;height:34px;min-height:34px;padding:0 14px;border-radius:17px;font-size:11px}
+#swing{bottom:160px}#mvs [data-mv=kick]{bottom:202px}#mvs [data-mv=hug]{bottom:244px}#mvs [data-mv=sit]{bottom:286px}
+@media(pointer:coarse){.walking:not(.flying) #more{display:block}
+ body:not(.more) #mvs [data-mv=kick],body:not(.more) #mvs [data-mv=hug],body:not(.more) #mvs [data-mv=sit],.walking:not(.flying):not(.more) #swing{display:none}
+ .walking.flying #swing{bottom:112px}
+ #here{right:auto;left:max(18px,env(safe-area-inset-left));top:max(64px,env(safe-area-inset-top));bottom:auto;text-align:left;transform:translateX(-24px)}#here span{font-size:28px}#here b{font-size:16px}
+ #ask{bottom:120px;min-height:40px;font-size:14px}.walking.flying #alt{top:64px}
+ #menu{width:40px;height:40px;min-height:40px}#menu i{left:13px;top:12px;width:4px;height:14px;box-shadow:8px 0 0 var(--cream)}
+ .nt-bar{right:calc(max(16px,env(safe-area-inset-right)) + 48px);gap:6px}.nt-bar button{height:40px;min-height:40px;padding:0 11px;font-size:12px}}
+@media(pointer:coarse) and (max-height:500px){#ask{bottom:20px}#here{top:12px;left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 56px)}#here span{font-size:22px}#here b{font-size:14px}.walking.flying #alt{top:56px}
+ #swing{bottom:150px}#mvs [data-mv=kick]{bottom:190px}#mvs [data-mv=hug]{right:104px;bottom:150px}#mvs [data-mv=sit]{right:104px;bottom:190px}}
 /* pause menu */
 #pause{background:rgba(8,5,18,.74)}
 @media(pointer:fine){#pause{background:radial-gradient(circle,rgba(255,61,129,.16) 1.4px,transparent 1.9px) 0 0/9px 9px,rgba(8,5,18,.74)}}
