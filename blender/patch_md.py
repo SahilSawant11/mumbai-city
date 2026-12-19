@@ -2,7 +2,7 @@
 # Run after patch_real.py. Writes marine-drive.html, data/md.json, models/md-landmarks.json, assets/md/*.webp. blender/md_dist.sh then packs dist/marine-drive.
 import json,re,os,subprocess
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-Z0,Z1=2900,4480                      # where you can go, along the bay
+Z0,Z1=2900,5250                      # where you can go, along the bay and round Nariman Point
 C=json.load(open(ROOT+'/data/city-core.json'))
 cen=lambda q:(sum(q[::2])/(len(q)//2),sum(q[1::2])/(len(q)//2))
 ids=[706,707,693,392,393,391,1127,3940,835,1109,1094,1119,383,381,380,384,376,4119,4142,382,372,4123,4134,378,1069,4132,1038,1054,986,969]
@@ -13,7 +13,7 @@ for i,b in enumerate(C['b']):
     C['b'][i]=[0,0]+[round(x,1),round(z,1)]*3
 C['f']=[f for f in C['f'] if f[1]<1150 and 2150<f[2]<5100]
 inb=lambda x,z,m:150-m<x<800+m and Z0-m<z<Z1+m
-near=lambda l,m:any(inb(l[i],l[i+1],m) for i in range(0,len(l),2))
+near=lambda l,m:any(inb(l[i],l[i+1],m) and (l[i+1]<4740 or l[i]<730) for i in range(0,len(l),2))   # round Nariman Point only the roads near the playable part
 for k in C['roads']:
     ix=[i for i,l in enumerate(C['roads'][k]) if near(l,260)]
     if C.get('ow') and k in C['ow']: C['ow'][k]=[C['ow'][k][i] for i in ix]
@@ -21,7 +21,7 @@ for k in C['roads']:
 C['rail']=[l for l in C['rail'] if near(l,400)]
 C['bridges']=[l for l in C['bridges'] if near(l,200)]
 C.pop('pf',None); C['lm']={}
-C['meta']['core']=[-60,2650,1000,2100]
+C['meta']['core']=[-260,2650,1200,2600]   # detailed ground and street props, down to the tip of Nariman Point
 json.dump(C,open(ROOT+'/data/md.json','w'),separators=(',',':'))
 L=json.load(open(ROOT+'/models/landmarks-core.json'))
 for k in('CST','Taj','BMC','Museum','Gateway'): L.pop(k,None)
@@ -54,18 +54,18 @@ R("#labs{position:fixed;","#labs{display:none;position:fixed;")
 W=C['wall']; LA=lambda z:18.97-z/110574; import math; KX=111320*math.cos(math.radians(18.97)); LO=lambda x:72.82+x/KX
 P=[(W[i],W[i+1]) for i in range(0,len(W),2)]
 def at(z):
-    i=min(range(1,len(P)-1),key=lambda i:abs(P[i][1]-z)+(0 if P[i][0]>100 else 1e4)); (x0,z0),(x1,z1)=P[i-1],P[i+1]; l=math.hypot(x1-x0,z1-z0); nx,nz=(z1-z0)/l,-(x1-x0)/l
+    i=min(range(1,len(P)-1),key=lambda i:abs(P[i][1]-z)+(0 if P[i][0]>100 or P[i][1]>2700 else 1e4)); (x0,z0),(x1,z1)=P[i-1],P[i+1]; l=math.hypot(x1-x0,z1-z0); nx,nz=(z1-z0)/l,-(x1-x0)/l
     if nx<0: nx,nz=-nx,-nz
     return P[i][0]+nx*8,P[i][1]+nz*8
 V=[]
-for en,mr,z,to in(('Flyover end','फ्लायओव्हर',2990,3300),('Wankhede','वानखेडे',3400,3100),('Churchgate end','चर्चगेट',3850,3500),('Nariman Point end','नरीमन पॉइंट',4380,4000)):
+for en,mr,z,to in(('Flyover end','फ्लायओव्हर',2990,3300),('Wankhede','वानखेडे',3400,3100),('Churchgate end','चर्चगेट',3850,3500),('Nariman Point','नरीमन पॉइंट',4880,4300)):
     (x,zz),(x2,z2)=at(z),at(to); V.append(f"['{en}','{mr}',L({LA(zz-60 if to<z else zz+60):.6f},{LO(x-45):.6f},16),L({LA(z2):.6f},{LO(x2+45):.6f},8),[{LA(zz):.6f},{LO(x):.6f}],[{LA(z2):.6f},{LO(x2):.6f}],0,0,1]")
 a=s.index("const VW=[["); b=s.index("START=2;",a); s=s[:a]+"const VW=["+",\n  ".join(V)+"],START=1;"+s[b+8:]
 # the edge: a soft stop with a word about it, a ceiling for flying
-a=s.index("const HERE=["); edge=[[round(x,1),round(z,1)] for x,z in P if x>100 and Z0-40<z<Z1+60][::6]
+a=s.index("const HERE=["); edge=[[round(x,1),round(z,1)] for x,z in P if Z0-40<z<Z1+60][::6]
 s=s[:a]+"""const EDGE=%s.sort((a,b)=>a[1]-b[1]),edgeX=z=>{let i=1;while(i<EDGE.length-1&&EDGE[i][1]<z)i++;const a=EDGE[i-1],b=EDGE[i],t=Math.max(0,Math.min(1,(z-a[1])/(b[1]-a[1]||1)));return a[0]+(b[0]-a[0])*t};
-let edT=0;const edgeEl=document.createElement('div');edgeEl.style.cssText='position:fixed;z-index:2;left:50%%;bottom:120px;transform:translateX(-50%%);font-weight:700;font-size:18px;text-shadow:0 1px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center';edgeEl.textContent='Marine Drive ends here for now';document.body.appendChild(edgeEl);
-const edge=(x,y,z,v)=>{const Z=Math.max(%d,Math.min(%d,z)),e=edgeX(Z),X=Math.max(e-260,Math.min(e+215,x)),Y=Math.min(y,130);if(X!==x)v.x=0;if(Z!==z)v.z=0;if(Y!==y&&v.y>0)v.y=0;const hit=X!==x||Z!==z;if(hit)edT=performance.now();const o=performance.now()-edT<1400&&edT?'1':'0';if(edgeEl.style.opacity!==o)edgeEl.style.opacity=o;return[X,Y,Z]};
+let edT=0;const edgeEl=document.createElement('div');edgeEl.style.cssText='position:fixed;z-index:2;left:50%%;bottom:120px;transform:translateX(-50%%);font-weight:700;font-size:18px;text-shadow:0 1px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center';edgeEl.textContent='The map ends here for now';document.body.appendChild(edgeEl);
+const edge=(x,y,z,v)=>{const Z=Math.max(%d,Math.min(%d,z)),e=edgeX(Z),X=Math.max(e-260,Math.min(Math.max(e+215,470),x)),Y=Math.min(y,130);if(X!==x)v.x=0;if(Z!==z)v.z=0;if(Y!==y&&v.y>0)v.y=0;const hit=X!==x||Z!==z;if(hit)edT=performance.now();const o=performance.now()-edT<1400&&edT?'1':'0';if(edgeEl.style.opacity!==o)edgeEl.style.opacity=o;return[X,Y,Z]};
 """%(json.dumps(edge),Z0,Z1)+s[a:]
 R("  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;","  [nx,ny,nz]=edge(nx,ny,nz,v);\n  const g=gAt(nx,nz);\n  if(walk.fly){walk.onG=false;")
 # ---------------------------------------------------------------- phones: a lighter page so iPhone Safari does not run out of memory and reload
