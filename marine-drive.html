@@ -213,7 +213,7 @@ body .nt-bar{display:none!important}
 /* standby */
 body.idle #here,body.idle #menu,body.idle #joy,body.idle #jump,body.idle #swing,body.idle #down,body.idle #mvs,body.idle #more,body.idle #ask,body.idle #hint,body.idle #alt,body.idle .nt-bar,body.idle .nt-feed,body.idle #edge,body.idle #labs,body.idle #toast,body.idle #cred,body.idle .nt-chat{opacity:0!important;pointer-events:none;transition:opacity 1.2s}
 #idl{display:none!important}
-#cut{position:fixed;inset:0;z-index:1;background:#0b0812;opacity:0;pointer-events:none;transition:opacity .35s}#cut.on{opacity:1}
+#cut{position:fixed;inset:0;z-index:1;background:#0b0812;opacity:0;pointer-events:none;transition:opacity 1.2s ease-in-out}#cut.on{opacity:1}
 #idl{position:fixed;z-index:2;left:max(32px,env(safe-area-inset-left));bottom:max(36px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .3s;transform:none;transform-origin:left bottom}
 body.idle #idl{opacity:1;transition:opacity 1.8s .6s}
 #idl b{display:inline-block;margin-bottom:6px;padding:2px 10px 0;font:800 18px/1.2 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
@@ -270,6 +270,9 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 @media(max-width:600px){.logo{font-size:58px}.logo span{font-size:20px}#hud{left:20px;bottom:44px}h2{font-size:40px}.keys{grid-template-columns:minmax(0,1fr)}#ktouch dl{grid-template-columns:110px minmax(0,1fr)}}
 @media(max-height:520px){.logo{font-size:48px}.logo span{font-size:17px;margin-bottom:4px}.tag{display:none}#hud{bottom:30px}.logo{margin-bottom:16px}.go{min-height:50px;font-size:26px}}
 @media(prefers-reduced-motion:reduce){#here,.go{transition:none}}
+
+/* no controls card: the pause menu's Keyboard/Touch list and the in-game hint are hidden everywhere; the first-launch tutorial teaches the controls */
+.tabs,#kkey,#ktouch,#hint{display:none!important}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="labs"></div><div id="cut" aria-hidden="true"></div><div id="idl" aria-hidden="true"><b lang="mr"></b><span></span><small></small></div>
@@ -3641,18 +3644,19 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
 // Marine Drive, a high wide shot over the bay, a low one along the sea wall), each about 8 s with a slow orbit and push-in and a
 // short fade between shots. It is only a camera: traffic, crowds, trains and the sea carry on as they are. Any input brings the
 // camera straight back to you, because the real camera is kept and put back before every frame.
-self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion();let was=false,t=0,i=-1,shot=null,sh=null;const D=8,F=.4,cut=$('#cut');
+self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=new THREE.Vector3();let was=false,t=0,i=-1,shot=null,sh=null;const D=18,F=1.2,cut=$('#cut');
  const build=()=>{sh=VW.map(w=>({c:w[2].clone(),g:w[3].clone()}));if(VW.length>3){sh.push({c:VW[3][2].clone().setY(140),g:VW[0][3].clone()});sh.push({c:VW[0][2].clone().setY(7),g:VW[3][3].clone()})}},
   pick=()=>{let n;do n=Math.floor(Math.random()*sh.length);while(n===i&&sh.length>1);i=n;shot=sh[n];t=0};
  return{pre(){if(was){cam.position.copy(real);cam.quaternion.copy(rq)}},
   post(dt){const I=self.IDLE,on=I&&I.on;
    if(!on){if(was){was=false;shot=null;i=-1;cut.classList.remove('on')}return}
    real.copy(cam.position);rq.copy(cam.quaternion);was=true;I.t=(I.t||0)+dt;
-   if(I.t<6)return;
+   if(I.t<F){cut.classList.add('on');return}
    if(!sh)build();if(!shot)pick();t+=dt;if(t>D)pick();
-   const k=t/D,a=(k-.5)*.3,c=shot.c,g=shot.g,dx=c.x-g.x,dz=c.z-g.z,ca=Math.cos(a),sa=Math.sin(a),pu=1-.12*k;
-   cam.position.set(g.x+(dx*ca-dz*sa)*pu,c.y+(g.y-c.y)*.1*k,g.z+(dx*sa+dz*ca)*pu);cam.lookAt(g);
-   cut.classList.toggle('on',t>D-F||t<.25)}}})();
+   const k=t/D,c=shot.c,g=shot.g,pu=1-.02*k,d=Math.hypot(c.x-g.x,c.y-g.y,c.z-g.z),h=Math.min(.6,d*.004),w=(f,p)=>Math.sin(t*f+p)+.5*Math.sin(t*f*2.3+p*1.7);
+   cam.position.set(g.x+(c.x-g.x)*pu+h*w(.31,0),c.y+h*.6*w(.43,2),g.z+(c.z-g.z)*pu+h*w(.27,4));
+   hg.set(g.x+h*1.5*w(.22,1),g.y+h*w(.35,3),g.z+h*1.5*w(.19,5));cam.lookAt(hg);
+   cut.classList.toggle('on',t>D-F||t<.15)}}})();
 // full screen: the Fullscreen API where there is one; iPhone Safari has none for pages, so there the tip says to add it to the home screen
 {const d=document,el=d.documentElement,B=d.body,can=!!(el.requestFullscreen||el.webkitRequestFullscreen),app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
   on=()=>!!(d.fullscreenElement||d.webkitFullscreenElement),
@@ -3766,7 +3770,7 @@ const stepWalk=dt=>{
   if(walk.swing){hero.updateMatrixWorld(true);HA.hand?HA.hand.getWorldPosition(hand):hand.copy(p).setY(p.y+2.1);dv.copy(walk.swing.A).sub(hand);const L=dv.length();
     rope.visible=true;rope.position.copy(hand);rope.quaternion.setFromUnitVectors(UP,dv.normalize());rope.scale.set(1,L,1)}else rope.visible=false;
   if(self.IDLECAM)self.IDLECAM.pre();ctl.target.set(p.x,p.y+1.6-MOVES.low(),p.z);
-  if(self.IDLE&&self.IDLE.on){look.yaw+=dt*.06;look.pitch+=(.16-look.pitch)*Math.min(1,dt*.4)}else if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;look.yaw+=Math.atan2(Math.sin(w-look.yaw),Math.cos(w-look.yaw))*Math.min(1,dt*2)}
+  if(self.IDLE&&self.IDLE.on){look.pitch+=(.16-look.pitch)*Math.min(1,dt*.4)}else if(hs>1.5&&performance.now()-look.last>1200){const w=walk.yaw+Math.PI;look.yaw+=Math.atan2(Math.sin(w-look.yaw),Math.cos(w-look.yaw))*Math.min(1,dt*2)}
   {const cp=Math.cos(look.pitch),dist=look.dist*(walk.fly?.82:1+Math.min(.6,v.length()/60)),tx=ctl.target.x,ty=ctl.target.y,tz=ctl.target.z,ex=Math.sin(look.yaw)*cp,ey=Math.sin(look.pitch),ez=Math.cos(look.yaw)*cp;
    let dd=dist;for(let st=1;st<=14;st++){const f=dist*st/14,x=tx+ex*f,y=ty+ey*f,z=tz+ez*f;if(world.topAt(x,z)>y-.5||y<gAt(x,z)+.3){dd=Math.max(3,f-.8);break}}
    dv.set(tx+ex*dd,ty+ey*dd,tz+ez*dd);{const cl=Math.min(world.ceilAt(dv.x,dv.z,p.y),world.ceilAt(p.x,p.z,p.y)<1e8&&dd<14?world.ceilAt(p.x,p.z,p.y):1e9);if(dv.y>cl-.5)dv.y=cl-.5}if(walk.fly){cam.position.x+=(p.x-ox)*.9;cam.position.y+=(p.y-oy)*.9;cam.position.z+=(p.z-oz)*.9}{const sh=walk.fly||walk.swing?0:.55*Math.min(1,dd/dist),rx=Math.cos(look.yaw),rz=-Math.sin(look.yaw);look.sh+=((world.topAt(dv.x+rx*sh*1.6,dv.z+rz*sh*1.6)>dv.y-.4?0:sh)-look.sh)*Math.min(1,dt*6);dv.x+=rx*look.sh;dv.z+=rz*look.sh;cam.position.lerp(dv,1-Math.exp(-dt*14));aim.set(ctl.target.x+rx*look.sh,ctl.target.y,ctl.target.z+rz*look.sh);cam.lookAt(aim)}if(walk.fly)cam.rotateZ(walk.bank*.16*Math.cos(walk.yaw-look.yaw))}
