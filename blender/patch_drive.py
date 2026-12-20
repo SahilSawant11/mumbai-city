@@ -29,7 +29,7 @@ R("if(e.code==='KeyF'&&!e.repeat)setFly(!walk.fly);","if(e.code==='KeyF'&&!e.rep
 R("const exitWalk=()=>{pause(false);walk.ride=walk.boat=null;","const exitWalk=()=>{pause(false);walk.ride=walk.boat=null;if(self.DRIVE)DRIVE.reset();")
 # no punches, kicks, hugs or getting hit while in a car
 R("const able=()=>walk.on&&!walk.pause&&!walk.fly&&!walk.swing&&!walk.ride&&!walk.boat;","const able=()=>walk.on&&!walk.pause&&!walk.fly&&!walk.swing&&!walk.ride&&!walk.boat&&!walk.drive;")
-R("const hitMe=(dx,dz)=>{if(!walk.on||walk.fly||walk.ride||walk.boat)return;","const hitMe=(dx,dz)=>{if(!walk.on||walk.fly||walk.ride||walk.boat||walk.drive)return;")
+R("const hitMe=(dx,dz)=>{if(!walk.on||walk.fly||walk.ride||walk.boat","const hitMe=(dx,dz)=>{if(!walk.on||walk.fly||walk.ride||walk.boat||walk.drive")
 # traffic: waits for player cars; the walking-hero check is off while you drive; player cars drawn once per frame
 R("if(walk.on){const hp=hero.position,","if(self.DRIVE)DRIVE.block(k,x,z,dx,dz,S);if(walk.on&&!walk.drive){const hp=hero.position,")
 R("a.needsUpdate=true;carBody.instanceMatrix.needsUpdate=","if(self.DRIVE){DRIVE.idle(dt);DRIVE.draw()}a.needsUpdate=true;carBody.instanceMatrix.needsUpdate=")
