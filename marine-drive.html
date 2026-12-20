@@ -293,7 +293,7 @@ body .nt-soc a{color:var(--ink)}.nt-err{color:var(--red)}
 <div class="keys" id="kkey"><section><h3>On foot</h3><dl id="kf"></dl></section><section><h3>In the air</h3><dl id="ka"></dl></section></div>
 <div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag on the left</dd><dt>Look</dt><dd>Drag on the right, any speed</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Punch</dt><dd>Tap on the right</dd><dt>Kick</dt><dd>Double tap</dd><dt>Jump</dt><dd>Flick up</dd><dt>Fly</dt><dd>Flick up again while in the air</dd><dt>Sit</dt><dd>Flick down</dd><dt>Hug</dt><dd>Press and hold</dd><dt>Up, down</dt><dd>Flick up or down while flying</dd><dt>Land</dt><dd>Double tap while flying</dd><dt>Menu</dt><dd>Two-finger tap, or the dot top right</dd><dt>Board</dt><dd>Tap the prompt</dd></dl></section></div>
 <div class="trip"><h3>Get off at</h3><div id="stops" class="line"></div></div>
-<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="prof" type="button">Profile</button><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
+<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="store" type="button">Store</button><button id="prof" type="button">Profile</button><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -3003,8 +3003,97 @@ const heroMat=()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,ski
     {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(hB),hy=dFdy(hB),nf=1.-smoothstep(3.,10.,length(vWs-cameraPosition));vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gr=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-nf*gr);}`)
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {float s=shF(vWs+vec3(0.,.04,0.));reflectedLight.directDiffuse*=s;reflectedLight.directSpecular*=s;vec3 V=normalize(vViewPosition);float rm=pow(1.-max(dot(V,normal),0.),3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*uZen*.12+rm*(uZen*.28+directionalLights[0].color*.20*s)*(.35+.65*smoothstep(-.3,.6,normal.y));}`)};return m};
+// ---- outfits (blender/real_fit.js, put in front of heroSkin by blender/patch_style.py)
+// Every outfit recolours the one hero texture (assets/real/hero/body_c.webp) in the shader: the hoodie's main colour, its light
+// panels, its dark trim, the jeans and the sneakers each get a colour of their own, keeping the cloth's folds and weave from the
+// texture. Skin, face and cap are untouched. Some outfits add a pattern: pinstripe or quilting. Nothing new to download.
+// Regions come from the texture's layout and colours (side columns = sleeves and legs, legs in the top 43%, saturated blue = hoodie,
+// near black = trim, light grey = panels). blender/fit_shots.js draws the outfits with this same shader for the pictures in docs/store.
+// Each body material (yours and every other player's) gets its own uniforms, so everyone can wear something different.
+// Free outfits: anyone. Premium outfits (made-up labels, no real brands): shown and tried on in the store, not worn yet; see docs/store-plan.md.
+// Creator outfits (ids starting creator-): all black with a long cape and a deep hood, an original design. Only the game's creator can
+// wear them: the room server (server/worker.js) says who that is and drops the id for anyone else, so others never see it on a pretender.
+// The cape and hood are plain meshes riding the chest and head bones; the cape swings back as you speed up. The cap's brim hides under the hood.
+const FIT=(()=>{
+  // id, name, label, premium, [hoodie, panels, trim, trousers, shoes], pattern (0 none, 1 pinstripe, 2 quilted), pattern on trousers, jacket roughness (0 keeps)
+  const L=[
+    ['orig','Original','Dusk Basics',0,null],
+    ['monsoon','Monsoon','Dusk Basics',0,['#56603a','#ebe3cc','#26261f','#1d1d20','#f2efe6'],0,0,0],
+    ['chowpatty','Chowpatty','Dusk Basics',0,['#b0502a','#f0dcc0','#2b1a14','#c4b08a','#f4f0e8'],0,0,0],
+    ['nightshift','Night Shift','Dusk Basics',0,['#1d1d21','#3b3b41','#0c0c0e','#19191c','#26262a'],0,0,0],
+    ['marigold','Marigold','Dusk Basics',0,['#dfa226','#fbf6ea','#1a1814','#55575c','#f5f2ea'],0,0,0],
+    ['seaface','Sea Face','Dusk Basics',0,['#ece4d4','#d2c0a0','#7c5c3e','#efeae0','#b07e52'],0,0,0],
+    ['noirquilt','Noir Quilt','Maison Kaali',1,['#151518','#202024','#a8853c','#141416','#121214'],2,0,.5],
+    ['velvettide','Velvet Tide','Velour Saagar',1,['#5c1426','#2a0c12','#a8853c','#1a1a1c','#f4efe6'],0,0,.95],
+    ['ivorypin','Ivory Pinstripe','Noor Atelier',1,['#eee5d0','#e0d2b6','#4a3a2a','#b99d74','#5a3a22'],1,1,0],
+    ['emerald','Emerald Hour','Kajal & Co.',1,['#0f4a38','#0b2c22','#a8853c','#111113','#111113'],2,0,.55],
+    // creator only: [body colours], cape [outside, lining, edge]
+    ['creator-regent','Night Regent','Creator',2,['#121214','#1b1b1f','#6b7078','#0e0e10','#0e0e10'],0,0,.6,['#0d0d0f','#25272c','#6b7078']],
+    ['creator-ember','Ember Sovereign','Creator',2,['#121214','#1b1b1f','#8e1b12','#0e0e10','#0e0e10'],0,0,.6,['#0d0d0f','#4a0d08','#a3241a']],
+    ['creator-gold','Black Throne','Creator',2,['#121214','#1b1b1f','#9a7a34','#0e0e10','#0e0e10'],0,0,.6,['#0d0d0f','#2b2416','#9a7a34']]];
+  const list=L.map(([id,name,label,premium,c,pt,pp,ro,cape])=>({id,name,label,premium:premium===1,creator:premium===2,c,pt:pt||0,pp:pp||0,ro:ro||0,cape:cape||null})),by=new Map(list.map(f=>[f.id,f]));
+  const U=new WeakMap();
+  const u=m=>{let x=U.get(m);if(!x){x={uFA:{value:new THREE.Color()},uFB:{value:new THREE.Color()},uFC:{value:new THREE.Color()},uFP:{value:new THREE.Color()},uFS:{value:new THREE.Color()},uFX:{value:new THREE.Vector4()}};U.set(m,x)}return x};
+  // put an outfit on one body material (unknown or Original: the texture as it is)
+  const set=(m,id)=>{const x=u(m),f=by.get(id);if(!f||!f.c){x.uFX.value.set(0,0,0,0);return}
+    ['uFA','uFB','uFC','uFP','uFS'].forEach((k,i)=>x[k].value.set(f.c[i]));x.uFX.value.set(1,f.pt,f.pp,f.ro)};
+  // ---- cape and hood: built once in the model's bind pose, then hung on each skeleton's chest and head bones
+  const G={};let gm=null;const capes=new Set();
+  const grid=(nu,nv,f)=>{const p=[],uv=[],ix=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu,v=j/nv;p.push(...f(u,v));uv.push(u,v)}
+    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;ix.push(a,c,b,b,c,d)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g};
+  // the cape, measured from its top at the shoulders (the pivot it swings on): round the back, wider and further back as it falls, in soft folds
+  const CP=[0,1.52,-.1];
+  G.cape=()=>grid(22,24,(u,v)=>{const a=(u-.5)*Math.PI*.8,fo=Math.sin(a*9)*.022*v*v,rx=.2+v*.24+fo,rz=.165+v*.14+fo;
+    return[Math.sin(a)*rx-CP[0],1.52-v*1.42-CP[1],-Math.cos(a)*rz-v*.06-CP[2]]});
+  // the hood: closed over the top and forehead, open round the face, down to the neck
+  G.hood=()=>grid(26,16,(u,v)=>{const ph=v*2.3,w=Math.PI*.42*Math.min(1,Math.max(0,(ph-.3)/.9)),th=(u-.5)*2*(Math.PI-w),r=.172+Math.max(0,ph-1.6)*.05;
+    return[Math.sin(ph)*Math.sin(th)*r,1.69+Math.cos(ph)*r*1.1,-Math.sin(ph)*Math.cos(th)*r*1.06+.012]});
+  const capeMat=f=>{const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.72,metalness:0,color:0xffffff}),c=f.cape.map(x=>new THREE.Color(x));
+    m.onBeforeCompile=q=>{q.uniforms.cO={value:c[0]};q.uniforms.cL={value:c[1]};q.uniforms.cE={value:c[2]};
+      q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 cO,cL,cE;').replace('#include <color_fragment>',
+      `#include <color_fragment>
+      {vec2 e=min(vUv,1.-vUv);float ed=1.-smoothstep(.012,.03,min(e.x,1.-vUv.y));vec3 k=gl_FrontFacing?cL:cO;diffuseColor.rgb*=mix(k,cE,ed*step(.001,vUv.y));}`)};
+    m.defines={USE_UV:''};m.customProgramCacheKey=()=>'fitcape';return m};
+  const bone=(root,n)=>{let b=null,sm=null;root.traverse(o=>{if(o.name===n&&o.isBone)b=o;if(o.isSkinnedMesh&&!sm)sm=o});return b&&sm?{b,sm,i:sm.skeleton.bones.indexOf(b)}:null};
+  // bind-pose point in bone space: boneInverse x bindMatrix (both from the skinned mesh), so the piece moves exactly like the skin under it
+  const local=x=>new THREE.Matrix4().multiplyMatrices(x.sm.skeleton.boneInverses[x.i],x.sm.bindMatrix);
+  const gear=(root,f)=>{const old=root.userData.fitGear;if(old){old.forEach(o=>{o.parent&&o.parent.remove(o);capes.delete(o);if(o.userData.mat)o.userData.mat.dispose()});root.userData.fitGear=null}
+    if(!f||!f.cape)return;const ch=bone(root,'chest'),hd=bone(root,'head');if(!ch||!hd)return;const m=capeMat(f),out=[];
+    G.c=G.c||G.cape();G.h=G.h||G.hood();
+    const pv=new THREE.Group(),cm=new THREE.Mesh(G.c,m);pv.matrixAutoUpdate=false;pv.add(cm);pv.userData={mat:m,L:local(ch).multiply(new THREE.Matrix4().makeTranslation(...CP)),ph:Math.random()*6,sw:0,last:null};
+    cm.frustumCulled=false;ch.b.add(pv);capes.add(pv);out.push(pv);
+    const hm=new THREE.Mesh(G.h,m),L=local(hd);hm.matrixAutoUpdate=false;hm.matrix.copy(L);hm.frustumCulled=false;hd.b.add(hm);out.push(hm);
+    root.userData.fitGear=out;swing(pv,0)};
+  // the cape swings back with speed, and breathes a little standing still
+  const wp=new THREE.Vector3(),RX=new THREE.Matrix4();let lt=0;
+  const swing=(pv,dt)=>{const d=pv.userData;pv.getWorldPosition(wp);let sp=0;if(d.last&&dt>0)sp=Math.hypot(wp.x-d.last.x,wp.z-d.last.z,(wp.y-d.last.y)*.5)/dt;d.last=d.last||new THREE.Vector3();d.last.copy(wp);
+    d.sw+=(Math.min(1.05,sp*.075)-d.sw)*Math.min(1,dt*4);const a=d.sw+.04+Math.sin(performance.now()/1000*1.6+d.ph)*(.025+d.sw*.05);pv.matrix.copy(d.L).multiply(RX.makeRotationX(a))};
+  const tick=t=>{const dt=lt?Math.min(.1,(t-lt)/1000):0;lt=t;for(const pv of capes){let o=pv;while(o.parent)o=o.parent;if(!o.isScene){capes.delete(pv);continue}swing(pv,dt)}requestAnimationFrame(tick)};requestAnimationFrame(tick);
+  // put an outfit on a whole model: yours (col null) or another player's (col: their colour; with Original they keep a touch of it
+  // on the suit, as before). root: the skinned model, for the cape and hood; head: the cap's brim hides under the hood.
+  const wear=(root,mats,id,col)=>{const f=by.get(id);for(const m of mats){if(m.isMeshBasicMaterial)continue;
+      if(m.roughness>.7){if(col){m.color.setHex(0xe6e6ea);if(!f||!f.c)m.color.lerp(col,.35)}set(m,f&&f.c?id:'')}else u(m).uFX.value.set(f&&f.cape?2:0,0,0,0)}
+    if(root)gear(root,f)};
+  const dress=(mats,id,col,root)=>wear(root,mats,id,col);
+  // the shader: decl goes after #include <common>, body after #include <map_fragment>, rough after #include <roughnessmap_fragment>
+  const decl='uniform vec3 uFA,uFB,uFC,uFP,uFS;uniform vec4 uFX;float fJ=0.;';
+  const body=`
+  if(uFX.x>1.5&&vBp.y>1.79&&vBp.z>.09)discard;
+  if(uFX.x>.5&&uFX.x<1.5){vec3 t=texelColor.rgb;vec2 uv=vUv;float lum=dot(t,vec3(.3,.59,.11)),mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b)),sat=(mx-mn)/(mx+1e-4);
+   float side=min(1.,step(uv.x,.32)+step(.68,uv.x)),pants=side*step(uv.y,.43),skin=step(t.b*1.25,t.r)*step(.36,t.r),
+    shoe=(1.-skin)*side*step(.72,uv.y)*step(abs(uv.x-.5),.26)*step(.35,lum)*step(sat,.3),rest=(1.-pants)*(1.-skin)*(1.-shoe),
+    blu=rest*smoothstep(1.2,1.8,t.b/(t.r+.03))*smoothstep(.3,.5,sat),dk=rest*(1.-blu)*(1.-smoothstep(.1,.2,mx)),lt=rest*(1.-blu)*(1.-dk)*smoothstep(.3,.45,lum);
+   vec3 a=clamp(t.b/.39,0.,1.8)*uFA,pc=(1.+(clamp(lum/.163,0.,2.2)-1.)*.45)*uFP,dc=clamp(lum/.04,.6,1.5)*uFC,lc=clamp(lum/.68,0.,1.4)*uFB,sc=clamp(lum/.58,0.,1.5)*uFS;
+   if(uFX.y>.5&&uFX.y<1.5){float g=uv.x*80.,ln=(1.-smoothstep(.38,.46,abs(fract(g)-.5)))*(1.-smoothstep(.25,.6,fwidth(g)));a+=(uFC-uFA)*ln*.55;pc+=(uFC-uFP)*ln*.55*uFX.z;}
+   if(uFX.y>1.5){vec2 g=vec2(uv.x+uv.y,uv.x-uv.y)*26.;vec2 f=fract(g);float se=min(min(f.x,1.-f.x),min(f.y,1.-f.y)),fw=1.-smoothstep(.15,.45,fwidth(g.x)),
+     ln=(1.-smoothstep(0.,.07,se))*fw,pf=mix(1.,(.75+.35*smoothstep(.05,.25,se)),fw)*(1.-.6*ln);a=a*pf+uFC*ln*.35;lc*=pf;}
+   vec3 o=t;o=mix(o,pc,pants);o=mix(o,sc,shoe);o=mix(o,a,blu);o=mix(o,dc,dk);o=mix(o,lc,lt);diffuseColor.rgb=diffuse*o;fJ=(blu+lt)*step(.01,uFX.w);}`;
+  const rough='\nroughnessFactor=mix(roughnessFactor,uFX.w,fJ);';
+  const glsl=s=>s.replace('#include <common>','#include <common>\n'+decl).replace('#include <map_fragment>','#include <map_fragment>\n'+body).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>'+rough);
+  return{list,get:id=>by.get(id),u,set,dress,wear,glsl}})();
 const heroSkin=n=>{const tx=f=>{const t=new THREE.TextureLoader().load('assets/real/hero/'+f+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t},m=new THREE.MeshStandardMaterial({map:tx(n+'_c'),normalMap:tx(n+'_n'),normalScale:new THREE.Vector2(.9,-.9),skinning:true,side:THREE.FrontSide,roughness:n==='head'?.62:.86,metalness:0,color:0xe6e6ea});
-  m.onBeforeCompile=q=>{shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWs,vBp;uniform vec3 uZen;uniform float uNight;'+SHF).replace('#include <map_fragment>','#include <map_fragment>\nfloat hl=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(n==='head'?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hl)*vec3(1.1,1.,.9),smoothstep(.26,.12,hl)*.85);':'')).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+  m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWs,vBp;uniform vec3 uZen;uniform float uNight;'+SHF).replace('#include <map_fragment>','#include <map_fragment>\nfloat hl=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(n==='head'?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hl)*vec3(1.1,1.,.9),smoothstep(.26,.12,hl)*.85);':'')).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {float s=shF(vWs+vec3(0.,.05,0.));reflectedLight.directDiffuse*=s;reflectedLight.directSpecular*=s;reflectedLight.indirectDiffuse*=.82+.18*normal.y;vec3 V=normalize(vViewPosition);reflectedLight.indirectDiffuse+=uZen*pow(1.-max(dot(V,normal),0.),4.)*.10;
     float up=dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.66,.38)*smoothstep(.2,.9,uNight)*(.22+.30*max(up,0.)+.10*(1.-abs(up)));}`)};return m};
 const heroLoad=G=>{G.scene.traverse(o=>{if(o.isSkinnedMesh){toDisplay(o.geometry);o.frustumCulled=false;const glow=/Visor/i.test(o.material.name);
@@ -3453,7 +3542,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
   const url=()=>{const u=new URL(base,location.href);if(!/\/ws$/.test(u.pathname))u.pathname=u.pathname.replace(/\/$/,'')+'/ws';if(room)u.searchParams.set('room',room);if(SOCIAL.me.tag)u.searchParams.set('name',SOCIAL.me.tag);return u.href};
   // tell the room who you are: your tag (checked with Supabase when signed in) and, if you chose to, your socials
-  const intro=async()=>{tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{}});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
+  const intro=async()=>{{const ck=self.STORE&&STORE.key();if(ck)tx({t:'creator',key:ck})}tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{},o:FIT.mine?FIT.mine():''});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
   // ---- canvas sprites: the gamer tag, and a speech bubble
   // with the comic look on (body.comic) the tag is a yellow caption box and the bubble an inked speech balloon (blender/patch_comicui.py)
   const CO=()=>true,INK='#17131f';
@@ -3497,7 +3586,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     const mixer=new THREE.AnimationMixer(sc),acts={};HA.G.animations.forEach(c=>{const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Idle'?1:0);acts[c.name]=a});
     const t=sprite(),bb=sprite();
     const r=new THREE.Mesh(rope.geometry,rope.material);r.visible=false;G.add(root,r);
-    const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;tag(p);if(p.said&&performance.now()/1000<p.said.until)bubble(bb,p.said.text);return av};
+    FIT.dress(mats,p.o,col,sc);const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;tag(p);if(p.said&&performance.now()/1000<p.said.until)bubble(bb,p.said.text);return av};
   const drop=id=>{const p=P.get(id);if(!p)return;if(p.av){const a=p.av;G.remove(a.root,a.rope);OV.remove(a.tag,a.bub);a.mats.forEach(m=>m.dispose());[a.tag,a.bub].forEach(s=>{s.material.map&&s.material.map.dispose();s.material.dispose()});a.mixer.stopAllAction()}P.delete(id)};
   const add=(id,nm,v,s)=>{let p=P.get(id);if(!p){p={id,name:nm||'Player '+id,v:!!v,s:s&&typeof s==='object'?s:{},col:COL[id%COL.length],snaps:[],last:0,av:null,cur:null,d2:0,said:null};P.set(id,p)}
     else if(nm&&(nm!==p.name||!!v!==p.v)){p.name=nm;p.v=!!v;if(p.av)tag(p)}return p};
@@ -3525,16 +3614,18 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     if(!Number.isFinite(s.x+s.y+s.z+s.ax+s.ay+s.az)||Math.abs(s.x)+Math.abs(s.z)>1e5||Math.abs(s.y)>1e4)return;const p=add(id,'');p.snaps.push(s);if(p.snaps.length>10)p.snaps.shift();p.last=s.t;MOVES.got(p,s)};
   // ---- connection: opens once you start roaming, closes while the page is hidden, comes back with growing waits
   const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
+  const dress=(p,o)=>{if(!p)return;p.o=str(o,20);if(p.av)FIT.dress(p.av.mats,p.o,new THREE.Color(p.col),p.av.sc)};
   const connect=()=>{let w;try{w=new WebSocket(url())}catch(_){retryAt=performance.now()+3e4;return}ws=w;w.binaryType='arraybuffer';
     w.onopen=()=>{wait=1};
     w.onmessage=e=>{if(ws!==w)return;if(typeof e.data!=='string'){recv(e.data);return}let m;try{m=JSON.parse(e.data)}catch(_){return}if(!m||typeof m!=='object')return;
-      if(m.t==='hi'){me=m.id;clear();(Array.isArray(m.peers)?m.peers:[]).forEach(q=>add(q.id,str(q.name,16),q.v,q.s));intro();SOCIAL.connected();VOICE.hi(m.peers)}
-      else if(m.t==='join')add(m.id,str(m.name,16),m.v,m.s);
+      if(m.t==='hi'){me=m.id;clear();(Array.isArray(m.peers)?m.peers:[]).forEach(q=>dress(add(q.id,str(q.name,16),q.v,q.s),q.o));intro();SOCIAL.connected();VOICE.hi(m.peers)}
+      else if(m.t==='join')dress(add(m.id,str(m.name,16),m.v,m.s),m.o);
       else if(m.t==='leave'){drop(m.id);SOCIAL.left(m.id);VOICE.left(m.id)}
       else if(m.t==='name')add(m.id,str(m.name,16),m.v);
-      else if(m.t==='profile'){const p=P.get(m.id);if(p)p.s=m.s&&typeof m.s==='object'?m.s:{}}
+      else if(m.t==='profile'){const p=P.get(m.id);if(p){p.s=m.s&&typeof m.s==='object'?m.s:{};dress(p,m.o)}}
       else if(m.t==='rtc'||m.t==='voice')VOICE.msg(m);
       else if(m.t==='chat'&&typeof m.text==='string')say(m.id,m.text.slice(0,120));
+      else if(m.t==='creator'&&m.ok){if(self.STORE)STORE.crown()}
       else if(m.t==='authed'&&!m.ok)SOCIAL.note('Couldn\'t confirm your sign-in, so others see you as a guest.');
       else if(m.t==='err'&&m.why==='slow')SOCIAL.note('Slow down a little, then try again.')};
     w.onclose=()=>{if(ws!==w)return;ws=null;me=0;clear();VOICE.reset();retryAt=performance.now()+wait*1000;wait=Math.min(30,wait*2)};w.onerror=()=>{}};
@@ -3681,7 +3772,7 @@ self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=n
  ['pointerdown','keydown','wheel','touchstart'].forEach(t=>addEventListener(t,wake,{capture:true,passive:true}));
  addEventListener('mousemove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>3)wake()},{capture:true,passive:true});
  const fill=()=>{const h=$('#here').children;W.children[0].textContent=h[0].textContent;W.children[1].textContent=h[1].textContent;W.children[2].textContent=$('#clk').textContent||$('#clk').value||''};
- setInterval(()=>{const a=document.activeElement,busy=!B.classList.contains('walking')||B.classList.contains('tut')||B.classList.contains('paused')||document.querySelector('.nt-chat.open,.nt-modal.open')||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||Object.values(walk.keys).some(Boolean);
+ setInterval(()=>{const a=document.activeElement,busy=!B.classList.contains('walking')||B.classList.contains('tut')||B.classList.contains('shop')||B.classList.contains('paused')||document.querySelector('.nt-chat.open,.nt-modal.open')||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||Object.values(walk.keys).some(Boolean);
   if(busy){wake();return}
   if(I.on)fill();else if(performance.now()-last>T){fill();I.on=true;I.t=0;B.classList.add('idle')}},500)}$('#leave').addEventListener('click',()=>go(START));
 const exitWalk=()=>{pause(false);walk.ride=walk.boat=null;ask('');walk.on=false;setFly(false);trM.visible=false;wind(0);cam.fov=50;cam.updateProjectionMatrix();walk.keys={};walk.swing=null;hero.visible=shadow.visible=rope.visible=false;ctl.enabled=true;if(document.pointerLockElement)document.exitPointerLock();
@@ -4124,6 +4215,124 @@ const hp=D.getElementById('howto');if(hp)hp.addEventListener('click',()=>{const 
 const pf=D.getElementById('prof');if(pf)pf.addEventListener('click',()=>{const r=D.getElementById('resume');if(r)r.click();if(self.SOCIAL)SOCIAL.profile()});
 // leaving to the title screen closes it
 new MutationObserver(()=>{if(!B.classList.contains('walking')){if(i>=0)end();if(!me.hidden)meEnd()}}).observe(B,{attributes:true,attributeFilter:['class']});
+}
+</script>
+<script>
+// ---- the store (blender/real_store.js, added by blender/patch_style.py): outfits now, cars next, free and premium side by side.
+// "Store" in the pause menu opens it. The camera swings round to your front so you see what you have on, and stays where you can
+// drag it. Free items: tap to wear, kept on this device (localStorage mdLook) and sent to other players with your profile.
+// Premium items (made-up labels, no real brands): tap to try on while the store is open; buying waits for payments (docs/store-plan.md).
+// Other parts of the game add their own items and react to what is picked:
+//   STORE.add({cat:'cars',id,name,label,premium,colors:['#hex',...]})   one card (colors draw its swatch; draw(ctx,w,h) draws its own)
+//   STORE.on('cars',(id,trying)=>{...})                                   called on wear and on try-on (trying true), and with the worn id on close
+//   STORE.worn('cars')                                                     what is worn now
+{
+const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars']],items=[],subs={};
+let worn={};try{worn=JSON.parse(localStorage.getItem('mdLook')||'{}')||{}}catch(_){}
+let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42;
+const keep=()=>{try{localStorage.setItem('mdLook',JSON.stringify(worn))}catch(_){}};
+ST.add=it=>{if(!it||!it.id||items.some(q=>q.cat===it.cat&&q.id===it.id))return;items.push(it);if(open&&tab===it.cat)draw()};
+ST.on=(cat,f)=>{(subs[cat]=subs[cat]||[]).push(f)};
+const can=it=>it&&!it.premium&&(!it.creator||ST.creator);
+ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:(items.find(q=>q.cat===cat&&!q.premium&&!q.creator)||{}).id||''};
+const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
+// ---- outfits on your own hero, and to the room
+FIT.list.forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name,label:f.label,premium:f.premium,creator:f.creator,colors:f.c||['#1f55c8','#d9d9d4','#121214','#2b3a45','#f1f1ee'],pt:f.pt,cape:f.cape}));
+// ---- the creator: their key lives in this browser only (open the game once with #creator=THE-KEY at the end of the address: after #,
+// so it never goes to the web server or its logs; it leaves the address bar at once; #creator= with nothing after it forgets it).
+// The room server checks it, or their sign-in, and answers; only then do the creator outfits show here and reach other players.
+{const m=/(?:^#|&)creator=([^&]*)/.exec(location.hash);if(m){let k='';try{k=decodeURIComponent(m[1])}catch(_){}try{k?localStorage.setItem('mdCreator',k.slice(0,128)):localStorage.removeItem('mdCreator')}catch(_){}
+  const h=location.hash.replace(/(^#|&)creator=[^&]*/,'$1').replace(/^#&/,'#');history.replaceState(null,'',location.pathname+location.search+(h==='#'?'':h))}}
+ST.key=()=>{try{return localStorage.getItem('mdCreator')||''}catch(_){return''}};ST.creator=false;
+ST.crown=()=>{if(ST.creator)return;ST.creator=true;const id=worn.outfits;if(id&&id.startsWith('creator-'))fire('outfits',id,false);if(open)draw()};
+const body=()=>HA.meshes.map(o=>o.material);
+let sendT=0;
+const tell=()=>{clearTimeout(sendT);sendT=setTimeout(()=>{const h=self.SOCIAL&&SOCIAL.hooks;if(h&&h.changed)h.changed()},2100)}; // the room takes a profile every 2 s
+ST.on('outfits',(id,trying)=>{if(HA.G)FIT.wear(HA.G.scene,body(),id,null);if(!trying)tell()});
+FIT.mine=()=>ST.worn('outfits');
+// the hero loads after this script: dress it once it is there
+{const t=setInterval(()=>{if(HA.G){clearInterval(t);fire('outfits',ST.worn('outfits'),true)}},300)}
+// ---- page parts, in the comic style of the other cards (Teko titles, Nunito text, ink outlines, no tilts)
+const css=`
+#shop{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:min(400px,calc(100% - 28px));
+ display:flex;flex-direction:column;color:var(--ink);background:var(--dots),var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);font:700 15px/1.35 var(--ft)}
+#shop[hidden]{display:none}
+#shop header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;border-bottom:3px solid var(--ink);background:var(--dots),var(--yel)}
+#shop h3{margin:0;font:600 34px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase}
+#shop .sx{min-height:40px;padding:3px 16px 0;font:600 22px/1 var(--fh);letter-spacing:.05em;color:var(--paper);background:var(--ink);border:3px solid var(--ink);border-radius:0}
+#shop nav{display:flex;gap:8px;padding:10px 14px 0}
+#shop nav button{flex:1;min-height:38px;padding:3px 0 0;font:600 21px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0}
+#shop nav button[aria-selected=true]{background:var(--ink);color:var(--paper)}
+#shop .sg{flex:1;overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+#shop .sg h4{grid-column:1/-1;margin:4px 0 -2px;font:600 20px/1 var(--fh);letter-spacing:.06em;text-transform:uppercase}
+#shop .sg h4 small{font:700 12px/1 var(--ft);letter-spacing:0;text-transform:none;opacity:.7;margin-left:6px}
+#shop .it{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;text-align:left;padding:8px;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+#shop .it:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+#shop .it.on{background:var(--dots),var(--yel)}
+#shop .it canvas{width:44px;height:58px}
+#shop .it b{display:block;font:600 20px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
+#shop .it i{display:block;font:700 12px/1.25 var(--ft);font-style:normal;opacity:.75}
+#shop .it em{position:absolute;right:-3px;top:-11px;padding:3px 6px 1px;font:600 14px/1 var(--fh);font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--paper)}
+#shop .it em.p{background:var(--yel);color:var(--ink);border:2px solid var(--ink)}
+#shop .sn{grid-column:1/-1;margin:6px 0;font:700 14px/1.4 var(--ft);opacity:.8}
+#shop footer{padding:10px 14px 12px;border-top:3px solid var(--ink);font:700 13px/1.35 var(--ft);min-height:44px}
+#shop footer b{font-weight:900}
+@media(pointer:coarse),(max-width:700px){#shop{top:auto;left:0;right:0;bottom:0;width:auto;height:min(46vh,400px);border-width:3px 0 0;box-shadow:none;padding-bottom:env(safe-area-inset-bottom)}
+ #shop h3{font-size:28px}#shop header{padding:8px 12px 6px}#shop .sg{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px}#shop .it{grid-template-columns:1fr;justify-items:center;text-align:center;gap:4px;padding:6px 4px}#shop .it i{display:none}#shop footer{min-height:0;padding:6px 12px 8px}}
+body.shop #menu,body.shop #joy,body.shop #hint,body.shop #ask,body.shop .nt-bar,body.shop .nt-feed,body.shop #here{visibility:hidden}`;
+const st=D.createElement('style');st.textContent=css;D.head.append(st);
+const el=D.createElement('div');el.id='shop';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Store');
+el.innerHTML='<header><h3>Store</h3><button type="button" class="sx">Done</button></header><nav role="tablist">'+CATS.map(([k,n])=>'<button type="button" role="tab" data-c="'+k+'">'+n+'</button>').join('')+'</nav><div class="sg"></div><footer></footer>';
+B.append(el);
+['pointerdown','pointerup','touchstart','touchend','wheel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+const q=s=>el.querySelector(s),grid=q('.sg'),foot=q('footer');
+// the little picture on a card: a hoodie with its panel and trim over the trousers, or the item's own drawing
+const sw=it=>{const c=D.createElement('canvas'),w=88,h=116;c.width=w;c.height=h;const g=c.getContext('2d');
+  if(it.draw){it.draw(g,w,h);return c}const k=it.colors||[];g.lineWidth=5;g.strokeStyle='#111014';g.lineJoin='round';
+  if(it.cat==='outfits'){if(it.cape){g.fillStyle=it.cape[1];g.beginPath();g.moveTo(14,6);g.lineTo(74,6);g.lineTo(86,114);g.lineTo(2,114);g.closePath();g.fill();g.stroke();g.fillStyle=it.cape[2];g.fillRect(4,106,80,6)}
+    const sh=()=>{g.beginPath();g.moveTo(16,10);g.lineTo(72,10);g.lineTo(84,62);g.lineTo(70,62);g.lineTo(68,58);g.lineTo(20,58);g.lineTo(18,62);g.lineTo(4,62);g.closePath()};
+    g.fillStyle=k[3]||'#333';g.fillRect(22,56,20,56);g.fillRect(46,56,20,56);g.strokeRect(22,56,20,56);g.strokeRect(46,56,20,56);
+    g.fillStyle=k[0];sh();g.fill();g.save();sh();g.clip();g.fillStyle=k[2];g.fillRect(0,24,w,8);g.fillStyle=k[1];g.fillRect(20,32,48,26);
+    if(it.pt===2){g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5;for(let i=-120;i<120;i+=10){g.beginPath();g.moveTo(i,0);g.lineTo(i+70,70);g.stroke();g.beginPath();g.moveTo(i+70,0);g.lineTo(i,70);g.stroke()}}
+    if(it.pt===1){g.strokeStyle=k[2];g.lineWidth=1;for(let x=6;x<w;x+=6){g.beginPath();g.moveTo(x,0);g.lineTo(x,70);g.stroke()}}g.restore();g.lineWidth=5;g.strokeStyle='#111014';sh();g.stroke();
+    g.fillStyle=k[4];g.fillRect(20,106,24,8);g.fillRect(44,106,24,8)}
+  else{g.fillStyle=k[0]||'#888';g.fillRect(4,40,80,36);g.strokeRect(4,40,80,36);g.fillStyle='#111014';g.beginPath();g.arc(24,80,10,0,7);g.arc(64,80,10,0,7);g.fill()}
+  return c};
+const say=()=>{const it=trying&&items.find(q=>q.cat===tab&&q.id===trying);
+  foot.textContent='';if(it&&it.premium){const b=D.createElement('b');b.textContent='Trying on '+it.name+' by '+it.label+'. ';foot.append(b,'Premium items go on sale soon. Close the store and you go back to what you wear.')}
+  else foot.textContent=tab==='outfits'?'Free outfits are yours to wear. Other players see what you have on.':'Free items are yours. Premium ones go on sale soon.'};
+const draw=()=>{grid.textContent='';el.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.c===tab));
+  const mine=items.filter(it=>it.cat===tab),on=trying||ST.worn(tab);
+  if(!mine.length){const p=D.createElement('p');p.className='sn';p.textContent=tab==='cars'?'Cars are on the way: free rides and premium ones, right here.':'Nothing here yet.';grid.append(p);say();return}
+  for(const pr of[2,0,1]){const set=mine.filter(it=>pr===2?it.creator&&ST.creator:!it.creator&&!!it.premium===!!pr);if(!set.length)continue;const h=D.createElement('h4');h.textContent=['Free','Premium','Creator'][pr];
+    const sm=D.createElement('small');sm.textContent=['Tap to wear','Try on now, buy soon','Only you can wear these'][pr];h.append(sm);grid.append(h);
+    for(const it of set){const b=D.createElement('button');b.type='button';b.className='it'+(it.id===on?' on':'');const t=D.createElement('span'),n=D.createElement('b'),l=D.createElement('i');
+      n.textContent=it.name;l.textContent=it.label||'';t.append(n,l);b.append(sw(it),t);
+      const tag=it.id===ST.worn(tab)?'Wearing':it.premium?'Soon':'';if(tag){const e=D.createElement('em');e.textContent=tag;if(it.premium)e.className='p';b.append(e)}
+      b.addEventListener('click',()=>{b.blur();pick(it)});grid.append(b)}}
+  say()};
+const pick=it=>{if(it.premium){trying=it.id;fire(it.cat,it.id,true)}else{trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}draw()};
+el.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{if(trying){fire(tab,ST.worn(tab),true);trying=null}tab=b.dataset.c;b.blur();draw()}));
+// ---- camera: round to your front, and the picture shifted so you stand beside the panel, not under it
+const frame=()=>{if(!open)return;const W=innerWidth,H=innerHeight,r=el.getBoundingClientRect();
+  if(r.top>H*.3)cam.setViewOffset(W,H,0,(H-r.top)/2,W,H);else cam.setViewOffset(W,H,(W-r.left)/2,0,W,H);cam.updateProjectionMatrix()};
+const turn=()=>{if(!open)return;if(look.drag)off=Math.atan2(Math.sin(look.yaw-walk.yaw),Math.cos(look.yaw-walk.yaw));else{const t=walk.yaw+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
+  look.pitch+=(.06-look.pitch)*.12;look.dist+=(4.3-look.dist)*.12;raf=requestAnimationFrame(turn)};
+ST.open=(cat)=>{if(!walk.on)return;const r=D.getElementById('resume');if(B.classList.contains('paused')&&r)r.click();
+  if(cat)tab=cat;if(document.pointerLockElement)try{document.exitPointerLock()}catch(_){}
+  saved={pitch:look.pitch,dist:look.dist};off=.42;open=true;walk.pause=true;walk.keys={};B.classList.add('shop');el.hidden=false;draw();
+  requestAnimationFrame(frame);cancelAnimationFrame(raf);raf=requestAnimationFrame(turn)};
+ST.close=()=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){fire(tab,ST.worn(tab),true);trying=null}
+  el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();
+  look.yaw=walk.yaw+Math.PI;if(saved){look.pitch=saved.pitch;look.dist=saved.dist}walk.pause=false;walk.keys={};if(D.activeElement)D.activeElement.blur()};
+q('.sx').addEventListener('click',ST.close);
+addEventListener('resize',()=>requestAnimationFrame(frame));
+// Escape closes the store (and not the pause menu); a click on the city doesn't grab the mouse while it is open
+addEventListener('keydown',e=>{if(open&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();ST.close()}},true);
+addEventListener('click',e=>{if(open&&e.target===cv)e.stopImmediatePropagation()},true);
+const sb=D.getElementById('store');if(sb)sb.addEventListener('click',()=>ST.open('outfits'));
+// leaving to the title screen closes it
+new MutationObserver(()=>{if(open&&!B.classList.contains('walking'))ST.close()}).observe(B,{attributes:true,attributeFilter:['class']});
 }
 </script>
 </body></html>

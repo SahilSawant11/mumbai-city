@@ -16,6 +16,9 @@ new_sqlite_classes = ["Room"]
 [vars]
 SB_URL = "https://puxwkxnkrwmzkzwxtoed.supabase.co"
 SB_KEY = "sb_publishable_gMCJ60nQT_9-KJCJ6l5tdQ_p45KeaG5"
+# The game's creator: their Supabase user id (Authentication > Users), once sign-in is on. Only they may wear the creator outfits.
+# Until then the CREATOR_KEY secret does it instead: npx wrangler secret put CREATOR_KEY (docs/store-plan.md, Creator outfit).
+# CREATOR_UID = ""
 
 # keeps the Worker's logs (player reports) in the Cloudflare dashboard
 [observability]
