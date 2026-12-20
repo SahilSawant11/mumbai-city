@@ -19,7 +19,7 @@ const MD_CARS=(()=>{let mine=null,ob=[],pick={};
     if(!at)at=[h.x+Math.cos(y0)*3.4,h.z-Math.sin(y0)*3.4];
     try{localStorage.setItem('mdCar',JSON.stringify({id:it.id,col}))}catch(_){}
     // with driving in the game, the car is parked through it, so you can get in
-    const DR=window.DRIVE;if(DR&&DR.park&&!it.v){const c=DR.park(it.k,{x:at[0],z:at[1],a:y0,col});if(c){c.shop=it.id;mine=c;return c}}
+    const DR=window.DRIVE;if(DR&&DR.park&&it.free&&!it.v){const c=DR.park(it.k,{x:at[0],z:at[1],a:y0,col});if(c){c.shop=it.id;mine=c;return c}}
     const g=LUX.car(it.k,col,vehMat('Car'),it.v),y=Math.max(world.isLand(at[0],at[1])?hgt(at[0],at[1])+.5:-3,world.topAt(at[0],at[1]),Math.min(h.y,world.objTop(at[0],at[1])));
     g.position.set(at[0],y,at[1]);g.rotation.y=y0;g.userData.item=it.id;g.userData.color=col;g.traverse(o=>{o.frustumCulled=false});scene.add(g);mine=g;solid(at[0],at[1],y0,W/2,Ln/2,y+H*.82);return g};
   const remove=()=>{const DR=window.DRIVE;if(mine&&mine.isObject3D)scene.remove(mine);else if(mine&&DR&&DR.parked){const i=DR.parked.indexOf(mine);if(i>=0&&DR.car!==mine)DR.parked.splice(i,1)}mine=null;unsolid()};
@@ -47,5 +47,16 @@ const MD_CARS=(()=>{let mine=null,ob=[],pick={};
 #cshop .cs-prem .cs-tag{background:var(--ink,#111014);color:#ffd21f}#cshop p{grid-column:1/-1;margin:0;font-size:14px}#cshop .cs-cols{grid-column:1/-1;display:flex;gap:8px;margin:6px 0 2px}
 #cshop .cs-dot{width:28px;height:28px;border-radius:50%;border:3px solid var(--ink,#111014);padding:0;cursor:pointer}#cshop .cs-dot[aria-pressed=true]{box-shadow:0 0 0 3px #ffd21f,0 0 0 5px var(--ink,#111014)}#cshop .cs-get{grid-column:1/-1;margin-top:8px}
 @media(max-width:520px){#cshop .cs-list{grid-template-columns:1fr}#cshop h2{font-size:24px}}`;document.head.appendChild(st);
+  // when the game has the store (blender/real_store.js), the cars go on its Cars tab instead and this panel's button goes:
+  // a free car in each of its first colours, tap to have it parked by you; a premium one parks by you while you try it
+  const pics={},reg=()=>{const S=self.STORE;if(!S||!S.add||typeof LUX==='undefined')return;const btn=$('#carsBtn');if(btn)btn.remove();
+    const card=(it,c)=>{const key=it.id+':'+c.toString(16);S.add({cat:'cars',id:key,name:it.name||LUX.D[it.k].name,label:it.line,premium:!it.free,colors:[hex(c)],
+      draw:(g,w,h)=>{let im=pics[key];const go=()=>{const r=Math.min(w/im.width,h/im.height)*.96;g.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r)};
+        if(!im){im=pics[key]=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(LUX.side(it.k,c,it.v))}if(im.complete&&im.width)go();else im.addEventListener('load',go,{once:true})}});return key};
+    const by={};for(const it of CARSHOP)for(const c of it.free?it.cols.slice(0,3):it.cols.slice(0,1))by[card(it,c)]=[it,c];
+    S.on('cars',(id,trying)=>{const q=by[id];if(!q){if(mine&&mine.userData&&mine.userData.preview)remove();return}const[it,c]=q;
+      if(trying&&!it.free){const g=spawn({...it,free:false,v:it.v||'',k:it.k},c);if(g&&g.userData)g.userData.preview=true;return}
+      if(!(mine&&(mine.shop||mine.userData&&mine.userData.item)===it.id&&(mine.col===c||mine.userData&&mine.userData.color===c)))spawn(it,c)})};
+  setTimeout(reg,0);
   return{catalog:CARSHOP,spawn,remove,mine:()=>mine,open,close,find:id=>CARSHOP.find(q=>q.id===id)}})();
 window.MD_CARS=MD_CARS;
