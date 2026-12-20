@@ -3,7 +3,7 @@
 // and your marker. Tap it, or press M, for the big map: drag to move, pinch or scroll to zoom, tap to drop a marker, tap the marker to clear it.
 // With a marker set, a red pin floats over the spot with the distance, and turns into an arrow at the screen edge when the spot is out of view.
 // The map is drawn from the same city data as the ground (land mask, parks, roads, rail, building footprints), once, as a few batched paths.
-// Hidden on the title screen, in the pause menu, the tutorial and standby.
+// Hidden on the title screen, in the pause menu and standby. If the map can't be made, the box still shows the players on plain sea and a short reason.
 const MAPCORE=(()=>{
 // the part of the city you can reach, with a margin (metres; +x east, +z south). The big map pans inside it
 const X0=-760,X1=960,Z0=2760,Z1=5400,LS=5,CELL=200,
@@ -71,13 +71,13 @@ const D=document,B=D.body,fine=matchMedia('(pointer:fine)').matches,K=MAPCORE,co
 self.MINIMAP=true;
 const get=f=>{try{return f()}catch(_){return null}};
 // ---- the map itself, made once the city is built
-let core=null,coreT=0;
-const ensure=()=>{if(core)return true;if(coreT)return false;const W=get(()=>world),C=self.MAPSRC;if(!W||!C)return false;coreT=1;
+let core=null,coreT=0,coreErr='';
+const ensure=()=>{if(core)return true;if(coreT)return false;const W=get(()=>world);if(!W||!W.isLand)return false;const C=self.MAPSRC||{};coreT=1;
   const go=()=>{try{const lab=new Map();(get(()=>HERE)||[]).forEach(h=>{const v=h[2];if(!v||v.x==null)return;const a=lab.get(h[1])||{n:h[1],x:0,z:0,k:0};a.x+=v.x;a.z+=v.z;a.k++;lab.set(h[1],a)});
       const L=[...lab.values()].map(a=>({n:a.n,x:a.x/a.k,z:a.z/a.k}));(C.stadiums||[]).forEach(o=>{if(!o||!o.p||!o.n)return;let x=0,z=0,n=0;for(let i=0;i+1<o.p.length;i+=2){x+=o.p[i];z+=o.p[i+1];n++}L.push({n:o.n.replace(/ Stadium$/,''),x:x/n,z:z/n})});
       core=K.make(C,W.roads,W.isLand,L,get(()=>edgeX),(w,h)=>{const c=D.createElement('canvas');c.width=w;c.height=h;return c},Path2D);delete self.MAPSRC}
-    catch(e){coreT=0;core=null;console.warn('map',e)}};
-  (self.requestIdleCallback||(f=>setTimeout(f,60)))(go,{timeout:400});return false};
+    catch(e){core=null;coreErr=String(e&&e.message||e).slice(0,60);console.warn('map',e);setTimeout(()=>{coreT=0},5000)}};
+  setTimeout(go,30);return false};
 const others=()=>{const S=get(()=>SOCIAL)||self.SOCIAL,l=get(()=>S.hooks.list())||[],out=[];
   for(const p of l){let q=null;if(p.av&&p.av.root&&p.av.root.visible)q=p.av.root.position;else if(p.snaps&&p.snaps.length)q=p.snaps[p.snaps.length-1];if(q&&Number.isFinite(q.x+q.z))out.push({x:q.x,z:q.z,c:col(p.col||0xffffff),n:p.name||''})}return out};
 const facing=()=>{const c=get(()=>cam);if(!c)return 0;c.getWorldDirection(v3);return Math.atan2(v3.z,v3.x)};
@@ -90,10 +90,10 @@ const fmt=d=>d>=1000?(d/1000).toFixed(1)+' KM':Math.round(d)+' M';
 // ---- minimap
 const mini=D.createElement('button');mini.id='mini';mini.type='button';mini.setAttribute('aria-label','Open the map');mini.innerHTML='<canvas></canvas>'+(fine?'<kbd>M</kbd>':'');B.append(mini);
 const mc=mini.querySelector('canvas'),mg=mc.getContext('2d');
-const live=()=>tc('walking')&&!tc('paused')&&!tc('idle')&&!tc('tut')&&!D.hidden&&!(self.IDLE&&self.IDLE.on);
-const drawMini=()=>{const w=mini.clientWidth-6,h=mini.clientHeight-6;if(w<10)return;const r=dpr();if(mc.width!==Math.round(w*r)){mc.width=Math.round(w*r);mc.height=Math.round(h*r)}
+const live=()=>tc('walking')&&!tc('paused')&&!tc('idle')&&!D.hidden&&!(self.IDLE&&self.IDLE.on);
+const drawMini=M=>{const w=mini.clientWidth-6,h=mini.clientHeight-6;if(w<10)return;const r=dpr();if(mc.width!==Math.round(w*r)){mc.width=Math.round(w*r);mc.height=Math.round(h*r)}
   const hp=get(()=>hero.position);if(!hp)return;const fly=get(()=>walk.fly),s=w/(fine?300:250)/(fly?1.7:1);
-  mg.setTransform(r,0,0,r,0,0);core.draw(mg,hp.x,hp.z,s,w,h,false);
+  mg.setTransform(r,0,0,r,0,0);M.draw(mg,hp.x,hp.z,s,w,h,false);
   const sx=x=>(x-hp.x)*s+w/2,sy=z=>(z-hp.z)*s+h/2;
   for(const o of others()){const x=sx(o.x),y=sy(o.z);if(x>3&&x<w-3&&y>3&&y<h-3)K.dot(mg,x,y,fine?5:4.5,o.c)}
   if(mk){let x=sx(mk.x),y=sy(mk.z);const m=10,inside=x>m&&x<w-m&&y>m+16&&y<h-m;let cx=x,cy=y;
@@ -101,7 +101,10 @@ const drawMini=()=>{const w=mini.clientWidth-6,h=mini.clientHeight-6;if(w<10)ret
     mg.save();mg.setLineDash([5,4]);mg.strokeStyle=K.C.red;mg.lineWidth=2.5;mg.beginPath();mg.moveTo(w/2,h/2);mg.lineTo(cx,cy);mg.stroke();mg.restore();
     if(inside)K.pin(mg,x,y,fine?7:6);else K.arrow(mg,cx,cy,Math.atan2(y-h/2,x-w/2),8,K.C.red)}
   K.arrow(mg,w/2,h/2,facing(),fine?11:10,K.C.yel)};
-setInterval(()=>{if(!live()||tc('mapopen'))return;if(!ensure())return;drawMini()},140);
+// until the map is ready (or if it couldn't be made) the box still shows you and the others on plain sea, so it never sits empty
+const bare={draw:(g,cx,cz,s,w,h)=>{g.fillStyle=K.C.sea;g.fillRect(0,0,w,h);if(coreErr){g.font='700 10px Nunito,system-ui,sans-serif';g.fillStyle=K.C.paper;g.textAlign='left';g.textBaseline='top';g.fillText('Map: '+coreErr,4,4)}}};
+let tickErr=0;
+setInterval(()=>{if(!live()||tc('mapopen'))return;try{const ok=ensure();drawMini(ok?core:bare)}catch(e){if(!tickErr++)console.warn('minimap',e)}},140);
 mini.addEventListener('click',e=>{e.stopPropagation();open()});
 // ---- big map
 const big=D.createElement('div');big.id='bigmap';big.setAttribute('role','dialog');big.setAttribute('aria-label','Map');
@@ -124,7 +127,7 @@ const drawBig=()=>{const[w,h]=size(),r=dpr();if(w<10)return;if(bc.width!==Math.r
   dirty=false};
 const cap=()=>{const has=!!mk;clr.hidden=!has;capS.textContent=has?'Marker '+fmt(dist()):(fine?'Click':'Tap')+' to drop a marker'};
 let bigT=0;
-const open=()=>{if(tc('mapopen')||!tc('walking')||tc('paused')||tc('tut'))return;if(!ensure()){setTimeout(()=>{if(core)open()},500);return}
+const open=()=>{if(tc('mapopen')||!tc('walking')||tc('paused'))return;if(!ensure()){setTimeout(()=>{if(core)open()},500);return}
   self.MAPOPEN=true;wasLock=!!D.pointerLockElement;if(wasLock)try{D.exitPointerLock()}catch(_){}
   B.classList.add('mapopen');fit();const hp=get(()=>hero.position)||{x:(K.R.x0+K.R.x1)/2,z:(K.R.z0+K.R.z1)/2};V.s=fine?Math.max(V.min,.42):V.min;V.cx=hp.x;V.cz=hp.z;clampV();cap();drawBig();
   clearInterval(bigT);bigT=setInterval(()=>{if(!tc('walking')||tc('paused')){close();return}cap();dirty=true},250);frame()};
@@ -150,7 +153,7 @@ bc.addEventListener('wheel',e=>{e.preventDefault();const p=xy(e);zoomAt(Math.exp
 // M opens and closes the map, Esc closes it (before the pause menu sees the key)
 addEventListener('keydown',e=>{const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
   if(tc('mapopen')){if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)close(true)}}
-  else if(e.code==='KeyM'&&!e.repeat&&tc('walking')&&!tc('paused')&&!tc('tut')){e.preventDefault();open()}},true);
+  else if(e.code==='KeyM'&&!e.repeat&&tc('walking')&&!tc('paused')){e.preventDefault();open()}},true);
 // ---- the pin over the marker, or an arrow at the screen edge pointing to it
 const pinEl=D.createElement('div');pinEl.id='wpin';pinEl.hidden=true;pinEl.setAttribute('aria-hidden','true');
 pinEl.innerHTML='<b></b><svg class="p" viewBox="0 0 26 34" width="26" height="34"><path d="M13 32C13 32 3 19.5 3 12a10 10 0 0 1 20 0c0 7.5-10 20-10 20z" fill="#e8262a" stroke="#111014" stroke-width="2.5" stroke-linejoin="round"/><circle cx="13" cy="12" r="3.8" fill="#fff6e0"/></svg><svg class="a" viewBox="0 0 30 30" width="30" height="30"><path d="M27 15L5 4l5 11-5 11z" fill="#e8262a" stroke="#111014" stroke-width="2.5" stroke-linejoin="round"/></svg>';

@@ -23,13 +23,13 @@ if OLD in s:
 CSS=r"""
 /* ---- minimap and map marker (blender/patch_map.py) */
 #mmap{display:none!important}
-#mini{display:none;position:fixed;z-index:3;top:calc(max(14px,env(safe-area-inset-top)) + 52px);right:max(16px,env(safe-area-inset-right));width:156px;height:156px;min-height:0;padding:0;margin:0;
+#mini{display:none;position:fixed;z-index:5;top:calc(max(14px,env(safe-area-inset-top)) + 52px);right:max(16px,env(safe-area-inset-right));width:156px;height:156px;min-height:0;padding:0;margin:0;
  background:#2b2933;border:3px solid var(--ink,#111014);border-radius:0;box-shadow:3px 3px 0 var(--ink,#111014);cursor:pointer;transition:opacity .6s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #mini canvas{display:block;width:100%;height:100%}
 #mini kbd{position:absolute;right:-3px;bottom:-3px;min-width:20px;height:20px;padding:1px 4px 0;box-sizing:border-box;font:600 17px/18px var(--fh,Teko,Mukta,system-ui,sans-serif);color:var(--ink,#111014);background:var(--paper,#fff6e0);border:2px solid var(--ink,#111014);border-radius:0;box-shadow:none}
 #mini:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink,#111014)}
 .walking #mini{display:block}
-body.idle #mini,body.paused #mini,body.tut #mini,body.mapopen #mini,body.idle #wpin,body.paused #wpin,body.tut #wpin,body.mapopen #wpin{opacity:0!important;pointer-events:none}
+body.idle #mini,body.paused #mini,body.mapopen #mini,body.idle #wpin,body.paused #wpin,body.mapopen #wpin{opacity:0!important;pointer-events:none}
 @media(pointer:coarse){#mini{width:112px;height:112px;top:calc(max(14px,env(safe-area-inset-top)) + 48px)}}
 @media(pointer:coarse) and (max-height:500px){#mini{width:92px;height:92px;top:calc(max(10px,env(safe-area-inset-top)) + 50px)}}
 #bigmap{display:none;position:fixed;inset:0;z-index:40;background:rgba(17,16,20,.8);touch-action:none}
