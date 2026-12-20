@@ -3406,11 +3406,11 @@ const heroLoad=G=>{G.scene.traverse(o=>{if(o.isSkinnedMesh){toDisplay(o.geometry
     o.material=glow?new THREE.MeshBasicMaterial({color:0xffd27a,skinning:true,side:THREE.DoubleSide}):heroSkin(o.material.name==='head'?'head':'body');HA.meshes.push(o)}
     if(o.name==='handR')HA.hand=o});
   const pv=new THREE.Group();pv.rotation.order='ZXY';pv.position.y=1;G.scene.position.y=-1;pv.add(G.scene);hero.add(pv);HA.pv=pv;HA.m=new THREE.AnimationMixer(G.scene);G.animations.forEach(c=>{const a=HA.m.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Idle'?1:0);HA.a[c.name]=a});HA.G=G};
-const heroPose=(dt,hs,run)=>{if(!HA.m)return;const A=HA.a,T={Idle:0,Walk:0,Run:0,Jump:0,Swing:0,Hover:0,Fly:0},fs=walk.v.length(),fm=walk.fly?Math.max(0,Math.min(1,(fs-7)/13)):0,ez=Math.min(1,dt*5);
+const heroPose=(dt,hs,run)=>{if(!HA.m)return;const A=HA.a,T={Idle:0,Walk:0,Run:0,Sprint:0,Jump:0,Swing:0,Hover:0,Fly:0},fs=walk.v.length(),fm=walk.fly?Math.max(0,Math.min(1,(fs-7)/13)):0,ez=Math.min(1,dt*5);
   HA.pv.rotation.x+=((fm?fm*(1.38-Math.asin(Math.max(-1,Math.min(1,walk.v.y/(fs||1))))*.9):0)+(walk.fly?(1-fm)*.28*Math.min(1,hs/5):0)-HA.pv.rotation.x)*ez;walk.bank+=((walk.fly?-Math.max(-.9,Math.min(.9,walk.dy*1.6))*Math.max(fm,Math.min(1,hs/6)*.5):0)-walk.bank)*ez;{const t=performance.now()/1000;HA.hv=(HA.hv||0)+((walk.fly?1-fm:0)-(HA.hv||0))*Math.min(1,dt*3);HA.pv.position.y=1+Math.sin(t*2.3)*.07*HA.hv;HA.pv.rotation.z=walk.bank+Math.sin(t*1.15)*.045*HA.hv}walk.climb=Math.max(0,(walk.climb||0)-dt);
-  if(walk.fly){T.Fly=fm;T.Hover=1-fm}else if(walk.swing||walk.climb>0)T.Swing=1;else if(!walk.onG)T.Jump=1;else{const r=Math.max(0,Math.min(1,(hs-2.5)/2.5)),m=Math.min(1,hs/1);T.Run=r*m;T.Walk=(1-r)*m;T.Idle=1-m}
+  if(walk.fly){T.Fly=fm;T.Hover=1-fm}else if(walk.swing||walk.climb>0)T.Swing=1;else if(!walk.onG)T.Jump=1;else ANIM.ground(T,hs)
   for(const k in T)if(A[k])A[k].setEffectiveWeight(A[k].getEffectiveWeight()+(T[k]-A[k].getEffectiveWeight())*Math.min(1,dt*10));
-  if(A.Walk)A.Walk.timeScale=Math.max(.5,hs/1.7);if(A.Run)A.Run.timeScale=Math.max(.7,Math.min(1.9,hs/6.3));if(COMIC){HA.tw=(HA.tw||0)+dt;if(HA.tw>=1/12){HA.m.update(HA.tw);HA.tw=0;HA.up=1}}else{HA.m.update(dt);HA.up=1}
+  ANIM.rate(A,hs);HA.pv.rotation.z+=ANIM.lean(hs,dt);if(COMIC){HA.tw=(HA.tw||0)+dt;if(HA.tw>=1/12){HA.m.update(HA.tw);HA.tw=0;HA.up=1}}else{HA.m.update(dt);HA.up=1}
   hero.rotation.x+=((walk.swing?-Math.max(-.5,Math.min(.5,walk.v.y*.03)):0)-hero.rotation.x)*Math.min(1,dt*6)};
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.45,20).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));
 const rope=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1,5).translate(0,.5,0),new THREE.MeshBasicMaterial({color:0xffc070}));
@@ -3581,10 +3581,50 @@ const SOCIAL=(()=>{const Q=new URLSearchParams(location.search),coarse=matchMedi
 // turns, and sitting lowers the whole body. The same code poses your hero and the other players (blender/real_net.js).
 // In multiplayer the move rides in spare bytes of the 48-byte packet (2 move, 3 time, 33 weight, 34 who, 35 hit count),
 // which the room server already passes on unchanged.
+// ---- motion-captured hero clips (blender/real_anim.js, added to marine-drive.html by blender/patch_anim.py, clips from blender/real_mocap.py)
+// Ground: Idle, Walk, Run (a jog) and Sprint are blended by speed. Each clip has its natural speed, and all three cycles start on
+// the same foot and play at one shared stride rate, so they stay in step while blending and the feet don't slide.
+// Turning leans the body into the turn. Moves: the jab, cross, hook, kick and the guard between punches are clips, timed to the
+// moves in blender/real_moves.js; benches and the sea wall use sitting down, seated and standing up clips. Hugs, sitting on the
+// ground and being hit still use the poses made in code. Other players play the same clips from the same packet fields.
+const ANIM=(()=>{
+  // natural speed (m/s), cycle length (s) and stride per cycle (m) of the walk, jog and sprint, as blender/real_mocap.py printed them
+  const V={Walk:1.496,Run:3.281,Sprint:6.23},D={Walk:1.0667,Run:.7667,Sprint:.6},L={Walk:1.596,Run:2.515,Sprint:3.738},GO=['Walk','Run','Sprint'];
+  const ground=(T,hs)=>{const m=Math.min(1,hs/.9);T.Idle=1-m;
+    if(hs<=V.Run){const k=Math.max(0,Math.min(1,(hs-V.Walk)/(V.Run-V.Walk)));T.Walk=m*(1-k);T.Run=m*k}
+    else{const k=Math.min(1,(hs-V.Run)/(V.Sprint-V.Run));T.Run=1-k;T.Sprint=k}};
+  // one stride rate for all three: cycles per second from the speed and the blended stride
+  const rate=(A,hs)=>{let w=0,l=0;for(const k of GO)if(A[k]){const x=A[k].getEffectiveWeight();w+=x;l+=x*L[k]}const f=Math.max(hs,.5)/(w>.01?l/w:L.Walk);for(const k of GO)if(A[k])A[k].timeScale=f*D[k]};
+  // lean into turns on foot (walk.dy is how far the heading still has to turn), added on top of the flight bank
+  let lv=0;const lean=(hs,dt)=>{const g=walk.onG&&!walk.fly?-Math.max(-.14,Math.min(.14,(walk.dy||0)*.35*Math.min(1,hs/5))):0;lv+=(g-lv)*Math.min(1,dt*6);return lv};
+  // the packet: clip weights as fractions (byte 24+), the jog and sprint share the Run byte, the sprint share rides in byte 1
+  const pack=(dv,CL,sw)=>{const A=HA.a,g=k=>A[k]?Math.max(0,Math.min(1,A[k].getEffectiveWeight())):0;CL.forEach((k,i)=>dv.setUint8(24+i,Math.round(g(k)*255)));
+    const r=g('Run'),s=g('Sprint'),t=Math.min(1,r+s);dv.setUint8(26,Math.round(t*255));dv.setUint8(1,(sw?1:0)|(Math.round(t>.01?s/(r+s)*127:0)<<1))};
+  const them=(a,c)=>{const r=a.acts.Run,s=a.acts.Sprint;if(!r||!s)return;const w=c.w[2]||0,sp=c.sp||0;r.setEffectiveWeight(w*(1-sp));s.setEffectiveWeight(w*sp);s.timeScale=(c.rs||1)/D.Run*D.Sprint};
+  // ---- the moves: sample a clip and turn the bones toward it, after the mixer has posed them
+  let C=null;const q=new THREE.Quaternion(),v=new THREE.Vector3();
+  const init=()=>{C={};for(const c of HA.G.animations){const o={d:c.duration,b:{}};for(const tr of c.tracks){const i=tr.name.lastIndexOf('.'),n=tr.name.slice(0,i),p=tr.name.slice(i+1);(o.b[n]=o.b[n]||{})[p]=tr.createInterpolant()}C[c.name]=o}};
+  const CLIP={1:'Jab',2:'Cross',11:'Hook',3:'Kick',10:'Guard'},SEAT={5:1,6:1},LEG={thighL:1,shinL:1,footL:1,thighR:1,shinR:1,footR:1};
+  const NM=['hips','spine','chest','head','armL','foreL','handL','armR','foreR','handR','thighL','shinL','footL','thighR','shinR','footR'];
+  const put=(sc,k,name,t,w,lw)=>{const c=C[name];if(!c)return false;const B=k.ab&&k.ab.sc===sc?k.ab:(k.ab={sc,b:NM.map(n=>sc.getObjectByName(n))});
+    t=Math.max(0,Math.min(c.d,t));B.b.forEach((b,i)=>{const n=NM[i],x=c.b[n];if(!b||!x)return;const ww=LEG[n]?w*lw:w;if(ww<=.002)return;
+      if(x.quaternion){q.fromArray(x.quaternion.evaluate(t));b.quaternion.slerp(q,ww)}if(x.position){v.fromArray(x.position.evaluate(t));b.position.lerp(v,w*lw)}});return true};
+  // a move on one body: false if it has no clip (then the code poses are used). s keeps the seat's own state for this track
+  const move=(sc,k,s,m,t,w,lw,dt)=>{if(!C){if(!HA.G)return false;init()}if(w<=.002&&!SEAT[m])return !!CLIP[m];
+    if(CLIP[m]){const d=C[CLIP[m]]?C[CLIP[m]].d:1;return put(sc,k,CLIP[m],m===10?t%d:t,w,lw)}
+    if(!SEAT[m]||!C.Sit)return false;
+    // seats: sitting down while the move is new, then seated; once the weight starts to fall you are getting up
+    if(s.m!==m||w<=.002&&s.w>.002||t<.5&&s.t>t+.05){s.m=m;s.seat=0;s.up=0;s.st=0;s.w=null}s.t=t;const up=s.w!=null&&w<s.w-1e-4&&(s.seat||t>.3);s.w=w;if(w<=.002)return true;
+    if(up||s.up){s.up=1;return put(sc,k,'StandUp',(1-w)*C.StandUp.d,Math.min(1,w*6),1)}
+    if(!s.seat&&t<C.SitDown.d)return put(sc,k,'SitDown',t,Math.min(1,w*3),1);
+    s.seat=1;s.st=(s.st||0)+dt;return put(sc,k,'Sit',s.st%C.Sit.d,w,1)};
+  // how far a move lowers the whole body: the clips carry their own crouch; on the sea wall the seat is the wall top
+  const drop=(m,P)=>m===5||CLIP[m]?0:m===6?.5:P&&P.drop||0;
+  return{ground,rate,lean,pack,them,move,drop}})();
 const MOVES=(()=>{
   const C={punchL:1,punchR:2,kick:3,sitG:4,sitB:5,sitW:6,want:7,hug:8,hit:9,guard:10};
   // length, fade in, fade out (seconds); what follows a punch is the guard
-  const T={12:[2.6,.08,.3],1:[.42,.05,0],2:[.42,.05,0],11:[.5,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.35,.3],6:[1e9,.35,.3],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
+  const T={12:[2.6,.08,.3],1:[.42,.05,0],2:[.42,.05,0],11:[.5,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.2,.9],6:[1e9,.2,.9],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
   const SIT=m=>m>=4&&m<=6,HOLD=m=>SIT(m)||m===8,FULL=m=>HOLD(m)||m===12;
   // ---- poses: limb directions (body frame) and turns [x pitch forward, y turn left, z]; drop lowers the body (m)
   // Each move is a few key poses with timing: a wind-up, a fast snap (eased out), a short hold, a recovery.
@@ -3647,10 +3687,10 @@ const MOVES=(()=>{
   const set=(k,m,t,w)=>{if(m!==k.m){if(k.m&&k.w>.02){k.pm=k.m;k.pt=k.t;k.pw=k.w}k.m=m}k.t=t;k.w=w};
   // lw: how much the legs follow the move (less while walking or running, so the stride carries on)
   const show=(k,B,sc,dt,lw=1)=>{if(k.pw>0){k.pw=Math.max(0,k.pw-dt*6);k.pt+=dt}const la=FULL(k.pm)?1:lw,lb=FULL(k.m)?1:lw;
-    const a=k.pw>0?pose(k.pm,k.pt):null,b=k.m?pose(k.m,k.t):null,drop=(a&&a.drop||0)*k.pw*la+(b&&b.drop||0)*k.w*lb,rx=(a&&a.rx||0)*k.pw+(b&&b.rx||0)*k.w;
+    const a=k.pw>0?pose(k.pm,k.pt):null,b=k.m?pose(k.m,k.t):null,drop=ANIM.drop(k.pm,a)*k.pw*la+ANIM.drop(k.m,b)*k.w*lb,rx=(a&&a.rx||0)*k.pw+(b&&b.rx||0)*k.w;
     // rx: lying down, the body tipped back about the feet (only touched while it's in use, so nothing else's turn is undone)
     if(rx>.001||k.rx){sc.rotation.x=-rx;k.rx=rx>.001?rx:0}
-    sc.position.y=-1-Math.min(1.2,drop)+Math.sin(Math.min(rx,1.57))*.14;if(B){turn(B,a,k.pw,la);turn(B,b,k.w,lb)}};
+    sc.position.y=-1-Math.min(1.2,drop)+Math.sin(Math.min(rx,1.57))*.14;if(B){if(!(a&&ANIM.move(sc,k,k.sa||(k.sa={}),k.pm,k.pt,k.pw,la,dt)))turn(B,a,k.pw,la);if(!ANIM.move(sc,k,k.sb||(k.sb={}),k.m,k.t,k.w,lb,dt))turn(B,b,k.w,lb)}};
   // ---- your own hero
   const S=Object.assign(track(),{hp:100,hurt:9,len:0,fi:.1,fo:.1,tg:0,hs:0,hd:0,pin:null,from:null,yaw:0,lone:0,lost:0,asked:new Map()});
   let HB=null;
@@ -3753,7 +3793,7 @@ const MOVES=(()=>{
     // with the comic look the clips step on twos, so the poses do too
     const lw=S.m===12?1:1-Math.min(1,Math.hypot(walk.v.x,walk.v.z)/2.5);S.acc=(S.acc||0)+dt;if(up||!COMIC){show(S,HB,HA.G.scene,S.acc,lw);S.acc=0}};
   // ---- the packet
-  const out=()=>({m:S.m,t:SIT(S.m)?S.t%2.513:Math.min(2.55,S.t),w:S.w,tg:S.tg,hs:S.hs});
+  const out=()=>({m:S.m,t:SIT(S.m)?(S.t<1.2?S.t:1.2+(S.t-1.2)%1.3):Math.min(2.55,S.t),w:S.w,tg:S.tg,hs:S.hs});
   // a packet from another player: hug requests to you, and hits on you
   const got=(p,s)=>{const n=net(),id=n&&n.id;if(!id)return;
     if(s.mv===7&&s.tg===id&&!S.asked.get(p.id)){S.asked.set(p.id,1);if(!(S.m===7&&S.tg===p.id))toast(p.name+' wants a hug. '+(TOUCH?'Tap Hug.':'Press H.'))}
@@ -4093,7 +4133,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const ang=x=>Math.max(-32767,Math.min(32767,Math.round(Math.atan2(Math.sin(x),Math.cos(x))*1e4)));
   const pack=()=>{const h=hero.position,A=HA.a,sw=walk.swing&&rope.visible;dv.setUint8(0,0);dv.setUint8(1,sw?1:0);dv.setFloat32(4,h.x,true);dv.setFloat32(8,h.y,true);dv.setFloat32(12,h.z,true);
     dv.setInt16(16,ang(hero.rotation.y),true);dv.setInt16(18,ang(hero.rotation.x),true);dv.setInt16(20,ang(HA.pv.rotation.x),true);dv.setInt16(22,ang(HA.pv.rotation.z),true);
-    CLIPS.forEach((k,i)=>dv.setUint8(24+i,A[k]?Math.round(Math.max(0,Math.min(1,A[k].getEffectiveWeight()))*255):0));
+    ANIM.pack(dv,CLIPS,sw);
     dv.setUint8(31,Math.min(255,Math.round((A.Walk?A.Walk.timeScale:1)*50)));dv.setUint8(32,Math.min(255,Math.round((A.Run?A.Run.timeScale:1)*50)));
     const M=MOVES.out();dv.setUint8(2,M.m);dv.setUint8(3,Math.round(Math.max(0,Math.min(2.55,M.t))*100));dv.setUint8(33,Math.round(Math.max(0,Math.min(1,M.w))*255));dv.setUint8(34,M.tg&255);dv.setUint8(35,M.hs&255);
     const a=sw?walk.swing.A:h;dv.setFloat32(36,a.x,true);dv.setFloat32(40,a.y,true);dv.setFloat32(44,a.z,true);if(self.DRIVE)DRIVE.pack(dv)};
@@ -4101,7 +4141,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const sameAsLast=()=>{const a=new Uint8Array(buf);for(const o of[4,8,12,36,40,44])if(Math.abs(dv.getFloat32(o,true)-lastV.getFloat32(o,true))>.02)return false;for(let i=1;i<SIZE;i++)if(!(i>=4&&i<16||i>=36)&&a[i]!==lastB[i])return false;return true};
   const recv=b=>{if(b.byteLength!==SIZE)return;const d=new DataView(b),id=d.getUint8(0);if(!id||id===me)return;
     const s={t:performance.now()/1000,x:d.getFloat32(4,true),y:d.getFloat32(8,true),z:d.getFloat32(12,true),ry:d.getInt16(16,true)/1e4,rx:d.getInt16(18,true)/1e4,px:d.getInt16(20,true)/1e4,pz:d.getInt16(22,true)/1e4,
-      w:CLIPS.map((_,i)=>d.getUint8(24+i)/255),ws:d.getUint8(31)/50,rs:d.getUint8(32)/50,rope:d.getUint8(1)&1,ax:d.getFloat32(36,true),ay:d.getFloat32(40,true),az:d.getFloat32(44,true),
+      w:CLIPS.map((_,i)=>d.getUint8(24+i)/255),ws:d.getUint8(31)/50,rs:d.getUint8(32)/50,rope:d.getUint8(1)&1,sp:(d.getUint8(1)>>1)/127,ax:d.getFloat32(36,true),ay:d.getFloat32(40,true),az:d.getFloat32(44,true),
       mv:d.getUint8(2),mt:d.getUint8(3)/100,mw:d.getUint8(33)/255,tg:d.getUint8(34),hs:d.getUint8(35)};if(self.DRIVE)DRIVE.unpack(d,s);
     if(!Number.isFinite(s.x+s.y+s.z+s.ax+s.ay+s.az)||Math.abs(s.x)+Math.abs(s.z)>1e5||Math.abs(s.y)>1e4)return;const p=add(id,'');p.snaps.push(s);if(p.snaps.length>10)p.snaps.shift();p.last=s.t;MOVES.got(p,s)};
   // ---- connection: opens once you start roaming, closes while the page is hidden, comes back with growing waits
@@ -4135,14 +4175,14 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     let t=a===b||b.t<=a.t?1:Math.max(0,Math.min(1,(rt-a.t)/(b.t-a.t)));if((a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2>2500)t=1;
     const c=p.cur||(p.cur={w:[0,0,0,0,0,0,0]}),L=(k)=>a[k]+(b[k]-a[k])*t;
     c.x=L('x');c.y=L('y');c.z=L('z');c.ry=lerpA(a.ry,b.ry,t);c.rx=lerpA(a.rx,b.rx,t);c.px=lerpA(a.px,b.px,t);c.pz=lerpA(a.pz,b.pz,t);for(let k=0;k<7;k++)c.w[k]=a.w[k]+(b.w[k]-a.w[k])*t;
-    c.ws=L('ws');c.rs=L('rs');c.rope=b.rope;c.ax=b.ax;c.ay=b.ay;c.az=b.az;
+    c.ws=L('ws');c.rs=L('rs');c.sp=L('sp');c.rope=b.rope;c.ax=b.ax;c.ay=b.ay;c.az=b.az;
     // the move goes with the older packet, its clock running on from there
     c.mv=a.mv;c.mt=a.mv===b.mv?a.mt+Math.max(0,rt-a.t):a.mt;c.mw=a.mv===b.mv?L('mw'):a.mw;c.tg=b.tg;c.drv=b.drv;return c};
   // the tag stands on a point above the head; a bubble sits on top of the tag (or of that point), sized to its text
   const label=(t,b,x,y,z,said,o)=>{const T=px(TAGPX),B=px(BUBPX);if(t){t.position.set(x,y,z);t.scale.set(T*4,T,1);t.material.opacity=o;t.visible=!(self.IDLE&&self.IDLE.on)}
     if(said){const h=b.userData.h||.2;b.position.set(x,y,z);b.scale.set(B,B*h,1);b.center.set(.5,t?-T*1.12/(B*h):0);b.material.opacity=o;b.visible=!(self.IDLE&&self.IDLE.on)}else b.visible=false};
   const pose=(p,dt,now)=>{const a=p.av,c=p.cur;a.root.visible=true;a.root.position.set(c.x,c.y,c.z);a.root.rotation.set(c.rx,c.ry,0);a.pv.rotation.x=c.px;a.pv.rotation.z=c.pz;{const hv=c.w[5]||0;a.pv.position.y=1+(hv>.02?Math.sin(now*2.3+(a.ph||(a.ph=1+Math.random()*6)))*.07*hv:0)}
-    CLIPS.forEach((k,i)=>{if(a.acts[k])a.acts[k].setEffectiveWeight(c.w[i])});if(a.acts.Walk)a.acts.Walk.timeScale=c.ws||1;if(a.acts.Run)a.acts.Run.timeScale=c.rs||1;a.mixer.update(dt);MOVES.them(a,c,dt);VOICE.tint(p.id,a.tag);
+    CLIPS.forEach((k,i)=>{if(a.acts[k])a.acts[k].setEffectiveWeight(c.w[i])});if(a.acts.Walk)a.acts.Walk.timeScale=c.ws||1;if(a.acts.Run)a.acts.Run.timeScale=c.rs||1;ANIM.them(a,c);a.mixer.update(dt);MOVES.them(a,c,dt);VOICE.tint(p.id,a.tag);
     const d=Math.sqrt(p.d2);label(a.tag,a.bub,c.x,c.y+2.35,c.z,p.said&&now<p.said.until,d<120?1:Math.max(.55,1-(d-120)/(FAR-120)*.45));
     if(c.rope){a.root.updateMatrixWorld(true);a.hand?a.hand.getWorldPosition(v1):v1.set(c.x,c.y+2.1,c.z);v2.set(c.ax,c.ay,c.az).sub(v1);const l=v2.length();a.rope.visible=l>.1;a.rope.position.copy(v1);a.rope.quaternion.setFromUnitVectors(UPv,v2.normalize());a.rope.scale.set(1,l,1)}else a.rope.visible=false;if(self.DRIVE)DRIVE.them(p,c,dt)};
   const hide=p=>{if(p.av){p.av.root.visible=false;p.av.rope.visible=false;p.av.tag.visible=p.av.bub.visible=false}};
@@ -4661,7 +4701,7 @@ let SHOPS=[],SHOPSET=[];const slim=()=>{scene.traverse(o=>{if(!o.isMesh||o.isIns
   if(!g.boundingSphere)g.computeBoundingSphere();const drop=function(){this.array=new this.array.constructor(0)};for(const k in g.attributes){const a=g.attributes[k];if(a.usage===THREE.StaticDrawUsage&&!a.isInstancedBufferAttribute)a.onUpload(drop)}if(g.index&&p.count>3000)g.index.onUpload(drop)})};
 const perfCull=()=>{let n=0;const seen=new WeakSet();scene.traverse(o=>{if(o.frustumCulled||!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry||!o.geometry.attributes.position)return;const m=o.material;if(!m||Array.isArray(m)||m.vertexShader&&/cameraPosition|\buT\b|swell|uSw/.test(m.vertexShader))return;const g=o.geometry;if(!seen.has(g)){if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere,k=m.vertexShader&&m.vertexShader.includes('position*.01')?.01:1;if(!b||!isFinite(b.radius)||b.radius<0||b.radius*k>900)return;b.center.multiplyScalar(k);b.radius=b.radius*k*1.1+25;seen.add(g)}o.frustumCulled=true;n++});console.log('Out-of-view skipping on for',n,'meshes')};
 const getGLB=u=>(/\.glb\b/.test(u)?gzBuf(u):fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()})).then(b=>new Promise((ok,no)=>new THREE.GLTFLoader().parse(b,'',ok,no)));
-Promise.all([getJSON('data/md.json?v=2'),getImg('data/land.png?v=3'),getGLB('assets/real/hero/hero.glb?v=1'),getGLB('assets/real/veh/vehicles.glb?v=1'),Promise.all([pplLoad(),plantLoad(),getGLB('assets/real/prop/props.glb?v=1').then(g=>g.scene.children.forEach(o=>{if(o.geometry)PROPS[o.name]=o.geometry}))]),getGLB('models/street.gltf.json?v=8'),getGLB('models/roof.gltf.json?v=8'),getJSON('models/md-landmarks.json?v=4'),getJSON('data/shops-core.json?v=1')]).then(([C,img,HG,VG,PG,SG,RG,LJ,SJ])=>{LM3=LJ;SHOPS=SJ;
+Promise.all([getJSON('data/md.json?v=2'),getImg('data/land.png?v=3'),getGLB('assets/real/hero/hero.glb?v=2'),getGLB('assets/real/veh/vehicles.glb?v=1'),Promise.all([pplLoad(),plantLoad(),getGLB('assets/real/prop/props.glb?v=1').then(g=>g.scene.children.forEach(o=>{if(o.geometry)PROPS[o.name]=o.geometry}))]),getGLB('models/street.gltf.json?v=8'),getGLB('models/roof.gltf.json?v=8'),getJSON('models/md-landmarks.json?v=4'),getJSON('data/shops-core.json?v=1')]).then(([C,img,HG,VG,PG,SG,RG,LJ,SJ])=>{LM3=LJ;SHOPS=SJ;
   msg.textContent='Building the city…';
   setTimeout(()=>{try{heroLoad(HG);vehLoad(VG);streetLoad(SG);streetLoad(RG);leafInit();streetKit();build(C,img);scene.traverse(m=>{if(m.isInstancedMesh&&m.material.ppl&&!m.instanceColor)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3)});slim();perfCull();msg.remove();if(location.hash==='#walk')enterWalk()}catch(e){msg.textContent='Could not build the city: '+e.message}},30)})
   .catch(e=>{msg.textContent=e.message});
