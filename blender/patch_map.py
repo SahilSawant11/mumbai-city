@@ -11,7 +11,9 @@ def R(a,b,n=1):
     c=s.count(a)
     if c!=n: raise SystemExit('patch_map: expected %d, found %d: %r'%(n,c,a[:90]))
     s=s.replace(a,b)
-R('world={WL,ceilAt,','self.MAPSRC=C;world={WL,ceilAt,')
+# the map's script reaches the game's parts through self.MDMAP (the game's script may be one closed block, see blender/patch_hud.py)
+MD="self.MDMAP={get world(){return world},get hero(){return hero},get cam(){return cam},get walk(){return walk},get HERE(){return HERE},get edgeX(){return edgeX},get gAt(){return gAt},get cv(){return cv},get SOCIAL(){return SOCIAL}};"
+R('world={WL,ceilAt,','self.MAPSRC=C;'+MD+'world={WL,ceilAt,')
 R('if(!document.pointerLockElement&&walk.on&&!walk.pause)pause(true)','if(!document.pointerLockElement&&walk.on&&!walk.pause&&!self.MAPOPEN)pause(true)')
 # standby (blender/patch_hud.py) treats an open map as busy
 if "busy=!B.classList.contains('walking')||" in s:

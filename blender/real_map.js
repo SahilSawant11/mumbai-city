@@ -70,29 +70,32 @@ const D=document,B=D.body,fine=matchMedia('(pointer:fine)').matches,K=MAPCORE,co
   dpr=()=>Math.min(2,devicePixelRatio||1),tc=c=>B.classList.contains(c),v3=new THREE.Vector3();
 self.MINIMAP=true;
 const get=f=>{try{return f()}catch(_){return null}};
+// the game's parts: through self.MDMAP (set by blender/patch_map.py inside the game's script, which may be one closed block), else by name
+const BARE={world:()=>world,hero:()=>hero,cam:()=>cam,walk:()=>walk,HERE:()=>HERE,edgeX:()=>edgeX,gAt:()=>gAt,cv:()=>cv,SOCIAL:()=>SOCIAL};
+const G=k=>{const m=self.MDMAP;let v=null;if(m)try{v=m[k]}catch(_){}if(v!=null)return v;return get(BARE[k])};
 // ---- the map itself, made once the city is built
 let core=null,coreT=0,coreErr='';
-const ensure=()=>{if(core)return true;if(coreT)return false;const W=get(()=>world);if(!W||!W.isLand)return false;const C=self.MAPSRC||{};coreT=1;
-  const go=()=>{try{const lab=new Map();(get(()=>HERE)||[]).forEach(h=>{const v=h[2];if(!v||v.x==null)return;const a=lab.get(h[1])||{n:h[1],x:0,z:0,k:0};a.x+=v.x;a.z+=v.z;a.k++;lab.set(h[1],a)});
+const ensure=()=>{if(core)return true;if(coreT)return false;const W=G('world');if(!W||!W.isLand)return false;const C=self.MAPSRC||{};coreT=1;
+  const go=()=>{try{const lab=new Map();(G('HERE')||[]).forEach(h=>{const v=h[2];if(!v||v.x==null)return;const a=lab.get(h[1])||{n:h[1],x:0,z:0,k:0};a.x+=v.x;a.z+=v.z;a.k++;lab.set(h[1],a)});
       const L=[...lab.values()].map(a=>({n:a.n,x:a.x/a.k,z:a.z/a.k}));(C.stadiums||[]).forEach(o=>{if(!o||!o.p||!o.n)return;let x=0,z=0,n=0;for(let i=0;i+1<o.p.length;i+=2){x+=o.p[i];z+=o.p[i+1];n++}L.push({n:o.n.replace(/ Stadium$/,''),x:x/n,z:z/n})});
-      core=K.make(C,W.roads,W.isLand,L,get(()=>edgeX),(w,h)=>{const c=D.createElement('canvas');c.width=w;c.height=h;return c},Path2D);delete self.MAPSRC}
+      core=K.make(C,W.roads,W.isLand,L,G('edgeX'),(w,h)=>{const c=D.createElement('canvas');c.width=w;c.height=h;return c},Path2D);delete self.MAPSRC}
     catch(e){core=null;coreErr=String(e&&e.message||e).slice(0,60);console.warn('map',e);setTimeout(()=>{coreT=0},5000)}};
   setTimeout(go,30);return false};
-const others=()=>{const S=get(()=>SOCIAL)||self.SOCIAL,l=get(()=>S.hooks.list())||[],out=[];
+const others=()=>{const S=G('SOCIAL')||self.SOCIAL,l=get(()=>S.hooks.list())||[],out=[];
   for(const p of l){let q=null;if(p.av&&p.av.root&&p.av.root.visible)q=p.av.root.position;else if(p.snaps&&p.snaps.length)q=p.snaps[p.snaps.length-1];if(q&&Number.isFinite(q.x+q.z))out.push({x:q.x,z:q.z,c:col(p.col||0xffffff),n:p.name||''})}return out};
-const facing=()=>{const c=get(()=>cam);if(!c)return 0;c.getWorldDirection(v3);return Math.atan2(v3.z,v3.x)};
+const facing=()=>{const c=G('cam');if(!c)return 0;c.getWorldDirection(v3);return Math.atan2(v3.z,v3.x)};
 // ---- marker
 let mk=null;
-const setMark=(x,z)=>{const R=K.B;x=Math.max(R.X0,Math.min(R.X1,x));z=Math.max(R.Z0,Math.min(R.Z1,z));const y=get(()=>gAt(x,z));mk={x,z,y:Number.isFinite(y)?y:(get(()=>hero.position.y)||0)};cap();loop()};
+const setMark=(x,z)=>{const R=K.B;x=Math.max(R.X0,Math.min(R.X1,x));z=Math.max(R.Z0,Math.min(R.Z1,z));const y=get(()=>G('gAt')(x,z));mk={x,z,y:Number.isFinite(y)?y:(get(()=>G('hero').position.y)||0)};cap();loop()};
 const clearMark=()=>{mk=null;cap();pinEl.hidden=true};
-const dist=()=>{const h=get(()=>hero.position);return mk&&h?Math.hypot(mk.x-h.x,mk.z-h.z):0};
+const dist=()=>{const h=get(()=>G('hero').position);return mk&&h?Math.hypot(mk.x-h.x,mk.z-h.z):0};
 const fmt=d=>d>=1000?(d/1000).toFixed(1)+' KM':Math.round(d)+' M';
 // ---- minimap
 const mini=D.createElement('button');mini.id='mini';mini.type='button';mini.setAttribute('aria-label','Open the map');mini.innerHTML='<canvas></canvas>'+(fine?'<kbd>M</kbd>':'');B.append(mini);
 const mc=mini.querySelector('canvas'),mg=mc.getContext('2d');
 const live=()=>tc('walking')&&!tc('paused')&&!tc('idle')&&!D.hidden&&!(self.IDLE&&self.IDLE.on);
 const drawMini=M=>{const w=mini.clientWidth-6,h=mini.clientHeight-6;if(w<10)return;const r=dpr();if(mc.width!==Math.round(w*r)){mc.width=Math.round(w*r);mc.height=Math.round(h*r)}
-  const hp=get(()=>hero.position);if(!hp)return;const fly=get(()=>walk.fly),s=w/(fine?300:250)/(fly?1.7:1);
+  const hp=get(()=>G('hero').position);if(!hp)return;const fly=get(()=>G('walk').fly),s=w/(fine?300:250)/(fly?1.7:1);
   mg.setTransform(r,0,0,r,0,0);M.draw(mg,hp.x,hp.z,s,w,h,false);
   const sx=x=>(x-hp.x)*s+w/2,sy=z=>(z-hp.z)*s+h/2;
   for(const o of others()){const x=sx(o.x),y=sy(o.z);if(x>3&&x<w-3&&y>3&&y<h-3)K.dot(mg,x,y,fine?5:4.5,o.c)}
@@ -119,7 +122,7 @@ const toW=(x,y)=>{const[w,h]=size();return[(x-w/2)/V.s+V.cx,(y-h/2)/V.s+V.cz]};
 const toS=(x,z)=>{const[w,h]=size();return[(x-V.cx)*V.s+w/2,(z-V.cz)*V.s+h/2]};
 const drawBig=()=>{const[w,h]=size(),r=dpr();if(w<10)return;if(bc.width!==Math.round(w*r)||bc.height!==Math.round(h*r)){bc.width=Math.round(w*r);bc.height=Math.round(h*r)}
   bg.setTransform(r,0,0,r,0,0);core.draw(bg,V.cx,V.cz,V.s,w,h,true);
-  const hp=get(()=>hero.position);
+  const hp=get(()=>G('hero').position);
   bg.font='800 12px Nunito,Mukta,system-ui,sans-serif';bg.textAlign='center';bg.textBaseline='top';bg.lineJoin='round';
   for(const o of others()){const[x,y]=toS(o.x,o.z);K.dot(bg,x,y,6,o.c);if(o.n){bg.lineWidth=3;bg.strokeStyle=K.C.ink;bg.strokeText(o.n,x,y+9);bg.fillStyle=K.C.paper;bg.fillText(o.n,x,y+9)}}
   if(mk){const[x,y]=toS(mk.x,mk.z);if(hp){const[a,b]=toS(hp.x,hp.z);bg.save();bg.setLineDash([7,6]);bg.strokeStyle=K.C.red;bg.lineWidth=3;bg.beginPath();bg.moveTo(a,b);bg.lineTo(x,y);bg.stroke();bg.restore()}K.pin(bg,x,y,10)}
@@ -129,10 +132,10 @@ const cap=()=>{const has=!!mk;clr.hidden=!has;capS.textContent=has?'Marker '+fmt
 let bigT=0;
 const open=()=>{if(tc('mapopen')||!tc('walking')||tc('paused'))return;if(!ensure()){setTimeout(()=>{if(core)open()},500);return}
   self.MAPOPEN=true;wasLock=!!D.pointerLockElement;if(wasLock)try{D.exitPointerLock()}catch(_){}
-  B.classList.add('mapopen');fit();const hp=get(()=>hero.position)||{x:(K.R.x0+K.R.x1)/2,z:(K.R.z0+K.R.z1)/2};V.s=fine?Math.max(V.min,.42):V.min;V.cx=hp.x;V.cz=hp.z;clampV();cap();drawBig();
+  B.classList.add('mapopen');fit();const hp=get(()=>G('hero').position)||{x:(K.R.x0+K.R.x1)/2,z:(K.R.z0+K.R.z1)/2};V.s=fine?Math.max(V.min,.42):V.min;V.cx=hp.x;V.cz=hp.z;clampV();cap();drawBig();
   clearInterval(bigT);bigT=setInterval(()=>{if(!tc('walking')||tc('paused')){close();return}cap();dirty=true},250);frame()};
 const close=key=>{if(!tc('mapopen'))return;B.classList.remove('mapopen');clearInterval(bigT);pts.clear();
-  if(key&&wasLock&&fine){const c=get(()=>cv);try{c&&c.requestPointerLock()}catch(_){}}setTimeout(()=>{self.MAPOPEN=false},200)};
+  if(key&&wasLock&&fine){const c=G('cv');try{c&&c.requestPointerLock()}catch(_){}}setTimeout(()=>{self.MAPOPEN=false},200)};
 const frame=()=>{if(!tc('mapopen'))return;if(dirty&&core)drawBig();requestAnimationFrame(frame)};
 big.querySelector('.x').addEventListener('click',()=>close());
 clr.addEventListener('click',e=>{e.stopPropagation();clearMark();dirty=true});
@@ -162,7 +165,7 @@ const pop=D.createElement('div');pop.id='wpop';pop.textContent='You\'re there';B
 let looping=false;
 const loop=()=>{if(looping)return;looping=true;requestAnimationFrame(tick)};
 const tick=()=>{if(!mk){looping=false;pinEl.hidden=true;return}requestAnimationFrame(tick);
-  const c=get(()=>cam),d=dist();if(!c||!live()){pinEl.hidden=true;return}
+  const c=G('cam'),d=dist();if(!c||!live()){pinEl.hidden=true;return}
   if(d<12&&tc('walking')){clearMark();pop.classList.remove('on');void pop.offsetWidth;pop.classList.add('on');return}
   pinEl.hidden=false;pinB.textContent=fmt(d);
   const W=innerWidth,H=innerHeight;v3.set(mk.x,mk.y,mk.z).project(c);let bx=v3.x,by=v3.y;const behind=v3.z>1;if(behind){bx=-bx;by=-by}
