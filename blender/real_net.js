@@ -16,7 +16,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   let t0=0,lastAv=0;
   const room=(Q.get('room')||'').slice(0,24),P=new Map(),G=new THREE.Group(),buf=new ArrayBuffer(SIZE),dv=new DataView(buf),v1=new THREE.Vector3(),v2=new THREE.Vector3(),UPv=new THREE.Vector3(0,1,0);
   G.userData.noCast=true;scene.add(G);
-  const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+  const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};self.NETTX=tx;
   const url=()=>{const u=new URL(base,location.href);if(!/\/ws$/.test(u.pathname))u.pathname=u.pathname.replace(/\/$/,'')+'/ws';if(room)u.searchParams.set('room',room);if(SOCIAL.me.tag)u.searchParams.set('name',SOCIAL.me.tag);return u.href};
   // tell the room who you are: your tag (checked with Supabase when signed in) and, if you chose to, your socials
   const intro=async()=>{tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{}});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};

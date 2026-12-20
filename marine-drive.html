@@ -4310,7 +4310,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   let t0=0,lastAv=0;
   const room=(Q.get('room')||'').slice(0,24),P=new Map(),G=new THREE.Group(),buf=new ArrayBuffer(SIZE),dv=new DataView(buf),v1=new THREE.Vector3(),v2=new THREE.Vector3(),UPv=new THREE.Vector3(0,1,0);
   G.userData.noCast=true;scene.add(G);
-  const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+  const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};self.NETTX=tx;
   const url=()=>{const u=new URL(base,location.href);if(!/\/ws$/.test(u.pathname))u.pathname=u.pathname.replace(/\/$/,'')+'/ws';if(room)u.searchParams.set('room',room);if(SOCIAL.me.tag)u.searchParams.set('name',SOCIAL.me.tag);return u.href};
   // tell the room who you are: your tag (checked with Supabase when signed in) and, if you chose to, your socials
   const intro=async()=>{{const ck=self.STORE&&STORE.key();if(ck)tx({t:'creator',key:ck})}tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{},o:FIT.mine?FIT.mine():''});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
@@ -5243,7 +5243,8 @@ const tick=()=>{if(!mk){looping=false;pinEl.hidden=true;return}requestAnimationF
 // ---- the store (blender/real_store.js, added by blender/patch_style.py): outfits now, cars next, free and premium side by side.
 // "Store" in the pause menu opens it. The camera swings round to your front so you see what you have on, and stays where you can
 // drag it. Free items: tap to wear, kept on this device (localStorage mdLook) and sent to other players with your profile.
-// Premium items (made-up labels, no real brands): tap to try on while the store is open; buying waits for payments (docs/store-plan.md).
+// Premium items (made-up labels, no real brands): tap to try on while the store is open. Signed-in players can buy them (Razorpay,
+// through the room server's /pay/ endpoints, server/worker.js); prices come from the server. Bought items stay with the account.
 // Other parts of the game add their own items and react to what is picked:
 //   STORE.add({cat:'cars',id,name,label,premium,colors:['#hex',...]})   one card (colors draw its swatch; draw(ctx,w,h) draws its own)
 //   STORE.on('cars',(id,trying)=>{...})                                   called on wear and on try-on (trying true), and with the worn id on close
@@ -5257,7 +5258,10 @@ let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42;
 const keep=()=>{try{localStorage.setItem('mdLook',JSON.stringify(worn))}catch(_){}};
 ST.add=it=>{if(!it||!it.id||items.some(q=>q.cat===it.cat&&q.id===it.id))return;items.push(it);if(open&&tab===it.cat)draw()};
 ST.on=(cat,f)=>{(subs[cat]=subs[cat]||[]).push(f)};
-const can=it=>it&&!it.premium&&(!it.creator||ST.creator);
+// ---- payments: the room server makes the order and checks the payment; the page only opens Razorpay's own checkout
+const PQ=new URLSearchParams(location.search),API=(PQ.get('net')||'wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev').replace(/^ws/,'http').replace(/\/ws\/?$/,'')+'/pay/';
+const PAY=ST.pay={on:false,prices:{},own:new Set(),busy:false,msg:''};
+const can=it=>it&&(!it.premium||PAY.own.has(it.id))&&(!it.creator||ST.creator);
 ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:(items.find(q=>q.cat===cat&&!q.premium&&!q.creator)||{}).id||''};
 const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
 // ---- outfits on your own hero, and to the room
@@ -5274,6 +5278,28 @@ let sendT=0;
 const tell=()=>{clearTimeout(sendT);sendT=setTimeout(()=>{const h=self.SOCIAL&&SOCIAL.hooks;if(h&&h.changed)h.changed()},2100)}; // the room takes a profile every 2 s
 ST.on('outfits',(id,trying)=>{if(HA.G)FIT.wear(HA.G.scene,body(),id,null);if(!trying)tell()});
 FIT.mine=()=>ST.worn('outfits');
+const rupees=p=>'\u20b9'+(p/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+const signedIn=()=>!!(self.SOCIAL&&SOCIAL.me&&SOCIAL.me.v);
+const api=async(path,body)=>{const t=signedIn()&&SOCIAL.token?await SOCIAL.token():'';
+  const r=await fetch(API+path,{method:body?'POST':'GET',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw Object.assign(new Error(j.err||'Something went wrong. Try again in a moment.'),{status:r.status,j});return j};
+// what this signed-in player owns; asked on start and whenever the store opens
+const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);if(open)draw();const id=worn.outfits;if(id&&PAY.own.has(id))fire('outfits',id,false)}catch(_){}};
+fetch(API+'prices').then(r=>r.json()).then(j=>{PAY.on=!!j.on;PAY.prices=j.prices||{};if(open)draw();return self.SOCIAL&&SOCIAL.ready}).then(()=>setTimeout(refresh,1500)).catch(()=>{});
+let rzpJs=null;const rzpLoad=()=>rzpJs||(rzpJs=new Promise((ok,no)=>{const e=D.createElement('script');e.src='https://checkout.razorpay.com/v1/checkout.js';e.onload=ok;
+  e.onerror=()=>{rzpJs=null;no(new Error('Could not open the payment page. Check your connection.'))};D.head.append(e)}));
+const buy=async it=>{if(PAY.busy)return;PAY.busy=true;PAY.msg='';draw();
+  try{const[o]=await Promise.all([api('order',{item:it.id}),rzpLoad()]);
+    await new Promise((done,fail)=>{const r=new Razorpay({key:o.key,order_id:o.order,amount:o.amount,currency:o.currency,name:'Mumbai at dusk',description:it.name+' by '+it.label,theme:{color:'#ffd21f'},
+      handler:res=>api('verify',{order:res.razorpay_order_id,payment:res.razorpay_payment_id,signature:res.razorpay_signature}).then(v=>{PAY.own=new Set(v.items||[it.id]);done()},fail),
+      modal:{ondismiss:()=>fail(Object.assign(new Error(''),{quiet:1}))}});
+      r.on('payment.failed',e=>{PAY.msg='That payment didn\'t go through'+(e&&e.error&&e.error.description?': '+e.error.description:'.')+' You can try again.';draw()});
+      r.open()});
+    // bought: wear it now, and tell the room so other players see it
+    trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false);PAY.msg='Yours now: '+it.name+'. It stays with your account on any device.';
+    if(self.NETTX)NETTX({t:'owned'})}
+  catch(e){if(e.status===409&&e.j&&e.j.owned)await refresh();PAY.msg=e.quiet?'':e.message}
+  finally{PAY.busy=false;if(open)draw()}};
 // the hero loads after this script: dress it once it is there
 {const t=setInterval(()=>{if(HA.G){clearInterval(t);fire('outfits',ST.worn('outfits'),true)}},300)}
 // ---- page parts, in the comic style of the other cards (Teko titles, Nunito text, ink outlines, no tilts)
@@ -5293,7 +5319,7 @@ const css=`
 #shop .it{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;text-align:left;padding:8px;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
 #shop .it:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 #shop .it.on{background:var(--dots),var(--yel)}
-#shop .it canvas{width:44px;height:58px}
+#shop .it canvas{position:static;inset:auto;display:block;width:44px;height:58px;touch-action:auto} /* the page styles every canvas as full screen */
 #shop .it b{display:block;font:600 20px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
 #shop .it i{display:block;font:700 12px/1.25 var(--ft);font-style:normal;opacity:.75}
 #shop .it em{position:absolute;right:-3px;top:-11px;padding:3px 6px 1px;font:600 14px/1 var(--fh);font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--paper)}
@@ -5301,9 +5327,12 @@ const css=`
 #shop .sn{grid-column:1/-1;margin:6px 0;font:700 14px/1.4 var(--ft);opacity:.8}
 #shop footer{padding:10px 14px 12px;border-top:3px solid var(--ink);font:700 13px/1.35 var(--ft);min-height:44px}
 #shop footer b{font-weight:900}
+#shop footer .buy{display:block;width:100%;margin-top:8px;min-height:44px;padding:4px 0 0;font:600 24px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--dots),var(--yel);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+#shop footer .buy:disabled{opacity:.6}
+#shop footer .pm{margin:6px 0 0;font-weight:800}
 @media(pointer:coarse),(max-width:700px){#shop{top:auto;left:0;right:0;bottom:0;width:auto;height:min(46vh,400px);border-width:3px 0 0;box-shadow:none;padding-bottom:env(safe-area-inset-bottom)}
  #shop h3{font-size:28px}#shop header{padding:8px 12px 6px}#shop .sg{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px}#shop .it{grid-template-columns:1fr;justify-items:center;text-align:center;gap:4px;padding:6px 4px}#shop .it i{display:none}#shop footer{min-height:0;padding:6px 12px 8px}}
-body.shop #menu,body.shop #joy,body.shop #hint,body.shop #ask,body.shop .nt-bar,body.shop .nt-feed,body.shop #here{visibility:hidden}`;
+body.shop #tut,body.shop #menu,body.shop #joy,body.shop #hint,body.shop #ask,body.shop .nt-bar,body.shop .nt-feed,body.shop #here{visibility:hidden}`;
 const st=D.createElement('style');st.textContent=css;D.head.append(st);
 const el=D.createElement('div');el.id='shop';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Store');
 el.innerHTML='<header><h3>Store</h3><button type="button" class="sx">Done</button></header><nav role="tablist">'+CATS.map(([k,n])=>'<button type="button" role="tab" data-c="'+k+'">'+n+'</button>').join('')+'</nav><div class="sg"></div><footer></footer>';
@@ -5322,20 +5351,26 @@ const sw=it=>{const c=D.createElement('canvas'),w=88,h=116;c.width=w;c.height=h;
     g.fillStyle=k[4];g.fillRect(20,106,24,8);g.fillRect(44,106,24,8)}
   else{g.fillStyle=k[0]||'#888';g.fillRect(4,40,80,36);g.strokeRect(4,40,80,36);g.fillStyle='#111014';g.beginPath();g.arc(24,80,10,0,7);g.arc(64,80,10,0,7);g.fill()}
   return c};
-const say=()=>{const it=trying&&items.find(q=>q.cat===tab&&q.id===trying);
-  foot.textContent='';if(it&&it.premium){const b=D.createElement('b');b.textContent='Trying on '+it.name+' by '+it.label+'. ';foot.append(b,'Premium items go on sale soon. Close the store and you go back to what you wear.')}
-  else foot.textContent=tab==='outfits'?'Free outfits are yours to wear. Other players see what you have on.':'Free items are yours. Premium ones go on sale soon.'};
+const say=()=>{const it=trying&&items.find(q=>q.cat===tab&&q.id===trying);foot.textContent='';
+  if(it&&it.premium){const b=D.createElement('b');b.textContent='Trying on '+it.name+' by '+it.label+'. ';foot.append(b);const pr=PAY.prices[it.id];
+    if(!PAY.on||!pr)foot.append('Premium items go on sale soon. Close the store and you go back to what you wear.');
+    else{const bt=D.createElement('button');bt.type='button';bt.className='buy';
+      if(!signedIn()){bt.textContent='Sign in to buy';bt.addEventListener('click',()=>{ST.close();if(SOCIAL.profile)SOCIAL.profile('Sign in to buy premium outfits. What you buy stays with your account on any device.')})}
+      else{bt.textContent=PAY.busy?'Opening\u2026':'Buy for '+rupees(pr);bt.disabled=PAY.busy;bt.addEventListener('click',()=>buy(it))}
+      foot.append(bt)}}
+  else foot.append(tab==='outfits'?'Free outfits are yours to wear. Other players see what you have on.':PAY.on?'Free items are yours. Premium ones are yours to keep once bought.':'Free items are yours. Premium ones go on sale soon.');
+  if(PAY.msg){const m=D.createElement('p');m.className='pm';m.textContent=PAY.msg;foot.append(m)}};
 const draw=()=>{grid.textContent='';el.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.c===tab));
   const mine=items.filter(it=>it.cat===tab),on=trying||ST.worn(tab);
   if(!mine.length){const p=D.createElement('p');p.className='sn';p.textContent=tab==='cars'?'Cars are on the way: free rides and premium ones, right here.':'Nothing here yet.';grid.append(p);say();return}
   for(const pr of[2,0,1]){const set=mine.filter(it=>pr===2?it.creator&&ST.creator:!it.creator&&!!it.premium===!!pr);if(!set.length)continue;const h=D.createElement('h4');h.textContent=['Free','Premium','Creator'][pr];
-    const sm=D.createElement('small');sm.textContent=['Tap to wear','Try on now, buy soon','Only you can wear these'][pr];h.append(sm);grid.append(h);
+    const sm=D.createElement('small');sm.textContent=['Tap to wear',PAY.on?'Try on, then buy':'Try on now, buy soon','Only you can wear these'][pr];h.append(sm);grid.append(h);
     for(const it of set){const b=D.createElement('button');b.type='button';b.className='it'+(it.id===on?' on':'');const t=D.createElement('span'),n=D.createElement('b'),l=D.createElement('i');
       n.textContent=it.name;l.textContent=it.label||'';t.append(n,l);b.append(sw(it),t);
-      const tag=it.id===ST.worn(tab)?'Wearing':it.premium?'Soon':'';if(tag){const e=D.createElement('em');e.textContent=tag;if(it.premium)e.className='p';b.append(e)}
+      const tag=it.id===ST.worn(tab)?'Wearing':it.premium?(PAY.own.has(it.id)?'Owned':PAY.on&&PAY.prices[it.id]?rupees(PAY.prices[it.id]):'Soon'):'';if(tag){const e=D.createElement('em');e.textContent=tag;if(it.premium)e.className='p';b.append(e)}
       b.addEventListener('click',()=>{b.blur();pick(it)});grid.append(b)}}
   say()};
-const pick=it=>{if(it.premium){trying=it.id;fire(it.cat,it.id,true)}else{trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}draw()};
+const pick=it=>{PAY.msg='';if(it.premium&&!PAY.own.has(it.id)){trying=it.id;fire(it.cat,it.id,true)}else{trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}draw()};
 el.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{if(trying){fire(tab,ST.worn(tab),true);trying=null}tab=b.dataset.c;b.blur();draw()}));
 // ---- camera: round to your front, and the picture shifted so you stand beside the panel, not under it
 const frame=()=>{if(!open)return;const W=innerWidth,H=innerHeight,r=el.getBoundingClientRect();
@@ -5344,7 +5379,7 @@ const turn=()=>{if(!open)return;if(look.drag)off=Math.atan2(Math.sin(look.yaw-wa
   look.pitch+=(.06-look.pitch)*.12;look.dist+=(4.3-look.dist)*.12;raf=requestAnimationFrame(turn)};
 ST.open=(cat)=>{if(!walk.on)return;const r=D.getElementById('resume');if(B.classList.contains('paused')&&r)r.click();
   if(cat)tab=cat;if(document.pointerLockElement)try{document.exitPointerLock()}catch(_){}
-  saved={pitch:look.pitch,dist:look.dist};off=.42;open=true;walk.pause=true;walk.keys={};B.classList.add('shop');el.hidden=false;draw();
+  saved={pitch:look.pitch,dist:look.dist};off=.42;open=true;refresh();walk.pause=true;walk.keys={};B.classList.add('shop');el.hidden=false;draw();
   requestAnimationFrame(frame);cancelAnimationFrame(raf);raf=requestAnimationFrame(turn)};
 ST.close=()=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){fire(tab,ST.worn(tab),true);trying=null}
   el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();

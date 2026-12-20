@@ -35,7 +35,7 @@ Suggested start: Razorpay for players in India (UPI matters most). Add a game-fo
 - GST registration is needed once turnover passes the limit, or earlier if the gateway asks; check with a CA.
 - Payment keys go in the server only (never in the page).
 
-Nothing has been signed up for, and no keys are in the code. Any sign-up and every payment step waits for your yes.
+Nothing has been signed up for, and no keys are in the code.
 
 ## How purchases stay tied to a player
 
@@ -44,6 +44,29 @@ Nothing has been signed up for, and no keys are in the code. Any sign-up and eve
 3. Buying: the page asks the server for an order, the player pays on Razorpay's checkout, Razorpay calls the server back (webhook), the server checks the signature and writes the row in `owned`.
 4. The room server (`server/worker.js`) already checks who is signed in. It would also read `owned`, and only pass a premium outfit or car id for players who own it, the same way it guards the creator outfits now. So nobody can fake premium items for others to see.
 5. Prices in rupees on the store cards; refunds by hand at first.
+
+## Turning payments on (built, off until these are set)
+
+The code is in place: the store shows prices and a Buy button to signed-in players, guests get "Sign in to buy". The room server
+(`server/worker.js`, `/pay/...`) makes each Razorpay order at its own price, checks Razorpay's signature, and records the item in
+Supabase. Until the four secrets below exist, the store says "go on sale soon" as before.
+
+1. **Sign-in on** (Supabase Google and Discord switches). Payments need it.
+2. **Supabase:** SQL Editor → paste `server/supabase.sql` → Run (adds the `owned` table).
+3. **Razorpay account** (test mode works before KYC): Dashboard → Account & Settings → API Keys → generate **test** keys.
+4. **Secrets**, in `server/`, one at a time (each asks for the value):
+   - `npx wrangler secret put RZP_KEY_ID` (starts `rzp_test_`, later `rzp_live_`)
+   - `npx wrangler secret put RZP_KEY_SECRET`
+   - `npx wrangler secret put SB_SERVICE_KEY` (Supabase → Project Settings → API Keys → service_role / secret key; server only, never the page)
+   - `npx wrangler secret put RZP_WEBHOOK_SECRET` (any long random string; the same one goes in step 5)
+5. **Webhook:** Razorpay Dashboard → Webhooks → Add: URL `https://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev/pay/hook`, events
+   `payment.captured` and `order.paid`, secret from step 4. This records a purchase even if the player closes the page mid-payment.
+6. **Deploy the server:** `npx wrangler deploy`.
+7. **Test** with Razorpay's test card or the test UPI id `success@razorpay`: buy, check the outfit stays after a reload and on
+   another device, and that other players see it.
+8. **Go live:** after Razorpay approves the site, swap in the `rzp_live_` keys (step 4) and add the webhook again in live mode.
+
+Prices: `PRICES` at the top of `server/worker.js`, in paise (9900 = ₹99). The page reads them from the server.
 
 ## Creator outfit (only you)
 

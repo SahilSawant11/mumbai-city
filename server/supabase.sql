@@ -18,3 +18,18 @@ drop policy if exists "change own profile" on public.profiles;
 create policy "read own profile" on public.profiles for select to authenticated using ((select auth.uid()) = id);
 create policy "add own profile" on public.profiles for insert to authenticated with check ((select auth.uid()) = id);
 create policy "change own profile" on public.profiles for update to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+
+-- Premium items a signed-in player has paid for (docs/store-plan.md). Written only by the room server with the service role key,
+-- after Razorpay confirms the payment; a player can read their own rows. One row per player and item.
+create table if not exists public.owned (
+  user_id uuid not null references auth.users on delete cascade,
+  item text not null check (item ~ '^[a-z0-9-]{1,20}$'),
+  order_id text not null,
+  payment_id text not null unique,
+  amount integer not null check (amount > 0),
+  created_at timestamptz not null default now(),
+  primary key (user_id, item)
+);
+alter table public.owned enable row level security;
+drop policy if exists "read own items" on public.owned;
+create policy "read own items" on public.owned for select to authenticated using ((select auth.uid()) = user_id);

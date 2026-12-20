@@ -1,7 +1,7 @@
 // Room server for Mumbai at dusk multiplayer: a Cloudflare Worker with one Durable Object per room.
 // Players connect to /ws (optionally ?room=name&name=Sahil). Each sends a 48-byte state packet about 10 times a second;
 // the room stamps the sender's id on byte 0 and passes it to everyone else. Everything else goes as small JSON messages:
-//   from a player: auth (Supabase sign-in token), name (guest gamer tag), profile (social handles and outfit), creator (the creator's key), chat, report,
+//   from a player: auth (Supabase sign-in token), name (guest gamer tag), profile (social handles and outfit), creator (the creator's key), owned (just bought: check again), chat, report,
 //                  voice (Voice on or off), rtc (voice link setup for one other player)
 //   to players:    hi, join, leave, name, profile, chat, authed, creator, err, voice, rtc
 // Voice itself goes straight between players (WebRTC, blender/real_voice.js); the room only passes setup messages between two
@@ -9,6 +9,14 @@
 // Signed-in players: SB_URL and SB_KEY in wrangler.toml point at the Supabase project. The room checks the player's token
 // with Supabase and reads their reserved gamer tag from the profiles table (server/supabase.sql); they get a tick (v: 1).
 // Reports are written to the Worker's logs (Cloudflare dashboard → Workers → mumbai-dusk-rooms → Logs, or npx wrangler tail).
+// Payments (Razorpay, docs/store-plan.md): plain HTTPS on the same Worker, only for signed-in players.
+//   GET  /pay/prices   what is for sale and for how much (public); {on:false} until the secrets below are set
+//   GET  /pay/owned    the signed-in player's premium items
+//   POST /pay/order    {item}: makes a Razorpay order at the server's own price
+//   POST /pay/verify   {order,payment,signature}: after checkout; checks Razorpay's signature, then records the item
+//   POST /pay/hook     Razorpay webhook (payment.captured, order.paid): records the item even if the page closed mid-way
+// Secrets (npx wrangler secret put NAME): RZP_KEY_ID, RZP_KEY_SECRET, RZP_WEBHOOK_SECRET, SB_SERVICE_KEY (Supabase service role,
+// to write public.owned, server/supabase.sql). Keys never go in the page. Premium outfits pass in rooms only for players who own them.
 // Deploy from this folder: npx wrangler deploy
 const MAX = 16, SIZE = 48, PUBLIC_ROOMS = 50, CHAT = 120, PER_IP = 4;
 // pages allowed to connect: the site on Cloudflare (site/wrangler.toml), the Vercel site and its previews, and a local server
@@ -38,7 +46,10 @@ const SOC = {
 // Creator outfits (ids starting creator-) pass only for the game's creator: a player whose Supabase sign-in id is CREATOR_UID
 // (a plain var in wrangler.toml), or who sent the CREATOR_KEY secret (npx wrangler secret put CREATOR_KEY). Neither is set by default,
 // so nobody wears them until the creator sets one up (docs/store-plan.md, Creator outfit).
-const outfit = (o, me) => (typeof o === 'string' && /^[a-z0-9-]{1,20}$/.test(o) && (!o.startsWith('creator-') || me.cr) ? o : '');
+// Premium items and their price in paise (₹1 = 100). The page shows these; the server charges these. Change prices here only.
+const PRICES = { noirquilt: 9900, velvettide: 9900, ivorypin: 9900, emerald: 9900 };
+const outfit = (o, me) => (typeof o === 'string' && /^[a-z0-9-]{1,20}$/.test(o) && (!o.startsWith('creator-') || me.cr) &&
+  (!PRICES[o] || (me.own || []).includes(o)) ? o : '');
 // compare without stopping at the first different character, so timing says nothing about the key
 const same = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 const socials = o => {
@@ -60,9 +71,97 @@ const rtc = d => {
   return null;
 };
 
+// ---- payments
+const enc = new TextEncoder();
+const hmac = async (secret, data) => {
+  const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(data)))].map(b => b.toString(16).padStart(2, '0')).join('');
+};
+const payOn = env => !!(env.RZP_KEY_ID && env.RZP_KEY_SECRET && env.SB_URL && env.SB_KEY && env.SB_SERVICE_KEY);
+const sbAdmin = (env, path, init = {}) => fetch(env.SB_URL + '/rest/v1/' + path, { ...init,
+  headers: { apikey: env.SB_SERVICE_KEY, Authorization: 'Bearer ' + env.SB_SERVICE_KEY, 'Content-Type': 'application/json', ...(init.headers || {}) } });
+const rzp = (env, path, init = {}) => fetch('https://api.razorpay.com/v1/' + path, { ...init,
+  headers: { Authorization: 'Basic ' + btoa(env.RZP_KEY_ID + ':' + env.RZP_KEY_SECRET), 'Content-Type': 'application/json' } });
+const UID = /^[0-9a-f-]{36}$/;
+// what a signed-in player owns (empty if payments are off or anything fails)
+const owned = async (env, uid) => {
+  if (!env.SB_SERVICE_KEY || !UID.test(uid || '')) return [];
+  try { const r = await sbAdmin(env, 'owned?select=item&user_id=eq.' + uid); return r.ok ? (await r.json()).map(x => x.item).filter(i => PRICES[i]) : []; } catch (_) { return []; }
+};
+// record a paid order, once: the order's own notes say who and what, and its amount must be the price
+const grant = async (env, orderId, paymentId) => {
+  const o = await rzp(env, 'orders/' + encodeURIComponent(orderId));
+  if (!o.ok) return null;
+  const ord = await o.json(), uid = ord.notes && ord.notes.uid, item = ord.notes && ord.notes.item;
+  if (!UID.test(uid || '') || !PRICES[item] || ord.amount !== PRICES[item] || ord.currency !== 'INR') return null;
+  const w = await sbAdmin(env, 'owned?on_conflict=user_id,item', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify({ user_id: uid, item, order_id: orderId, payment_id: paymentId, amount: ord.amount }) });
+  return w.ok ? { uid, item } : null;
+};
+async function pay(req, env, path) {
+  const origin = req.headers.get('Origin') || '', okOrigin = ORIGIN.test(origin);
+  const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
+    ...(okOrigin ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', Vary: 'Origin' } : {}) };
+  const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: h });
+  if (req.method === 'OPTIONS') return new Response(null, { status: okOrigin ? 204 : 403, headers: h });
+  // Razorpay's webhook: no Origin, signed with the webhook secret over the raw body
+  if (path === 'hook' && req.method === 'POST') {
+    const body = await req.text();
+    if (!env.RZP_WEBHOOK_SECRET || body.length > 100000 || !same(req.headers.get('X-Razorpay-Signature') || '', await hmac(env.RZP_WEBHOOK_SECRET, body))) return out({ err: 'bad signature' }, 400);
+    let e; try { e = JSON.parse(body); } catch (_) { return out({ err: 'bad body' }, 400); }
+    const p = e && e.payload && e.payload.payment && e.payload.payment.entity;
+    if ((e.event === 'payment.captured' || e.event === 'order.paid') && p && p.order_id && payOn(env)) {
+      const g = await grant(env, p.order_id, p.id);
+      console.log(JSON.stringify({ paid: { event: e.event, order: p.order_id, payment: p.id, granted: g } }));
+    }
+    return out({ ok: 1 });
+  }
+  if (!okOrigin) return out({ err: 'not allowed' }, 403);
+  if (path === 'prices' && req.method === 'GET') return out({ on: payOn(env), currency: 'INR', prices: PRICES });
+  if (!payOn(env)) return out({ err: 'Payments are not open yet.' }, 503);
+  // everything else is for signed-in players only
+  const token = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  let uid = '';
+  if (token && token.length < 4096) try {
+    const u = await fetch(env.SB_URL + '/auth/v1/user', { headers: { apikey: env.SB_KEY, Authorization: 'Bearer ' + token } });
+    if (u.ok) { const user = await u.json(); if (user && UID.test(user.id || '')) uid = user.id; }
+  } catch (_) {}
+  if (!uid) return out({ err: 'Sign in to buy.' }, 401);
+  if (path === 'owned' && req.method === 'GET') return out({ items: await owned(env, uid) });
+  let m = {}; if (req.method === 'POST') { try { m = await req.json(); } catch (_) { m = {}; } }
+  if (path === 'order' && req.method === 'POST') {
+    const item = typeof m.item === 'string' ? m.item : '';
+    if (!PRICES[item]) return out({ err: 'That item is not for sale.' }, 400);
+    if ((await owned(env, uid)).includes(item)) return out({ err: 'You already own this.', owned: 1 }, 409);
+    const r = await rzp(env, 'orders', { method: 'POST', body: JSON.stringify({ amount: PRICES[item], currency: 'INR',
+      receipt: (item + '-' + uid.slice(0, 8) + '-' + Date.now().toString(36)).slice(0, 40), notes: { uid, item } }) });
+    if (!r.ok) { console.log(JSON.stringify({ payErr: { step: 'order', status: r.status } })); return out({ err: 'Could not start the payment. Try again in a moment.' }, 502); }
+    const o = await r.json();
+    return out({ key: env.RZP_KEY_ID, order: o.id, amount: o.amount, currency: o.currency, item });
+  }
+  if (path === 'verify' && req.method === 'POST') {
+    const { order, payment, signature } = m;
+    if (typeof order !== 'string' || typeof payment !== 'string' || typeof signature !== 'string' || order.length > 64 || payment.length > 64) return out({ err: 'bad request' }, 400);
+    if (!same(signature, await hmac(env.RZP_KEY_SECRET, order + '|' + payment))) return out({ err: 'Payment could not be checked.' }, 400);
+    // the payment must belong to this order and have gone through; capture it if the account doesn't capture on its own
+    const pr = await rzp(env, 'payments/' + encodeURIComponent(payment));
+    if (!pr.ok) return out({ err: 'Payment could not be checked.' }, 502);
+    let p = await pr.json();
+    if (p.order_id !== order) return out({ err: 'Payment could not be checked.' }, 400);
+    if (p.status === 'authorized') { const c = await rzp(env, 'payments/' + encodeURIComponent(payment) + '/capture', { method: 'POST', body: JSON.stringify({ amount: p.amount, currency: p.currency }) }); if (c.ok) p = await c.json(); }
+    if (p.status !== 'captured') return out({ err: 'Payment has not gone through yet.' }, 402);
+    const g = await grant(env, order, payment);
+    if (!g || g.uid !== uid) return out({ err: 'Payment could not be recorded. It is safe: write to us and we will sort it out.' }, 500);
+    console.log(JSON.stringify({ paid: { event: 'verify', order, payment, item: g.item } }));
+    return out({ ok: 1, item: g.item, items: await owned(env, uid) });
+  }
+  return out({ err: 'not found' }, 404);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/pay/')) return pay(req, env, url.pathname.slice(5));
     if (url.pathname !== '/ws') return new Response('Mumbai at dusk rooms\n');
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     const origin = req.headers.get('Origin') || '';
@@ -169,17 +268,26 @@ export class Room {
       if (me.cr || !key || key.length < 16 || (me.ck || 0) >= 5 || now - (me.ckt || 0) < 5000) return;
       me.ck = (me.ck || 0) + 1; me.ckt = now;
       if (same(m.key, key)) this.crown(ws, me); else this.save(ws, me);
+    } else if (m.t === 'owned') {
+      // just bought something: read what this signed-in player owns again, then let the outfit they asked for through
+      if (!me.uid || now - (me.ot || 0) < 5000) return;
+      me.ot = now; this.save(ws, me);
+      const own = await owned(this.env || {}, me.uid);
+      me = this.info(ws); me.own = own;
+      if (me.ow && me.ow !== me.o) { me.o = outfit(me.ow, me); this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o })); }
+      this.save(ws, me);
     } else if (m.t === 'auth') {
       if (now - me.at < 3000) return;
       me.at = now; this.save(ws, me);
       const who = await this.verify(m.token);
       me = this.info(ws);
       if (!who) { this.send(ws, JSON.stringify({ t: 'authed', ok: false })); return; }
-      me.v = 1; me.uid = who.uid; me.name = who.tag; this.save(ws, me);
+      me.v = 1; me.uid = who.uid; me.name = who.tag; me.own = await owned(this.env || {}, who.uid); this.save(ws, me);
       this.send(ws, JSON.stringify({ t: 'authed', ok: true, name: me.name }));
       this.others(ws, JSON.stringify({ t: 'name', id: me.id, name: me.name, v: 1 }));
       const cu = (this.env || {}).CREATOR_UID;
       if (cu && !me.cr && me.uid === cu) this.crown(ws, me);
+      else if (me.ow && me.ow !== me.o) { me.o = outfit(me.ow, me); this.save(ws, me); this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o })); }
     }
   }
   // the creator is in: tell them, and put on the creator outfit they asked for before the room knew who they were
