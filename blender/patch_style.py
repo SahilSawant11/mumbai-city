@@ -11,7 +11,9 @@ def R(a,b,n=1):
     c=s.count(a)
     if c!=n: raise SystemExit('patch_style: expected %d, found %d: %r'%(n,c,a[:90]))
     s=s.replace(a,b)
-R("const heroSkin=n=>{",open(ROOT+'/blender/real_fit.js').read()+"const heroSkin=n=>{")
+R("const heroSkin=n=>{",open(ROOT+'/blender/real_fit.js').read()+"self.FIT=FIT;\nconst heroSkin=n=>{")
+# the game's main script is one block (blender/patch_hud.py), so the store's own script reaches what it needs through self.MDX
+R("const exitWalk=","self.MDX={HA,walk,look,cam,cv};\nconst exitWalk=")
 # a plain function so "this" is the material it compiles for (also each player's copy)
 R("m.onBeforeCompile=q=>{shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;",
   "m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;")

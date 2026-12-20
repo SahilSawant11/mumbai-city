@@ -3092,6 +3092,7 @@ const FIT=(()=>{
   const rough='\nroughnessFactor=mix(roughnessFactor,uFX.w,fJ);';
   const glsl=s=>s.replace('#include <common>','#include <common>\n'+decl).replace('#include <map_fragment>','#include <map_fragment>\n'+body).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>'+rough);
   return{list,get:id=>by.get(id),u,set,dress,wear,glsl}})();
+self.FIT=FIT;
 const heroSkin=n=>{const tx=f=>{const t=new THREE.TextureLoader().load('assets/real/hero/'+f+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t},m=new THREE.MeshStandardMaterial({map:tx(n+'_c'),normalMap:tx(n+'_n'),normalScale:new THREE.Vector2(.9,-.9),skinning:true,side:THREE.FrontSide,roughness:n==='head'?.62:.86,metalness:0,color:0xe6e6ea});
   m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWs,vBp;uniform vec3 uZen;uniform float uNight;'+SHF).replace('#include <map_fragment>','#include <map_fragment>\nfloat hl=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(n==='head'?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hl)*vec3(1.1,1.,.9),smoothstep(.26,.12,hl)*.85);':'')).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {float s=shF(vWs+vec3(0.,.05,0.));reflectedLight.directDiffuse*=s;reflectedLight.directSpecular*=s;reflectedLight.indirectDiffuse*=.82+.18*normal.y;vec3 V=normalize(vViewPosition);reflectedLight.indirectDiffuse+=uZen*pow(1.-max(dot(V,normal),0.),4.)*.10;
@@ -3775,6 +3776,7 @@ self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=n
  setInterval(()=>{const a=document.activeElement,busy=!B.classList.contains('walking')||B.classList.contains('tut')||B.classList.contains('shop')||B.classList.contains('paused')||document.querySelector('.nt-chat.open,.nt-modal.open')||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||Object.values(walk.keys).some(Boolean);
   if(busy){wake();return}
   if(I.on)fill();else if(performance.now()-last>T){fill();I.on=true;I.t=0;B.classList.add('idle')}},500)}$('#leave').addEventListener('click',()=>go(START));
+self.MDX={HA,walk,look,cam,cv};
 const exitWalk=()=>{pause(false);walk.ride=walk.boat=null;ask('');walk.on=false;setFly(false);trM.visible=false;wind(0);cam.fov=50;cam.updateProjectionMatrix();walk.keys={};walk.swing=null;hero.visible=shadow.visible=rope.visible=false;ctl.enabled=true;if(document.pointerLockElement)document.exitPointerLock();
   document.body.classList.remove('walking','flying')};
 walkBtn.addEventListener('click',enterWalk);
@@ -4227,6 +4229,8 @@ new MutationObserver(()=>{if(!B.classList.contains('walking')){if(i>=0)end();if(
 //   STORE.on('cars',(id,trying)=>{...})                                   called on wear and on try-on (trying true), and with the worn id on close
 //   STORE.worn('cars')                                                     what is worn now
 {
+// the game's main script is one block, so its parts come through self (set by blender/patch_style.py)
+const FIT=self.FIT,{HA,walk,look,cam,cv}=self.MDX;
 const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars']],items=[],subs={};
 let worn={};try{worn=JSON.parse(localStorage.getItem('mdLook')||'{}')||{}}catch(_){}
 let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42;

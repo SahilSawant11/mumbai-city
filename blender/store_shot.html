@@ -8,7 +8,7 @@ html,body{margin:0;height:100%;background:#2a1d3e url(../docs/store/outfits-crea
 <body class="walking"><canvas id="cv"></canvas><button id="store">Store</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="real_fit.js"></script>
-<script>const cv=document.getElementById('cv'),HA={meshes:[],G:null},walk={on:true,yaw:0,pause:false,keys:{}},look={yaw:0,pitch:.2,dist:6,drag:null},cam={setViewOffset(){},clearViewOffset(){},updateProjectionMatrix(){}};</script>
+<script>const cv=document.getElementById('cv'),HA={meshes:[],G:null},walk={on:true,yaw:0,pause:false,keys:{}},look={yaw:0,pitch:.2,dist:6,drag:null},cam={setViewOffset(){},clearViewOffset(){},updateProjectionMatrix(){}};self.FIT=FIT;self.MDX={HA,walk,look,cam,cv};</script>
 <script src="real_store.js"></script>
 <script>const Q=new URLSearchParams(location.search);if(Q.has('creator'))STORE.crown();STORE.open(Q.get('tab')||'outfits');
 if(Q.get('try')){const b=[...document.querySelectorAll('#shop .it')].find(e=>e.querySelector('b').textContent.toLowerCase().replace(/ /g,'')===Q.get('try'));if(b)b.click()}</script>
