@@ -3179,7 +3179,10 @@ const DRIVE=(()=>{
         HD=[[31,8.5],[31,8.5],[19,3.6],[37,9.5],[34,8.5],[47,12.5],[45,11.5]];
   const MODELS={},byId={},hash=k=>{let h=7;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))%240;return 16+h};
   const model=(key,o)=>{const M={key,geo:o.geo,mat:o.mat,size:o.size||[1.8,.8,4.5],top:o.top||38,acc:o.acc||9,name:o.name||'car',tint:o.tint!==false,y:o.y||0,id:o.id!=null?o.id:hash(key)};MODELS[key]=M;byId[M.id]=M;return M};
-  const base=()=>{if(MODELS.Car||!PROPS.Car)return;VK.forEach((n,i)=>{if(PROPS[n])model(n,{geo:PROPS[n],mat:vehMat(n),size:SZ[i],top:HD[i][0],acc:HD[i][1],name:NAMES[i],tint:i!==1&&i!==2,id:i})})};
+  // the shop's own cars (blender/patch_cars.py), when they are in the page: drivable like the rest, same shader so they dent the same
+  let luxDone=false;const lux=()=>{if(luxDone||typeof LUX==='undefined'||!LUX.D||!LUX.geo||!LUX.mat||!PROPS.Car)return;luxDone=true;
+    for(const k of Object.keys(LUX.D)){if(MODELS[k])continue;const d=LUX.D[k];try{model(k,{geo:LUX.geo(k,false),mat:LUX.mat(vehMat('Car')),size:[(d.W||.9)*2+.2,.8,d.L||4.6],top:/wagon|suv|g6|g-/i.test(k+(d.name||''))?40:47,acc:12,name:d.name||'car'})}catch(_){}}};
+  const base=()=>{lux();if(MODELS.Car||!PROPS.Car)return;VK.forEach((n,i)=>{if(PROPS[n])model(n,{geo:PROPS[n],mat:vehMat(n),size:SZ[i],top:HD[i][0],acc:HD[i][1],name:NAMES[i],tint:i!==1&&i!==2,id:i})})};
   // the model's real extent (the size list is the far-away box): length, width, roof
   const ext=M=>{if(M.bx)return M.bx;const g=M.geo;if(!g.boundingBox&&g.computeBoundingBox)g.computeBoundingBox();const b=g.boundingBox;
     return M.bx=b?{hl:(b.max.z-b.min.z)/2,hw:(b.max.x-b.min.x)/2,cz:(b.max.z+b.min.z)/2,cx:(b.max.x+b.min.x)/2,top:b.max.y}:{hl:M.size[2]/2,hw:M.size[0]/2,cz:0,cx:0,top:1.4}};
