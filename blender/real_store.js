@@ -23,7 +23,7 @@ const can=it=>it&&(!it.premium||PAY.own.has(it.id))&&(!it.creator||ST.creator);
 ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:(items.find(q=>q.cat===cat&&!q.premium&&!q.creator)||{}).id||''};
 const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
 // ---- outfits on your own hero, and to the room
-FIT.list.forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name,label:f.label,premium:f.premium,creator:f.creator,colors:f.c||['#1f55c8','#d9d9d4','#121214','#2b3a45','#f1f1ee'],pt:f.pt,suit:f.suit,visor:f.visor,cape:f.cape}));
+FIT.list.forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name,label:f.label,premium:f.premium,creator:f.creator,colors:f.c||['#1f55c8','#d9d9d4','#121214','#2b3a45','#f1f1ee'],pt:f.pt,suit:f.suit,visor:f.visor,cape:f.cape,hero:f.hero}));
 // ---- the creator: their key lives in this browser only (open the game once with #creator=THE-KEY at the end of the address: after #,
 // so it never goes to the web server or its logs; it leaves the address bar at once; #creator= with nothing after it forgets it).
 // The room server checks it, or their sign-in, and answers; only then do the creator outfits show here and reach other players.
@@ -100,15 +100,15 @@ const q=s=>el.querySelector(s),grid=q('.sg'),foot=q('footer');
 // the little picture on a card: a hoodie with its panel and trim over the trousers, or the item's own drawing
 const sw=it=>{const c=D.createElement('canvas'),w=88,h=116;c.width=w;c.height=h;const g=c.getContext('2d');
   if(it.draw){it.draw(g,w,h);return c}const k=it.colors||[];g.lineWidth=5;g.strokeStyle='#111014';g.lineJoin='round';
-  if(it.cat==='outfits'&&it.suit){if(it.cape){g.fillStyle=it.cape[1];g.beginPath();g.moveTo(12,10);g.lineTo(76,10);g.lineTo(88,116);g.lineTo(0,116);g.closePath();g.fill();g.stroke();g.fillStyle=it.cape[2];g.fillRect(2,108,84,5)}// a suit jacket over trousers: the V with shirt and tie, peaked lapels, a pocket square, and the visor's glow above
-    g.fillStyle=k[3];g.fillRect(22,66,20,46);g.fillRect(46,66,20,46);g.strokeRect(22,66,20,46);g.strokeRect(46,66,20,46);
-    const jk=()=>{g.beginPath();g.moveTo(16,12);g.lineTo(72,12);g.lineTo(84,64);g.lineTo(70,64);g.lineTo(68,72);g.lineTo(20,72);g.lineTo(18,64);g.lineTo(4,64);g.closePath()};
-    g.fillStyle=k[0];jk();g.fill();g.fillStyle=k[1];g.beginPath();g.moveTo(34,12);g.lineTo(54,12);g.lineTo(44,44);g.closePath();g.fill();
-    g.fillStyle=k[2];g.beginPath();g.moveTo(41,14);g.lineTo(47,14);g.lineTo(48,36);g.lineTo(44,42);g.lineTo(40,36);g.closePath();g.fill();
-    g.lineWidth=2;g.strokeStyle='rgba(255,255,255,.35)';g.beginPath();g.moveTo(30,12);g.lineTo(44,48);g.lineTo(58,12);g.stroke();
-    g.fillStyle=k[2];g.fillRect(58,26,10,4);g.fillStyle='#000';g.beginPath();g.arc(44,54,2.2,0,7);g.arc(44,63,2.2,0,7);g.fill();
-    g.lineWidth=5;g.strokeStyle='#111014';jk();g.stroke();g.fillStyle=k[4];g.fillRect(20,106,24,8);g.fillRect(44,106,24,8);
-    if(it.visor){g.fillStyle='#111014';g.fillRect(18,0,52,9);g.fillStyle=it.visor;g.fillRect(22,3,44,3)}}
+  if(it.cat==='outfits'&&it.hero){// the hero suit: cape behind, armoured chest with the kite emblem, belt, gloves and boots, the visor's glow
+    const gl=it.visor||'#ff2418',cp=it.cape||['#111','#5c0b10','#999'];
+    g.fillStyle=cp[1];g.beginPath();g.moveTo(14,14);g.lineTo(74,14);g.lineTo(86,114);g.lineTo(2,114);g.closePath();g.fill();g.stroke();g.fillStyle=cp[2];g.fillRect(4,106,80,4);
+    g.fillStyle='#1b1e26';g.beginPath();g.moveTo(22,14);g.lineTo(66,14);g.lineTo(74,40);g.lineTo(64,44);g.lineTo(62,64);g.lineTo(26,64);g.lineTo(24,44);g.lineTo(14,40);g.closePath();g.fill();g.stroke();
+    g.fillRect(28,64,14,44);g.fillRect(46,64,14,44);g.strokeRect(28,64,14,44);g.strokeRect(46,64,14,44);
+    g.fillStyle='#0b0c10';g.fillRect(28,96,14,12);g.fillRect(46,96,14,12);g.fillRect(26,60,36,6);
+    g.lineWidth=1.5;g.strokeStyle=gl;g.beginPath();g.moveTo(26,22);g.quadraticCurveTo(44,44,62,22);g.stroke();
+    g.beginPath();g.moveTo(44,26);g.lineTo(50,35);g.lineTo(44,48);g.lineTo(38,35);g.closePath();g.fillStyle=cp[2];g.fill();g.fillStyle=gl;g.beginPath();g.moveTo(44,31);g.lineTo(46.5,35);g.lineTo(44,41);g.lineTo(41.5,35);g.closePath();g.fill();
+    g.fillStyle=gl;g.fillRect(40,61,8,3);g.fillStyle='#111014';g.fillRect(30,0,28,10);g.fillStyle=gl;g.fillRect(31,4,26,2.5)}
   else if(it.cat==='outfits'){const sh=()=>{g.beginPath();g.moveTo(16,10);g.lineTo(72,10);g.lineTo(84,62);g.lineTo(70,62);g.lineTo(68,58);g.lineTo(20,58);g.lineTo(18,62);g.lineTo(4,62);g.closePath()};
     g.fillStyle=k[3]||'#333';g.fillRect(22,56,20,56);g.fillRect(46,56,20,56);g.strokeRect(22,56,20,56);g.strokeRect(46,56,20,56);
     g.fillStyle=k[0];sh();g.fill();g.save();sh();g.clip();g.fillStyle=k[2];g.fillRect(0,24,w,8);g.fillStyle=k[1];g.fillRect(20,32,48,26);

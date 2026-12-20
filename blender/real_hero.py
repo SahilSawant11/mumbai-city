@@ -1,8 +1,9 @@
 # blender -b --factory-startup -P blender/real_hero.py -- <Rocketbox avatar folder>
+# Creator body: HERO_OUT=assets/real/creator/ HERO_NOANIM=1 with Rocketbox Sports_Male_01 (same skeleton, no clips; the game swaps it in).
 # The player: a Rocketbox person (MIT) moved onto the skeleton and clips of models/hero-core.gltf.json. Writes assets/real/hero/hero.glb + textures.
 import bpy,sys,os,glob,shutil,tempfile,numpy as np
 from mathutils import Vector,Matrix
-D=sys.argv[sys.argv.index('--')+1].rstrip('/');ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));OUT=ROOT+'/assets/real/hero/'
+D=sys.argv[sys.argv.index('--')+1].rstrip('/');ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));OUT=os.environ.get('HERO_OUT',ROOT+'/assets/real/hero/')
 bpy.ops.wm.read_factory_settings(use_empty=True);t=tempfile.mkdtemp();shutil.copy(ROOT+'/models/hero-core.gltf.json',t+'/h.gltf');bpy.ops.import_scene.gltf(filepath=t+'/h.gltf')
 H=next(o for o in bpy.data.objects if o.type=='ARMATURE')
 for o in [o for o in bpy.data.objects if o.type=='MESH']:bpy.data.objects.remove(o)
@@ -56,4 +57,4 @@ for q in('body','head'):
         if fl:i=bpy.data.images.load(fl[0]);i.colorspace_settings.name='Non-Color';i.scale(sz,sz);i.filepath_raw=OUT+f'{q}_{x[0]}.webp';i.file_format='WEBP';i.save(quality=90)
 fl=glob.glob(D+'/*_opacity_color.tga')
 if fl:i=bpy.data.images.load(fl[0]);i.colorspace_settings.name='Non-Color';i.alpha_mode='CHANNEL_PACKED';i.scale(1024,1024);i.filepath_raw=OUT+'hair_c.webp';i.file_format='WEBP';i.save(quality=90)
-bpy.ops.export_scene.gltf(filepath=OUT+'hero.glb',export_format='GLB',export_animations=True,export_animation_mode='ACTIONS',export_materials='EXPORT',export_image_format='NONE',export_yup=True)
+bpy.ops.export_scene.gltf(filepath=OUT+'hero.glb',export_format='GLB',export_animations=not os.environ.get('HERO_NOANIM'),export_animation_mode='ACTIONS',export_materials='EXPORT',export_image_format='NONE',export_yup=True)

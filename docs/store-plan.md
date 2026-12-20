@@ -8,7 +8,7 @@ What is built now (no money involved), what a paid store needs, and the creator 
 - **Free outfits** (6, label "Dusk Basics"): Original, Monsoon, Chowpatty, Night Shift, Marigold, Sea Face. Tap to wear. Kept on the device and sent to other players with your profile, so they see it.
 - **Premium outfits** (4, made-up luxury labels): Noir Quilt by Maison Kaali, Velvet Tide by Velour Saagar, Ivory Pinstripe by Noor Atelier, Emerald Hour by Kajal & Co. You can try them on while the store is open; nobody can wear them yet.
 - **Cars tab**: empty for now ("Cars are on the way"). Car items plug in with `STORE.add({cat:'cars',...})` and `STORE.on('cars',...)`.
-- **Creator outfits** (3, only the creator): Night Regent, Ember Sovereign, Black Throne. A tailored suit (lapels, shirt, tie, pocket square), a glowing visor across the eyes, slicked-back hair, and a long cape with a stand-up collar, shoulder clasps, embroidered border and coloured lining. See below.
+- **Creator outfits** (3, only the creator): Night Regent, Ember Sovereign, Black Throne. A hero suit on its own body (fair, clean-shaven): armour plates, glowing seams, a made-up chest emblem, gloves and boots; a slim glowing visor across the eyes; a cloth cape that hangs, swings and streams out behind in flight. See below.
 
 Pictures: `docs/store/outfits-free.png`, `outfits-premium.png`, `outfits-creator.png` (drawn with `blender/fit_shots.js`).
 
