@@ -7,6 +7,8 @@
 //   STORE.on('cars',(id,trying)=>{...})                                   called on wear and on try-on (trying true), and with the worn id on close
 //   STORE.worn('cars')                                                     what is worn now
 {
+// the game's main script is one block, so its parts come through self (set by blender/patch_style.py)
+const FIT=self.FIT,{HA,walk,look,cam,cv}=self.MDX;
 const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars']],items=[],subs={};
 let worn={};try{worn=JSON.parse(localStorage.getItem('mdLook')||'{}')||{}}catch(_){}
 let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42;

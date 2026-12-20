@@ -3390,6 +3390,7 @@ const FIT=(()=>{
   const rough='\nroughnessFactor=mix(roughnessFactor,uFX.w,fJ);';
   const glsl=s=>s.replace('#include <common>','#include <common>\n'+decl).replace('#include <map_fragment>','#include <map_fragment>\n'+body).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>'+rough);
   return{list,get:id=>by.get(id),u,set,dress,wear,glsl}})();
+self.FIT=FIT;
 const heroSkin=n=>{const tx=f=>{const t=new THREE.TextureLoader().load('assets/real/hero/'+f+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t},m=new THREE.MeshStandardMaterial({map:tx(n+'_c'),normalMap:tx(n+'_n'),normalScale:new THREE.Vector2(.9,-.9),skinning:true,side:THREE.FrontSide,roughness:n==='head'?.62:.86,metalness:0,color:0xe6e6ea});
   m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWs,vBp;uniform vec3 uZen;uniform float uNight;'+SHF).replace('#include <map_fragment>','#include <map_fragment>\nfloat hl=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(n==='head'?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hl)*vec3(1.1,1.,.9),smoothstep(.26,.12,hl)*.85);':'')).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {float s=shF(vWs+vec3(0.,.05,0.));reflectedLight.directDiffuse*=s;reflectedLight.directSpecular*=s;reflectedLight.indirectDiffuse*=.82+.18*normal.y;vec3 V=normalize(vViewPosition);reflectedLight.indirectDiffuse+=uZen*pow(1.-max(dot(V,normal),0.),4.)*.10;
@@ -4508,6 +4509,7 @@ self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=n
    walk.fly||!walk.onG||walk.swing||Math.hypot(walk.v.x,walk.v.z)>.5||Math.abs(walk.v.y)>.5||Math.hypot(walk.joy.x,walk.joy.y)>.05; // only when standing still on the ground: flying, falling, jumping or moving keeps it off and restarts the count
   if(busy){wake();return}
   if(I.on)fill();else if(performance.now()-last>T){fill();I.on=true;I.t=0;B.classList.add('idle')}},500)}$('#leave').addEventListener('click',()=>go(START));
+self.MDX={HA,walk,look,cam,cv};
 // ---- car showroom (added by blender/patch_cars.py): pick a car in the pause menu and it is parked beside you.
 // Free cars come in a few colours; premium ones show as coming soon (no payments yet, the store will handle them).
 // The spawned car is a plain Group from LUX.car: body plus four wheel meshes in userData.wheels, nose to +z, so the
@@ -5197,6 +5199,8 @@ const tick=()=>{if(!mk){looping=false;pinEl.hidden=true;return}requestAnimationF
 //   STORE.on('cars',(id,trying)=>{...})                                   called on wear and on try-on (trying true), and with the worn id on close
 //   STORE.worn('cars')                                                     what is worn now
 {
+// the game's main script is one block, so its parts come through self (set by blender/patch_style.py)
+const FIT=self.FIT,{HA,walk,look,cam,cv}=self.MDX;
 const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars']],items=[],subs={};
 let worn={};try{worn=JSON.parse(localStorage.getItem('mdLook')||'{}')||{}}catch(_){}
 let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42;
