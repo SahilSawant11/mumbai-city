@@ -1173,9 +1173,11 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW),S=normalize(uSun
  if(mt>.5)c+=envR(reflect(-V,N),S,uNight)*(.04+.4*pow(1.-max(dot(N,V),0.),4.))*.5;
  c+=LIN(d*vec3(1.,.70,.42)*smoothstep(9.,0.,y)*.42*uNight);gl_FragColor=vec4(c,1.);}`}));
 var mdBuild=(b,y0)=>{const o={W:b.W,D:b.D,floors:b.fl,paint:b.pl,kind:b.st==='B'?1:0,style:b.k,seed:b.k+3},mk=n=>{const m=new THREE.Mesh(makeBuilding({...o,near:n}),mdMat());m.position.set(b.x,y0,b.z);m.rotation.y=Math.atan2(b.fx,b.fz);m.updateMatrixWorld();scene.add(m);return m};
-  const N=mk(true),F=mk(false);N.visible=false;mdB.push({x:b.x,z:b.z,N,F,r:Math.hypot(b.W,b.D)/2});return[N.geometry.index.count/3,F.geometry.index.count/3]};
+  const lz=LITE&&!/[?&]full(&|$)/.test(location.search),N=lz?null:mk(true),F=mk(false);if(N)N.visible=false;mdB.push({x:b.x,z:b.z,N,F,r:Math.hypot(b.W,b.D)/2,mk:lz?mk:null});return[N?N.geometry.index.count/3:0,F.geometry.index.count/3]};
 }
-const mdLOD=()=>{const c=cam.position;for(const b of mdB){const d=Math.hypot(b.x-c.x,b.z-c.z,c.y*.6)-b.r,n=d<(b.N.visible?105:95);b.N.visible=n;b.F.visible=!n}};
+const mdLOD=()=>{const c=cam.position;let one=0;for(const b of mdB){const d=Math.hypot(b.x-c.x,b.z-c.z,c.y*.6)-b.r;
+  if(b.mk){if(!b.N&&d<170&&!one){one=1;b.N=b.mk(true);b.N.visible=false}else if(b.N&&d>280){scene.remove(b.N);b.N.geometry.dispose();b.N=null}}
+  const n=!!b.N&&d<(b.N.visible?105:95);if(b.N)b.N.visible=n;b.F.visible=!n}};
 // Trees, palms and hedges leaf by leaf, with one leaf material (aC alpha: 0 wood, .55 leaf deep inside the crown .. 1 leaf on the outside)
 const leafMt=k=>leafMt[k]||(leafMt[k]=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,defines:{SHAPE:k},vertexShader:`attribute vec4 aC;uniform float uT;uniform vec4 uWnd;varying vec3 vW,vN,vP;varying vec4 vK;varying vec2 vT;varying float vI;void main(){vec3 q=position;vI=.5;vec4 p=vec4(q,1.);vec3 n=normal;vK=aC;vT=uv;vP=q;
   #ifdef USE_INSTANCING
@@ -2181,18 +2183,19 @@ uniform vec4 uRa[8],uRb[8];
     cyl=(x,z,r,y0,y1,col,m=10)=>{for(let i=0;i<m;i++){const a=i/m*6.2832,b=(i+1)/m*6.2832,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);quad(V(x+ca*r,y0,z+sa*r,[ca,0,sa],0,0,SOL,col,NE),V(x+cb*r,y0,z+sb*r,[cb,0,sb],0,0,SOL,col,NE),V(x+cb*r,y1,z+sb*r,[cb,0,sb],0,0,SOL,col,NE),V(x+ca*r,y1,z+sa*r,[ca,0,sa],0,0,SOL,col,NE));const k=[0,1,0];idx(V(x,y1+r*.12,z,k,0,0,SOL,col,NE),V(x+cb*r,y1,z+sb*r,k,0,0,SOL,col,NE),V(x+ca*r,y1,z+sa*r,k,0,0,SOL,col,NE))}};
    // soft clumps of leaves: lumpy spheres with smooth normals
    // turned shapes: pr = [radius,height] profile, normals follow the curve so nothing looks faceted
-   const turn=(x,z,y,pr,col,m=14)=>{const R=pr.map((p,i)=>{const a=pr[Math.max(0,i-1)],b=pr[Math.min(pr.length-1,i+1)],dr=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dr,dy)||1,nr=dy/l,ny=-dr/l,o=[];for(let j=0;j<m;j++){const t=j/m*6.2832,c=Math.cos(t),q=Math.sin(t);o.push(V(x+c*p[0],y+p[1],z+q*p[0],[c*nr,ny,q*nr],0,0,SOL,col,NE))}return o});for(let i=0;i<R.length-1;i++)for(let j=0;j<m;j++){const k=(j+1)%m;quad(R[i][j],R[i][k],R[i+1][k],R[i+1][j])}},
+   let LO=false;
+   const turn=(x,z,y,pr,col,m=14)=>{if(LO)m=Math.min(m,7);const R=pr.map((p,i)=>{const a=pr[Math.max(0,i-1)],b=pr[Math.min(pr.length-1,i+1)],dr=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dr,dy)||1,nr=dy/l,ny=-dr/l,o=[];for(let j=0;j<m;j++){const t=j/m*6.2832,c=Math.cos(t),q=Math.sin(t);o.push(V(x+c*p[0],y+p[1],z+q*p[0],[c*nr,ny,q*nr],0,0,SOL,col,NE))}return o});for(let i=0;i<R.length-1;i++)for(let j=0;j<m;j++){const k=(j+1)%m;quad(R[i][j],R[i][k],R[i+1][k],R[i+1][j])}},
     tank=(x,z,y,r,h,c)=>turn(x,z,y,[[r*.94,0],[r,h*.10],[r,h*.30],[r*.955,h*.35],[r,h*.40],[r,h*.70],[r*.93,h*.82],[r*.62,h*.93],[r*.36,h*.96],[r*.34,h*1.04],[.01,h*1.06]],c),
     pot=(x,z,y)=>turn(x,z,y,[[.17,0],[.27,.36],[.31,.37],[.31,.44],[.24,.44],[.01,.40]],LN(0xa4573a),10),
     // plants are sprays of arching leaves
-    bush=(x,y,z,r,c)=>{const h=i=>{const q=Math.sin(x*12.9+z*78.2+i*37.7)*43758.5;return q-Math.floor(q)},N=r>.6?26:18;for(let i=0;i<N;i++){const a=i*2.399+h(i)*.8,up=.25+h(i+50)*1.15,L=r*(.8+h(i+90)*.6),w=L*.17,cx=Math.cos(a),cz=Math.sin(a),co=Math.cos(up),si=Math.sin(up),k=c.map(q=>q*(.7+h(i+20)*.7)),mx=x+cx*co*L*.6,my=y-r*.45+si*L*.8,mz=z+cz*co*L*.6,n=[cx*.5,.8,cz*.5];
+    bush=(x,y,z,r,c)=>{const h=i=>{const q=Math.sin(x*12.9+z*78.2+i*37.7)*43758.5;return q-Math.floor(q)},N=LO?8:r>.6?26:18;for(let i=0;i<N;i++){const a=i*2.399+h(i)*.8,up=.25+h(i+50)*1.15,L=r*(.8+h(i+90)*.6),w=L*.17,cx=Math.cos(a),cz=Math.sin(a),co=Math.cos(up),si=Math.sin(up),k=c.map(q=>q*(.7+h(i+20)*.7)),mx=x+cx*co*L*.6,my=y-r*.45+si*L*.8,mz=z+cz*co*L*.6,n=[cx*.5,.8,cz*.5];
       const A=V(x,y-r*.5,z,n,0,0,[-2,0,0,0],k.map(q=>q*.5),NE),b=V(mx-cz*w,my,mz+cx*w,n,0,0,[-2,0,0,0],k,NE),d=V(mx+cz*w,my,mz-cx*w,n,0,0,[-2,0,0,0],k,NE),e=V(x+cx*co*L*1.25,my-L*(.05+.28*co),z+cz*co*L*1.25,n,0,0,[-2,0,0,0],k,NE);idx(A,b,d,b,e,d)}},
     // a sheet that sags between its poles
     sheet=(A,c)=>{const n=4,g=[];for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const u=i/n*2-1,v=j/n*2-1,s=(1-u*u)*(1-v*v),q=A(u*1.7,v*1.5,-s*.34+.05*Math.sin(u*5+v*3));g.push(V(q[0],q[1],q[2],[u*.35,1,v*.35],0,0,SOL,c.map(x=>x*(1-.14*s)),NE))}for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=i*(n+1)+j;quad(g[a],g[a+n+1],g[a+n+2],g[a+1])}};
    const SPX=[979.4,2149.3];
    const TINT=[0xf2e6cc,0xead9b4,0xf0e4d2,0xe6cfa0,0xdcc9a8,0xf3ead8,0xe9d3bd,0xd9b98c,0xc9d3c0,0xbfd0cf,0xe3c3b0,0xd8cdb8,0xe8c98e,0xc99a78].map(LN),TRIM=[0xf3e9d6,0xd8cfc0,0xb8785a,0x7c9a90,0xe6c48e].map(LN),CON=LN(0xb5aca2),DK=LN(0x3d3a46),STL=LN(0x8f949c),TNK=LN(0x5a6074),CLO=[0xd43f33,0xf0a92c,0x2f8896,0xf1e9da,0x3f8f6a,0xe0785c,0x3c62a4].map(LN),GR=[0x4d8a3c,0x6da646,0x396f38].map(LN),SAF=[2.2,1.15,.42],CY=[.5,1.7,1.75],PNK=[2.1,.55,.95];
    const ROOFS=[],SCR=[],near=(x,z)=>dbAt(x,z)===2;
-   DB.forEach((b,k)=>{at(b.x,b.z);let sd=4001+k*2861;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647,pk=A=>A[rr()*A.length|0];for(let i=0;i<5;i++)rr();
+   DB.forEach((b,k)=>{at(b.x,b.z);LO=LITE&&!/[?&]full(&|$)/.test(location.search)&&b.x-BE(b.z)>100;let sd=4001+k*2861;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647,pk=A=>A[rr()*A.length|0];for(let i=0;i<5;i++)rr();
      const F=b.h,y0=hgt(b.x,b.z)+.5,ti=pk(TINT).map(x=>x*(.9+rr()*.2)),tr=pk(TRIM),r=rr(),st=F<=5?(r<.34?1:r<.58?2:r<.80?3:5):F<=8?(r<.14?1:r<.42?2:r<.80?3:r<.92?5:4):F<18?(r<.34?2:r<.75?3:4):(r<.22?2:r<.68?3:4),sd0=k*8,SK=[0,-1,0];
      let q,n,y1,be=0,bl=0,H=F*3.2,fb=0;
      b.ti.forEach((tier,tn)=>{q=tier.q;n=q.length/2;const last=tn===b.ti.length-1,F0=fb,F1=tier.f,ya=y0+F0*3.2;fb=F1;y1=y0+F1*3.2;
@@ -2214,10 +2217,10 @@ uniform vec4 uRa[8],uRb[8];
              for(const[h,ny,c]of[[.1,1,tr],[-.08,-1,ti.map(x=>x*.7)]]){const o=V(bx,y+h,bz,[0,ny,0],0,0,SOL,c,NE);const r=sh.map(p=>V(p[0],y+h,p[1],[0,ny,0],0,0,SOL,c,NE));for(let t=0;t<5;t++)idx(o,r[t],r[t+1])}
              if(kind){R(-.08,.86,gc.map(x=>x*.80));R(.86,1.02,tr)}else{R(-.08,.12,tr);R(.94,1.02,DK);R(.5,.54,DK)}
              if(F<20&&rr()<.35){const m=2+rr()*2|0;for(let j=0;j<m;j++){const u=(j-(m-1)/2)*.62,h=.5+rr()*.4;box(bx+ox*(D+.05)+ux*u,bz+oz*(D+.05)+uz*u,ux,uz,.5,.03,y+1.02-h*.6,y+1.04,pk(CLO))}}}}
-         if(F<20&&rr()<.8)for(let i=0;i<nb*(F1-F0)*.16;i++){const s=(.15+rr()*.7+(rr()*nb|0))*bw,y=ya+3.2*(1+(rr()*(F1-F0-1)|0))+.35;box(x0+ux*s+ox*.22,z0+uz*s+oz*.22,ux,uz,.8,.42,y,y+.52,LN(0xc9c4b8))}
+         if(F<20&&rr()<.8)for(let i=0;i<nb*(F1-F0)*.16;i++){const s=(.15+rr()*.7+(rr()*nb|0))*bw,y=ya+3.2*(1+(rr()*(F1-F0-1)|0))+.35;LO||box(x0+ux*s+ox*.22,z0+uz*s+oz*.22,ux,uz,.8,.42,y,y+.52,LN(0xc9c4b8))}
          if(str){for(let i=0;i<nb;i++){const s=(i+.5)*bw,cx=x0+ux*s,cz=z0+uz*s,g=rr();if(g<.5){const c=pk(CLO),d=1.5,w=bw*.46,yy=y0+2.75;const A=(u,o,y)=>[cx+ux*u+ox*o,y,cz+uz*u+oz*o];sol(A(w,.1,yy),A(-w,.1,yy),A(-w,d,yy-.65),A(w,d,yy-.65),[ox*.4,.9,oz*.4],c);sol(A(w,d,yy-.9),A(-w,d,yy-.9),A(-w,d,yy-.65),A(w,d,yy-.65),[ox,0,oz],c.map(x=>x*.8))}if(g>.4&&g<.62)SCR.push([cx+ox*.95,y0+3.6+rr()*2.5,cz+oz*.95,ux,uz,1.3,2.2+rr()*2,1,k+i]);else if(g>.78)SCR.push([cx+ox*.45,y0+3.5,cz+oz*.45,ox,oz,bw*.9,.95,0,k+i])}}}
        // mouldings: a light one per floor, heavier at the shopfronts and the top
-       const op=ol.filter(g=>!g.t&&g.l>.02);if(st!==4)for(let f=F0+1;f<F1;f++)lip(op,y0+f*3.2-.12,f===1&&tn===0?.34:.2,f===1&&tn===0?.55:st===1?.2:.26,f===1?tr:ti.map(x=>x*.96));else if(F>12)for(let f=F0+4;f<F1;f+=4)lip(op,y0+f*3.2-.15,.3,.3,tr);
+       const op=ol.filter(g=>!g.t&&g.l>.02);if(LO);else if(st!==4)for(let f=F0+1;f<F1;f++)lip(op,y0+f*3.2-.12,f===1&&tn===0?.34:.2,f===1&&tn===0?.55:st===1?.2:.26,f===1?tr:ti.map(x=>x*.96));else if(F>12)for(let f=F0+4;f<F1;f+=4)lip(op,y0+f*3.2-.15,.3,.3,tr);
        lip(ol,y1-.28,.5,.62,tr);lip(ol,y1+.74,.34,.16,tr);for(const g of ol){const T=.24,p=(e,o,y)=>[(e?g.x1:g.x0)-(e?g.n1:g.n0)[0]*o,y,(e?g.z1:g.z0)-(e?g.n1:g.n0)[1]*o];if(g.e>=0)sol(p(1,0,y1),p(0,0,y1),p(0,0,y1+.9),p(1,0,y1+.9),[g.n0[0],0,g.n0[1]],ti);const i0=[-g.n0[0],.15,-g.n0[1]],cc=ti.map(x=>x*.82);sol(p(0,T,y1),p(1,T,y1),p(1,T,y1+1.05),p(0,T,y1+1.05),i0,cc);sol(p(1,0,y1+1.07),p(0,0,y1+1.07),p(0,T,y1+1.05),p(1,T,y1+1.05),[0,1,0],tr)}
        if(!last){flat(q,y1+.02,(k+tn)%3?6:7,sd0);for(const g of ol)if(g.e>=0&&g.l>4)for(let u=1;u<g.l-1;u+=1.7+rr()*1.4){const t=u/g.l,x=g.x0+(g.x1-g.x0)*t-g.n0[0]*.85,z=g.z0+(g.z1-g.z0)*t-g.n0[1]*.85;bush(x,y1+.55,z,.5+rr()*.45,pk(GR))}}});
      b.y1=y1;topSet.set(b.pi,H+.6);b.A*=q===b.q?1:b.ti[b.ti.length-1].s||.36;
@@ -2240,6 +2243,7 @@ uniform vec4 uRa[8],uRb[8];
        else if(g<.86){for(let j=0;j<5;j++){const X=x+(rr()-.5)*2.2,Z=z+(rr()-.5)*2.2;pot(X,Z,y1);bush(X,y1+.72,Z,.5+rr()*.25,pk(GR))}}
        else{box(x,z,a[0],a[1],.9,.5,y1,y1+.75,LN(0xd9d4c8));cyl(x+1,z,.04,y1,y1+3.4+rr()*2,DK,4);box(x+1,z,a[0],a[1],1.3,.04,y1+3,y1+3.05,DK);box(x+1,z,a[0],a[1],.9,.04,y1+2.6,y1+2.65,DK)}}
      if(F>8&&bl>6&&rr()<.06){const a=be,c=(a+1)%n,x0=q[2*a],z0=q[2*a+1],x1=q[2*c],z1=q[2*c+1],l=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/l,uz=(z1-z0)/l;SCR.push([(x0+x1)/2+uz*.5,y1-5,(z0+z1)/2-ux*.5,uz,-ux,Math.min(8,l*.8),Math.min(8,l*.8)*1.15,2,k])}});
+   LO=false;
    // lanes: worn paving under everything in the block
    for(let x=BR[0];x<BR[2];x+=10)for(let z=BR[1];z<BR[3];z+=10){at(x,z);const g=dbAt(x+5,z+5);if(g===4||g===9)continue;flat([x,z,x,z+10,x+10,z+10,x+10,z],hgt(x+5,z+5)+.507,g===2?0:((x*7+z*3)/10|0)%5?0:1,9,[.62,.58,.60])}
    const im=n=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='textures/'+n+(LITE?'-phone':'')+'.jpg?v=1'}),blank=new THREE.DataTexture2DArray(new Uint8Array([150,130,120,0]),1,1,1);blank.format=THREE.RGBAFormat;blank.needsUpdate=true;const tu={tA:{value:blank},tB:{value:blank},uReady:{value:0}};
