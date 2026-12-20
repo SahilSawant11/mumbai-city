@@ -3317,13 +3317,15 @@ const heroMat=()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,ski
 // near black = trim, light grey = panels). blender/fit_shots.js draws the outfits with this same shader for the pictures in docs/store.
 // Each body material (yours and every other player's) gets its own uniforms, so everyone can wear something different.
 // Free outfits: anyone. Premium outfits (made-up labels, no real brands): shown and tried on in the store, not worn yet; see docs/store-plan.md.
-// Creator outfits (ids starting creator-): a tailored suit with a glowing visor across the eyes, an original design. Only the game's creator
-// can wear them: the room server (server/worker.js) says who that is and drops the id for anyone else, so others never see it on a pretender.
-// The suit is painted over the hoodie by body position (vBp, the bind pose): one-colour jacket, peaked lapels, shirt and collar, tie, two
-// buttons, breast pocket and square, plain trousers. The cap goes: its brim is cut and its crown is drawn as slicked-back hair. The visor is a
-// mesh riding the head bone: a wraparound band with a glowing lens between a dark metal frame. The cape rides the chest bone: full and
-// floor-long, wrapping over the shoulders, a stand-up collar behind the neck, metal clasps on both shoulders, twill weave, an embroidered
-// border, a coloured lining; it ripples in the wind and swings back as you speed up.
+// Creator outfits (ids starting creator-): a hero suit on a body of its own. Only the game's creator can wear them: the room server
+// (server/worker.js) says who that is and drops the id for anyone else, so others never see it on a pretender.
+// The body is Rocketbox's Sports_Male_01 (MIT; fair, clean-shaven, short hair) moved onto the hero skeleton by blender/real_hero.py, so
+// every move plays on it; blender/creator_bake.py paints the suit into its textures (armour plates, weave, gloves, boots, belt, collar,
+// a made-up chest emblem, glowing seams) and paints out the beard. assets/real/creator: hero.glb (no clips) and the maps, loaded the
+// first time anyone wears a creator look; the body and head swap their geometry and maps and swap back when the look comes off.
+// A slim visor across the eyes rides the head bone. The cape is cloth: a grid of points pinned along the shoulders, pulled by gravity
+// and the air as you move, kept off the body (torso, arms, legs, head), and solved every frame (blender/real_fit.js, cloth below);
+// a stand-up collar and two clasps sit on the chest.
 const FIT=(()=>{
   // id, name, label, premium, [hoodie, panels, trim, trousers, shoes], pattern (0 none, 1 pinstripe, 2 quilted), pattern on trousers, jacket roughness (0 keeps)
   const L=[
@@ -3337,12 +3339,11 @@ const FIT=(()=>{
     ['velvettide','Velvet Tide','Velour Saagar',1,['#5c1426','#2a0c12','#a8853c','#1a1a1c','#f4efe6'],0,0,.95],
     ['ivorypin','Ivory Pinstripe','Noor Atelier',1,['#eee5d0','#e0d2b6','#4a3a2a','#b99d74','#5a3a22'],1,1,0],
     ['emerald','Emerald Hour','Kajal & Co.',1,['#0f4a38','#0b2c22','#a8853c','#111113','#111113'],2,0,.55],
-    // creator only, pattern 3 = suit: [jacket, shirt, tie and pocket square, trousers, shoes], jacket roughness, visor glow
-    // cape: [outside, lining, embroidery and clasps]
-    ['creator-regent','Night Regent','Creator',2,['#1a1d26','#ece9e2','#23252c','#15171d','#0a0a0c'],3,0,.74,'#ff2418',['#111319','#5c0b10','#9aa0a8']],
-    ['creator-ember','Ember Sovereign','Creator',2,['#101012','#1c1c20','#b3241a','#101012','#0a0a0c'],3,0,.74,'#ff2418',['#0d0d0f','#6e100b','#c8361f']],
-    ['creator-gold','Black Throne','Creator',2,['#121214','#ece9e2','#b8913c','#121214','#0a0a0c'],3,0,.74,'#ffb02a',['#101012','#2a2110','#c9a24a']]];
-  const list=L.map(([id,name,label,premium,c,pt,pp,ro,visor,cape])=>({id,name,label,premium:premium===1,creator:premium===2,c,pt:pt||0,pp:pp||0,ro:ro||0,suit:pt===3,visor:visor||null,cape:cape||null})),by=new Map(list.map(f=>[f.id,f]));
+    // creator only: glow (visor and suit seams), cape [outside, lining, embroidery and clasps], the painted suit (assets/real/creator/*_<look>.webp)
+    ['creator-regent','Night Regent','Creator',2,null,0,0,0,'#ff2418',['#111319','#5c0b10','#9aa0a8'],'regent'],
+    ['creator-ember','Ember Sovereign','Creator',2,null,0,0,0,'#ff3a1a',['#0d0d0f','#6e100b','#c8361f'],'ember'],
+    ['creator-gold','Black Throne','Creator',2,null,0,0,0,'#ffb02a',['#101012','#2a2110','#c9a24a'],'gold']];
+  const list=L.map(([id,name,label,premium,c,pt,pp,ro,visor,cape,hero])=>({id,name,label,premium:premium===1,creator:premium===2,c,pt:pt||0,pp:pp||0,ro:ro||0,suit:pt===3,visor:visor||null,cape:cape||null,hero:hero||null})),by=new Map(list.map(f=>[f.id,f]));
   const U=new WeakMap();
   const u=m=>{let x=U.get(m);if(!x){x={uFA:{value:new THREE.Color()},uFB:{value:new THREE.Color()},uFC:{value:new THREE.Color()},uFP:{value:new THREE.Color()},uFS:{value:new THREE.Color()},uFX:{value:new THREE.Vector4()}};U.set(m,x)}return x};
   // put an outfit on one body material (unknown or Original: the texture as it is)
@@ -3354,27 +3355,26 @@ const FIT=(()=>{
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;ix.push(a,c,b,b,c,d)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g};
   // round the head from temple to temple, clear of the nose bridge; deepest at the front, narrowing and dipping a little towards the ears
-  const visorGeo=()=>grid(48,8,(u,v)=>{const a=(u-.5)*2*1.95,c=Math.cos(a),h=.0115+.0105*Math.max(0,c),bend=(v-.5)*2;
-    const r=1+.012*(1-bend*bend);return[Math.sin(a)*.109*r,1.737-.006*(1-c)+bend*h,.016+c*.141*r]});
+  const visorGeo=()=>grid(48,8,(u,v)=>{const a=(u-.5)*2*1.85,c=Math.cos(a),h=.0068+.0052*Math.max(0,c),bend=(v-.5)*2;
+    const r=1+.01*(1-bend*bend);return[Math.sin(a)*.107*r,1.735-.005*(1-c)+bend*h,.014+c*.139*r]});
   const visorMat=f=>{const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,color:0x101114,roughness:.22,metalness:.55,emissive:new THREE.Color(f.visor)});
     m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
       {float y=abs(vUv.y-.5)*2.,lens=1.-smoothstep(.5,.62,y),core=1.-smoothstep(0.,.42,y),ends=smoothstep(0.,.06,vUv.x)*smoothstep(1.,.94,vUv.x);
        float scan=.86+.14*sin(vUv.y*60.);totalEmissiveRadiance*=lens*ends*(.55+1.6*core)*scan;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.3+emissive*.25,lens);}`)};
     m.defines={USE_UV:''};m.customProgramCacheKey=()=>'fitvisor';return m};
-  // ---- the cape, measured from its top at the shoulders (the pivot it swings on, CP). Wider round the back as it falls, its top corners
-  // wrapping forward over the shoulders to the clasps, layered folds that deepen towards the hem, longest at the centre back
-  const CP=[0,1.52,-.1];let GC=null,GK=null,GQ=null;
-  const capeGeo=()=>grid(44,48,(u,v)=>{const top=1-Math.min(1,v/.12),sp=Math.PI*(.8+.26*top*top),a=(u-.5)*sp,
-      fo=(Math.sin(a*9)*.024+Math.sin(a*17+1.3)*.008+Math.sin(a*4.5+.6)*.012)*Math.pow(v,1.4),rx=.205+v*.25+fo,rz=.178+v*.15+fo,len=1.38+.06*Math.cos(a);
-    return[Math.sin(a)*rx-CP[0],1.52-v*len-CP[1],-Math.cos(a)*rz-v*.07-CP[2]]});
+  // ---- the cape's rest shape in the bind pose: its top row round the back of the neck, the corners wrapping forward over the shoulders,
+  // widening as it falls, gentle folds deepening towards the hem. The cloth starts from it and keeps its seam lengths.
+  const CP=[0,1.52,-.1],NU=17,NV=24,CL=1.24;let GK=null,GQ=null,GI=null;
+  const capeRest=(u,v)=>{const top=1-Math.min(1,v/.1),sp=Math.PI*(.8+.26*top*top),a=(u-.5)*sp,fo=(Math.sin(a*9)*.018+Math.sin(a*4.5+.6)*.01)*Math.pow(v,1.4),
+      rx=.205+v*.21+fo,rz=.178+v*.1+fo;return[Math.sin(a)*rx,1.52-v*CL,-Math.cos(a)*rz-v*.03]};
   // stand-up collar: a half ring behind the neck, flaring out as it rises
   const collarGeo=()=>grid(28,6,(u,v)=>{const a=(u-.5)*Math.PI*1.05,w=1-v,r=.178+w*.04;return[Math.sin(a)*r*1.05-CP[0],1.505+w*.1-CP[1],-Math.cos(a)*r-.004-CP[2]]});
   const capeMat=f=>{const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.62,metalness:0,color:0xffffff}),c=f.cape.map(x=>new THREE.Color(x)),U2={cO:{value:c[0]},cL:{value:c[1]},cE:{value:c[2]},uT:{value:0},uA:{value:0}};
     m.onBeforeCompile=q=>{Object.assign(q.uniforms,U2);
       q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nuniform float uT,uA;').replace('#include <begin_vertex>',
       `#include <begin_vertex>
-      {float v=uv.y*uv.y,w=sin(uT*2.6+uv.x*7.5+uv.y*6.)*.6+sin(uT*4.1-uv.x*13.+uv.y*9.)*.4;transformed.z-=v*w*(.012+uA*.05);transformed.x+=v*sin(uT*1.7+uv.y*5.)*(.004+uA*.012);}`);
+      {float v=uv.y*uv.y,w=sin(uT*2.6+uv.x*7.5+uv.y*6.)*.6+sin(uT*4.1-uv.x*13.+uv.y*9.)*.4;transformed+=normal*v*w*(.002+uA*.006);}`);
       q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 cO,cL,cE;').replace('#include <color_fragment>',
       `#include <color_fragment>
       {vec2 p=vUv;float e=min(min(p.x,1.-p.x)*2.2,1.-p.y);
@@ -3391,31 +3391,102 @@ const FIT=(()=>{
   const bone=(root,n)=>{let b=null,sm=null;root.traverse(o=>{if(o.name===n&&o.isBone)b=o;if(o.isSkinnedMesh&&!sm)sm=o});return b&&sm?{b,sm,i:sm.skeleton.bones.indexOf(b)}:null};
   // bind-pose point in bone space: boneInverse x bindMatrix (both from the skinned mesh), so the piece moves exactly like the skin under it
   const local=x=>new THREE.Matrix4().multiplyMatrices(x.sm.skeleton.boneInverses[x.i],x.sm.bindMatrix);
-  const capes=new Set();
-  const gear=(root,f)=>{const old=root.userData.fitGear;if(old){old.forEach(o=>{o.parent&&o.parent.remove(o);capes.delete(o);o.traverse(q=>{if(q.material)q.material.dispose()})});root.userData.fitGear=null}
+  const gear=(root,f)=>{const old=root.userData.fitGear;if(old){old.forEach(o=>{o.parent&&o.parent.remove(o);capes.delete(o);if(o.userData.cl)o.geometry.dispose();o.traverse(q=>{if(q.material)q.material.dispose()})});root.userData.fitGear=null}
     if(!f)return;const out=[];
     if(f.visor){const hd=bone(root,'head');if(hd){GV=GV||visorGeo();const vm=new THREE.Mesh(GV,visorMat(f));vm.matrixAutoUpdate=false;vm.matrix.copy(local(hd));vm.frustumCulled=false;hd.b.add(vm);out.push(vm)}}
-    if(f.cape){const ch=bone(root,'chest');if(ch){GC=GC||capeGeo();const GL=collarGeo(),m=capeMat(f),L=local(ch);
-      const pv=new THREE.Group(),cm=new THREE.Mesh(GC,m);pv.matrixAutoUpdate=false;pv.add(cm);cm.frustumCulled=false;
-      pv.userData={mat:m,L:L.clone().multiply(new THREE.Matrix4().makeTranslation(...CP)),ph:Math.random()*6,sw:0,last:null};ch.b.add(pv);capes.add(pv);out.push(pv);
-      // collar and clasps sit still on the chest; only the cape swings
+    if(f.cape){const ch=bone(root,'chest');if(ch){const GL=collarGeo(),m=capeMat(f),L=local(ch);
+      const cm=cloth(root,ch,m,L);out.push(cm);
+      // collar and clasps sit still on the chest; the cape is cloth
       const st=new THREE.Group();st.matrixAutoUpdate=false;st.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(...CP));
       const cl=new THREE.Mesh(GL,m);cl.frustumCulled=false;st.add(cl);const[gk,gq]=claspGeo(),km=claspMat(f);
       for(const sx of[-1,1]){const g=new THREE.Group();g.position.set(sx*.168-CP[0],1.497-CP[1],.03-CP[2]);g.rotation.set(-.35,sx*.95,0);
         const d=new THREE.Mesh(gk,km),r=new THREE.Mesh(gq,km);r.position.z=.006;g.add(d,r);st.add(g)}
-      ch.b.add(st);out.push(st);swing(pv,0)}}
+      ch.b.add(st);out.push(st)}}
     root.userData.fitGear=out.length?out:null};
-  // the cape swings back with speed, breathes a little standing still, and ripples more the faster you go
-  const wp=new THREE.Vector3(),RX=new THREE.Matrix4();let lt=0;
-  const swing=(pv,dt)=>{const d=pv.userData;pv.getWorldPosition(wp);let sp=0;if(d.last&&dt>0)sp=Math.hypot(wp.x-d.last.x,wp.z-d.last.z,(wp.y-d.last.y)*.5)/dt;d.last=d.last||new THREE.Vector3();d.last.copy(wp);
-    d.sw+=(Math.min(1.1,sp*.075)-d.sw)*Math.min(1,dt*3.5);const a=d.sw+.05+Math.sin(performance.now()/1000*1.4+d.ph)*(.02+d.sw*.05);pv.matrix.copy(d.L).multiply(RX.makeRotationX(a));
-    const U2=d.mat.userData.U;if(U2){U2.uT.value=performance.now()/1000+d.ph;U2.uA.value=d.sw}};
-  const tick=t=>{const dt=lt?Math.min(.1,(t-lt)/1000):0;lt=t;for(const pv of capes){let o=pv;while(o.parent)o=o.parent;if(!o.isScene){capes.delete(pv);continue}swing(pv,dt)}requestAnimationFrame(tick)};requestAnimationFrame(tick);
+  // ---- the cape as cloth (position-based): NU x NV points, the top row pinned to the shoulders through the chest bone, the rest pulled
+  // by gravity and by the air (drag grows with speed, so it streams out behind when you run or fly), held together by its seams (along,
+  // across, diagonal, and every other point for stiffness: a heavy cloth), the hem heavier, a flutter at speed, and pushed off the body:
+  // capsules on the torso, shoulders, neck and head, arms and legs, each riding its own bone. Solved in the world each frame, written into
+  // the chest bone's space so the cape stays on the shoulders exactly as the body moves. A jump of more than 3 m (respawn) starts it afresh.
+  const J0={arm:[.185,1.469,.005],fore:[.249,1.165,-.004],hand:[.291,.893,.042],thigh:[.094,.956,.005],shin:[.107,.511,-.009],foot:[.107,.113,-.059]};
+  const mir=p=>[-p[0],p[1],p[2]];
+  const BODY=[['spine',[0,1.0,-.02],[0,1.3,-.02],.15],['chest',[0,1.28,-.02],[0,1.42,-.03],.155],['chest',[-.16,1.43,-.02],[.16,1.43,-.02],.085],
+    ['head',[0,1.56,-.01],[0,1.74,.01],.105],['hips',[-.1,.95,-.02],[.1,.95,-.02],.14],
+    ['armL',J0.arm,J0.fore,.065],['foreL',J0.fore,J0.hand,.052],['armR',mir(J0.arm),mir(J0.fore),.065],['foreR',mir(J0.fore),mir(J0.hand),.052],
+    ['thighL',J0.thigh,J0.shin,.09],['shinL',J0.shin,J0.foot,.068],['thighR',mir(J0.thigh),mir(J0.shin),.09],['shinR',mir(J0.shin),mir(J0.foot),.068]];
+  const capeIdx=()=>{if(GI)return GI;const ix=[],uv=[];for(let j=0;j<NV;j++)for(let i=0;i<NU;i++)uv.push(i/(NU-1),j/(NV-1));
+    for(let j=0;j<NV-1;j++)for(let i=0;i<NU-1;i++){const a=j*NU+i,b=a+1,c=a+NU,d=c+1;ix.push(a,c,b,b,c,d)}return GI={ix,uv}};
+  const capes=new Set(),tv=new THREE.Vector3(),M4=new THREE.Matrix4(),IV=new THREE.Matrix4();
+  const cloth=(root,ch,mat,L)=>{const n=NU*NV,B=[],C=[],W=new Float32Array(n);
+    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){B.push(new THREE.Vector3(...capeRest(i/(NU-1),j/(NV-1))));W[j*NU+i]=j===0?0:1/(1+1.2*j/(NV-1))}
+    const add=(a,b,k)=>C.push(a,b,B[a].distanceTo(B[b]),k);
+    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const k=j*NU+i;if(i<NU-1)add(k,k+1,1);if(j<NV-1)add(k,k+NU,1);
+      if(i<NU-1&&j<NV-1){add(k,k+NU+1,.5);add(k+1,k+NU,.5)}if(i<NU-2)add(k,k+2,.1);if(j<NV-2)add(k,k+2*NU,.3)}
+    // tethers: no point further from its column's pin than the cloth between them (holds its length at any speed)
+    const T=new Float32Array(n);for(let i=0;i<NU;i++){let d=0;for(let j=1;j<NV;j++){d+=B[j*NU+i].distanceTo(B[(j-1)*NU+i]);T[j*NU+i]=d*1.02}}
+    const g=new THREE.BufferGeometry(),I=capeIdx(),pa=new THREE.Float32BufferAttribute(new Float32Array(n*3),3);pa.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position',pa);g.setAttribute('uv',new THREE.Float32BufferAttribute(I.uv,2));g.setIndex(I.ix);
+    const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;ch.b.add(mesh);
+    const col=BODY.map(([bn,a,b,r])=>{const x=bone(root,bn);return x?{x,L:local(x),a:new THREE.Vector3(...a),b:new THREE.Vector3(...b),r:r+.014,A:new THREE.Vector3(),B:new THREE.Vector3()}:null}).filter(Boolean);
+    mesh.userData.cl={root,ch,L,X:new Float32Array(n*3),Q:new Float32Array(n*3),PP:new Float32Array(NU*3),PN:new Float32Array(NU*3),W,B,T,C:new Float32Array(C),col,mat,init:false,t:Math.random()*9,sp:0};
+    capes.add(mesh);return mesh};
+  const step=(mesh,dt,gap)=>{const c=mesh.userData.cl,X=c.X,Q=c.Q,W=c.W,PN=c.PN,PP=c.PP,n=NU*NV;
+    M4.multiplyMatrices(c.ch.b.matrixWorld,c.L);
+    for(let i=0;i<NU;i++){tv.copy(c.B[i]).applyMatrix4(M4);PN[i*3]=tv.x;PN[i*3+1]=tv.y;PN[i*3+2]=tv.z}
+    const mx=NU>>1,e0=NU-1,jump=Math.hypot(PN[mx*3]-PP[mx*3],PN[mx*3+1]-PP[mx*3+1],PN[mx*3+2]-PP[mx*3+2]);
+    const ax=PN[e0*3]-PN[0],az=PN[e0*3+2]-PN[2],bx=PP[e0*3]-PP[0],bz=PP[e0*3+2]-PP[2],turn=Math.abs(Math.atan2(ax*bz-az*bx,ax*bx+az*bz));
+    if(!c.init||gap>.5||jump>3||turn>.7){for(let k=0;k<n;k++){tv.copy(c.B[k]).applyMatrix4(M4);X[k*3]=Q[k*3]=tv.x;X[k*3+1]=Q[k*3+1]=tv.y;X[k*3+2]=Q[k*3+2]=tv.z}PP.set(PN);c.init=true}
+    else if(dt>0){const sp=jump/dt;c.sp+=(sp-c.sp)*Math.min(1,dt*4);c.t+=dt;
+      for(const o of c.col){const m=new THREE.Matrix4().multiplyMatrices(o.x.b.matrixWorld,o.L);o.A.copy(o.a).applyMatrix4(m);o.B.copy(o.b).applyMatrix4(m)}
+      const e=M4.elements,rl=Math.hypot(e[0],e[1],e[2])||1,rx=e[0]/rl,ry=e[1]/rl,rz=e[2]/rl,fl=Math.min(c.sp,30)*.9;
+      const fl2=Math.hypot(e[8],e[9],e[10])||1,fx=e[8]/fl2,fy=e[9]/fl2,fz=e[10]/fl2,ox=e[12],oy=e[13],oz=e[14];
+      const ns=Math.min(4,Math.max(1,Math.ceil(dt*90))),h=dt/ns,it=typeof LITE!=='undefined'&&LITE?4:6,C=c.C,nc=C.length;
+      for(let s=0;s<ns;s++){const f=(s+1)/ns;
+        for(let i=0;i<NU;i++)for(let q=0;q<3;q++){X[i*3+q]=PP[i*3+q]+(PN[i*3+q]-PP[i*3+q])*f;Q[i*3+q]=X[i*3+q]}
+        // the air: a little drag along the cloth, strong drag across it (the faster the air hits its face, the harder), so it flies
+        // like a flag; at speed it fans out from the middle and ripples
+        for(let k=NU;k<n;k++){const j=(k/NU)|0,i=k-j*NU,o=k*3,il=i>0?o-3:o,ir=i<NU-1?o+3:o,ju=o-NU*3,jd=j<NV-1?o+NU*3:o;
+          const ux=X[ir]-X[il],uy=X[ir+1]-X[il+1],uz=X[ir+2]-X[il+2],wx=X[jd]-X[ju],wy=X[jd+1]-X[ju+1],wz=X[jd+2]-X[ju+2];
+          let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+          let vx=(X[o]-Q[o])/h,vy=(X[o+1]-Q[o+1])/h,vz=(X[o+2]-Q[o+2])/h;const v=Math.hypot(vx,vy,vz),vn=vx*nx+vy*ny+vz*nz,dn=Math.sign(vn)*Math.min(Math.abs(vn),.9*vn*vn*h);
+          vx-=nx*dn;vy-=ny*dn;vz-=nz*dn;const dr=Math.min(.5,(.2+.035*v)*h);vx*=1-dr;vy*=1-dr;vz*=1-dr;
+          const jv=j/(NV-1),fw=Math.sin(c.t*14+j*.7+i*.5)*fl*jv*.8,fo=(i/(NU-1)-.5)*2*Math.min(c.sp,40)*1.1*jv,h2=h*h;
+          Q[o]=X[o];Q[o+1]=X[o+1];Q[o+2]=X[o+2];
+          X[o]+=vx*h+(nx*fw+rx*fo)*h2;X[o+1]+=vy*h+(ny*fw+ry*fo-9.8)*h2;X[o+2]+=vz*h+(nz*fw+rz*fo)*h2}
+        for(let r=0;r<it;r++){for(let q=0;q<nc;q+=4){const a=C[q]*3,b=C[q+1]*3,wa=W[C[q]],wb=W[C[q+1]],ws=wa+wb;if(!ws)continue;
+            const dx=X[b]-X[a],dy=X[b+1]-X[a+1],dz=X[b+2]-X[a+2],l=Math.hypot(dx,dy,dz)||1e-6,d=(l-C[q+2])/l*C[q+3]/ws;
+            X[a]+=dx*d*wa;X[a+1]+=dy*d*wa;X[a+2]+=dz*d*wa;X[b]-=dx*d*wb;X[b+1]-=dy*d*wb;X[b+2]-=dz*d*wb}
+          for(const o of c.col){const ax=o.A.x,ay=o.A.y,az=o.A.z,bx=o.B.x-ax,by=o.B.y-ay,bz=o.B.z-az,bb=bx*bx+by*by+bz*bz||1e-9,r2=o.r*o.r;
+            for(let k=NU;k<n;k++){const p=k*3,px=X[p]-ax,py=X[p+1]-ay,pz=X[p+2]-az;let t=(px*bx+py*by+pz*bz)/bb;t=t<0?0:t>1?1:t;
+              const dx=px-bx*t,dy=py-by*t,dz=pz-bz*t,d2=dx*dx+dy*dy+dz*dz;if(d2<r2&&d2>1e-10){const s2=o.r/Math.sqrt(d2);X[p]=ax+bx*t+dx*s2;X[p+1]=ay+by*t+dy*s2;X[p+2]=az+bz*t+dz*s2}}}
+          for(let k=NU;k<n;k++){const i=k%NU,p=k*3,q=i*3,dx=X[p]-X[q],dy=X[p+1]-X[q+1],dz=X[p+2]-X[q+2],l=Math.hypot(dx,dy,dz),m=c.T[k];
+            if(l>m){const f=m/l;X[p]=X[q]+dx*f;X[p+1]=X[q+1]+dy*f;X[p+2]=X[q+2]+dz*f}}
+          // never in front of the chest: z (bind, forward) at most -.05, up to +.07 at the side edges, from the third row down
+          for(let k=NU*3;k<n;k++){const i=k%NU,p=k*3,lim=-.05+.12*Math.abs(i/(NU-1)-.5)*2,z=(X[p]-ox)*fx+(X[p+1]-oy)*fy+(X[p+2]-oz)*fz-lim*fl2;
+            if(z>0){X[p]-=fx*z;X[p+1]-=fy*z;X[p+2]-=fz*z}}}}
+      PP.set(PN)}
+    IV.copy(c.ch.b.matrixWorld).invert();const pa=mesh.geometry.attributes.position,A=pa.array;
+    for(let k=0;k<n;k++){tv.set(X[k*3],X[k*3+1],X[k*3+2]).applyMatrix4(IV);A[k*3]=tv.x;A[k*3+1]=tv.y;A[k*3+2]=tv.z}
+    pa.needsUpdate=true;mesh.geometry.computeVertexNormals();const U2=c.mat.userData.U;if(U2){U2.uT.value=c.t;U2.uA.value=Math.min(1,c.sp/20)}};
+  let lt=0;
+  const tick=t=>{const gap=lt?(t-lt)/1000:0,dt=Math.min(.05,gap);lt=t;for(const m of capes){let o=m;while(o.parent)o=o.parent;if(!o.isScene){capes.delete(m);continue}step(m,dt,gap)}requestAnimationFrame(tick)};requestAnimationFrame(tick);
   // put an outfit on a whole model: yours (col null) or another player's (col: their colour; with Original they keep a touch of it
   // on the suit, as before). root: the skinned model, for the visor; with a suit the cap becomes hair.
+  // ---- the creator's body: loaded once, then each wearer's body and head meshes take its geometry and maps (same skeleton, same bind)
+  const CR={p:null,tx:{}};
+  const crGeo=()=>CR.p||(CR.p=new Promise((ok,no)=>new THREE.GLTFLoader().load('assets/real/creator/hero.glb?v=1',g=>{const G={};g.scene.traverse(o=>{if(o.isSkinnedMesh)G[o.material.name]=o.geometry});ok(G)},undefined,no)));
+  const crTex=n=>CR.tx[n]||(CR.tx[n]=(()=>{const t=new THREE.TextureLoader().load('assets/real/creator/'+n+(typeof LITE!=='undefined'&&LITE?'-phone':'')+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t})());
+  const part=m=>m.userData.fitPart||(m.userData.fitPart=m.roughness>.7?'body':'head');
+  const keep=m=>m.userData.fit0||(m.userData.fit0={map:m.map,normalMap:m.normalMap,ns:m.normalScale.clone(),r:m.roughness,c:m.color.getHex()});
+  const hero=(root,f)=>{const want=f&&f.hero||null,ms=[];root.userData.fitHero=want;root.traverse(o=>{if(o.isSkinnedMesh&&!o.material.isMeshBasicMaterial)ms.push(o)});
+    if(!want){for(const o of ms)if(o.userData.fitG0){o.geometry=o.userData.fitG0;o.userData.fitG0=null;const m=o.material,k=keep(m);
+      Object.assign(m,{map:k.map,normalMap:k.normalMap,roughness:k.r,roughnessMap:null,metalness:0,metalnessMap:null,emissiveMap:null});m.normalScale.copy(k.ns);m.emissive.setHex(0);m.color.setHex(k.c);m.needsUpdate=true}return}
+    crGeo().then(G=>{if(root.userData.fitHero!==want)return;for(const o of ms){const m=o.material,pt=part(m);if(!G[pt])continue;keep(m);if(!o.userData.fitG0)o.userData.fitG0=o.geometry;o.geometry=G[pt];
+      Object.assign(m,{map:crTex(pt+'_'+want),normalMap:crTex(pt+'_n'),roughness:1,roughnessMap:crTex(pt+'_r'),metalness:1,metalnessMap:crTex(pt+'_r'),emissiveMap:crTex(pt+'_e'),emissiveIntensity:1.8});
+      m.normalScale.set(1,-1);m.emissive.set(f.visor||'#ff2418');m.color.setHex(0xeeeef0);m.needsUpdate=true}}).catch(e=>console.warn('creator body',e))};
   const wear=(root,mats,id,col)=>{const f=by.get(id);for(const m of mats){if(m.isMeshBasicMaterial)continue;
-      if(m.roughness>.7){if(col){m.color.setHex(0xe6e6ea);if(!f||!f.c)m.color.lerp(col,.35)}set(m,f&&f.c?id:'')}else u(m).uFX.value.set(f&&f.suit?3:0,0,0,0)}
-    if(root)gear(root,f)};
+      if(part(m)==='body'){if(col&&!(f&&f.hero)){m.color.setHex(0xe6e6ea);if(!f||!f.c)m.color.lerp(col,.35)}set(m,f&&f.c?id:'')}else u(m).uFX.value.set(f&&f.suit?3:0,0,0,0)}
+    if(root){hero(root,f);gear(root,f)}};
   const dress=(mats,id,col,root)=>wear(root,mats,id,col);
   // the shader: decl goes after #include <common>, body after #include <map_fragment>, rough after #include <roughnessmap_fragment>
   const decl='uniform vec3 uFA,uFB,uFC,uFP,uFS;uniform vec4 uFX;float fJ=0.,fS=0.,fH=0.,fL=0.;\n#define HAIRY 1.766';
@@ -5410,7 +5481,7 @@ const can=it=>it&&(!it.premium||PAY.own.has(it.id))&&(!it.creator||ST.creator);
 ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:(items.find(q=>q.cat===cat&&!q.premium&&!q.creator)||{}).id||''};
 const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
 // ---- outfits on your own hero, and to the room
-FIT.list.forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name,label:f.label,premium:f.premium,creator:f.creator,colors:f.c||['#1f55c8','#d9d9d4','#121214','#2b3a45','#f1f1ee'],pt:f.pt,suit:f.suit,visor:f.visor,cape:f.cape}));
+FIT.list.forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name,label:f.label,premium:f.premium,creator:f.creator,colors:f.c||['#1f55c8','#d9d9d4','#121214','#2b3a45','#f1f1ee'],pt:f.pt,suit:f.suit,visor:f.visor,cape:f.cape,hero:f.hero}));
 // ---- the creator: their key lives in this browser only (open the game once with #creator=THE-KEY at the end of the address: after #,
 // so it never goes to the web server or its logs; it leaves the address bar at once; #creator= with nothing after it forgets it).
 // The room server checks it, or their sign-in, and answers; only then do the creator outfits show here and reach other players.
@@ -5487,15 +5558,15 @@ const q=s=>el.querySelector(s),grid=q('.sg'),foot=q('footer');
 // the little picture on a card: a hoodie with its panel and trim over the trousers, or the item's own drawing
 const sw=it=>{const c=D.createElement('canvas'),w=88,h=116;c.width=w;c.height=h;const g=c.getContext('2d');
   if(it.draw){it.draw(g,w,h);return c}const k=it.colors||[];g.lineWidth=5;g.strokeStyle='#111014';g.lineJoin='round';
-  if(it.cat==='outfits'&&it.suit){if(it.cape){g.fillStyle=it.cape[1];g.beginPath();g.moveTo(12,10);g.lineTo(76,10);g.lineTo(88,116);g.lineTo(0,116);g.closePath();g.fill();g.stroke();g.fillStyle=it.cape[2];g.fillRect(2,108,84,5)}// a suit jacket over trousers: the V with shirt and tie, peaked lapels, a pocket square, and the visor's glow above
-    g.fillStyle=k[3];g.fillRect(22,66,20,46);g.fillRect(46,66,20,46);g.strokeRect(22,66,20,46);g.strokeRect(46,66,20,46);
-    const jk=()=>{g.beginPath();g.moveTo(16,12);g.lineTo(72,12);g.lineTo(84,64);g.lineTo(70,64);g.lineTo(68,72);g.lineTo(20,72);g.lineTo(18,64);g.lineTo(4,64);g.closePath()};
-    g.fillStyle=k[0];jk();g.fill();g.fillStyle=k[1];g.beginPath();g.moveTo(34,12);g.lineTo(54,12);g.lineTo(44,44);g.closePath();g.fill();
-    g.fillStyle=k[2];g.beginPath();g.moveTo(41,14);g.lineTo(47,14);g.lineTo(48,36);g.lineTo(44,42);g.lineTo(40,36);g.closePath();g.fill();
-    g.lineWidth=2;g.strokeStyle='rgba(255,255,255,.35)';g.beginPath();g.moveTo(30,12);g.lineTo(44,48);g.lineTo(58,12);g.stroke();
-    g.fillStyle=k[2];g.fillRect(58,26,10,4);g.fillStyle='#000';g.beginPath();g.arc(44,54,2.2,0,7);g.arc(44,63,2.2,0,7);g.fill();
-    g.lineWidth=5;g.strokeStyle='#111014';jk();g.stroke();g.fillStyle=k[4];g.fillRect(20,106,24,8);g.fillRect(44,106,24,8);
-    if(it.visor){g.fillStyle='#111014';g.fillRect(18,0,52,9);g.fillStyle=it.visor;g.fillRect(22,3,44,3)}}
+  if(it.cat==='outfits'&&it.hero){// the hero suit: cape behind, armoured chest with the kite emblem, belt, gloves and boots, the visor's glow
+    const gl=it.visor||'#ff2418',cp=it.cape||['#111','#5c0b10','#999'];
+    g.fillStyle=cp[1];g.beginPath();g.moveTo(14,14);g.lineTo(74,14);g.lineTo(86,114);g.lineTo(2,114);g.closePath();g.fill();g.stroke();g.fillStyle=cp[2];g.fillRect(4,106,80,4);
+    g.fillStyle='#1b1e26';g.beginPath();g.moveTo(22,14);g.lineTo(66,14);g.lineTo(74,40);g.lineTo(64,44);g.lineTo(62,64);g.lineTo(26,64);g.lineTo(24,44);g.lineTo(14,40);g.closePath();g.fill();g.stroke();
+    g.fillRect(28,64,14,44);g.fillRect(46,64,14,44);g.strokeRect(28,64,14,44);g.strokeRect(46,64,14,44);
+    g.fillStyle='#0b0c10';g.fillRect(28,96,14,12);g.fillRect(46,96,14,12);g.fillRect(26,60,36,6);
+    g.lineWidth=1.5;g.strokeStyle=gl;g.beginPath();g.moveTo(26,22);g.quadraticCurveTo(44,44,62,22);g.stroke();
+    g.beginPath();g.moveTo(44,26);g.lineTo(50,35);g.lineTo(44,48);g.lineTo(38,35);g.closePath();g.fillStyle=cp[2];g.fill();g.fillStyle=gl;g.beginPath();g.moveTo(44,31);g.lineTo(46.5,35);g.lineTo(44,41);g.lineTo(41.5,35);g.closePath();g.fill();
+    g.fillStyle=gl;g.fillRect(40,61,8,3);g.fillStyle='#111014';g.fillRect(30,0,28,10);g.fillStyle=gl;g.fillRect(31,4,26,2.5)}
   else if(it.cat==='outfits'){const sh=()=>{g.beginPath();g.moveTo(16,10);g.lineTo(72,10);g.lineTo(84,62);g.lineTo(70,62);g.lineTo(68,58);g.lineTo(20,58);g.lineTo(18,62);g.lineTo(4,62);g.closePath()};
     g.fillStyle=k[3]||'#333';g.fillRect(22,56,20,56);g.fillRect(46,56,20,56);g.strokeRect(22,56,20,56);g.strokeRect(46,56,20,56);
     g.fillStyle=k[0];sh();g.fill();g.save();sh();g.clip();g.fillStyle=k[2];g.fillRect(0,24,w,8);g.fillStyle=k[1];g.fillRect(20,32,48,26);
