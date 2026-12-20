@@ -4,6 +4,7 @@
 // steers off line and loses power; past that it catches fire, then blows up and is left a burnt shell.
 // Cars ride on four wheels over low kerbs and push through the bushes on the divider; benches, seats, walls, tall barriers and the sea stop them.
 // People the car hits go down and get hurt (through the fighting code), and carts, tea stalls, scooters and bins get knocked flying.
+// On foot you can't walk through people or player cars.
 // Any car model can be driven: the traffic types are registered here, and other code can add its own with DRIVE.model(key,{geo,mat,size,...})
 // and leave one by the road with DRIVE.park(key,{x,z,a,col}) (or DRIVE.spawn(key,col) beside you). Your car, its damage included, goes over
 // the network in spare bytes of the packet (bit 2 of byte 1, bytes 36-47), so the room server needs no change.
@@ -254,8 +255,16 @@ const DRIVE=(()=>{
     const was=r.dead;Object.assign(r,{x:c.x,y:c.y,z:c.z,a:c.ry,col:D.col,hp:D.hp,zl:D.zl,dead:D.fl&4?1:0,seen:performance.now()});if(D.fl&8)r.burn=1;if(r.dead&&!was&&!r.burn){r.boom=1.4;r.bT=0}if(r.dead)r.bT=(r.bT||0)+dt;
     if(r.zk!==r.zl.join()+(r.burn||0)&&(r.zl.some(v=>v)||r.burn))dent(r);remote.push(r);
     if(D.fl&1&&!p._hn){const d=Math.sqrt(p.d2||0);if(d<90)horn(1-d/100)}p._hn=D.fl&1};
+  // ---- on foot: you can't walk through people or through player cars; you stop against them (people step aside on their own)
+  const foot=(p,v)=>{if(walk.drive||walk.fly)return;const R=.55;
+    const out=(x,z,r)=>{const X=p.x-x,Z=p.z-z,d=Math.hypot(X,Z);if(d>=r||d<1e-3)return;const nx=X/d,nz=Z/d,q=r-d,px=p.x+nx*q,pz=p.z+nz*q;if(world.hitAt(px,pz,p.y)===2)return;p.x=px;p.z=pz;const vn=v.x*nx+v.z*nz;if(vn<0){v.x-=nx*vn;v.z-=nz*vn}};
+    if(typeof mdPeople!=='undefined'&&mdPeople&&mdPeople.G)for(const G of[mdPeople.G,mdPeople.ST])for(const g of G||[]){if(g.gone||!g.A||!g.A[0])continue;const a0=g.A[0];if(Math.abs(a0.x-p.x)>8||Math.abs(a0.z-p.z)>8)continue;
+      for(const a of g.A)if(Math.abs(a.y-p.y)<1.5&&!(a.ow&&(a.ow.kd||a.ow.down)))out(a.x,a.z,R)}
+    if(typeof crowd!=='undefined'&&crowd&&crowd.Q)for(const a of crowd.Q){if(!(a.w>=0)||a.px==null||a.hu>0&&a.kd)continue;if(Math.abs(a.px-p.x)>3||Math.abs(a.pz-p.z)>3)continue;if(Math.abs(a.py-p.y)<1.5)out(a.px,a.pz,R)}
+    for(const c of parked.concat(remoteLast)){const E=ext(c.M),X=p.x-c.x,Z=p.z-c.z;if(X*X+Z*Z>(E.hl+2)**2||p.y>c.y+E.top-.2||p.y<c.y-1.5)continue;const fx=Math.sin(c.a),fz=Math.cos(c.a),lf=X*fx+Z*fz-E.cz,ls=X*fz-Z*fx,ex=E.hl+.35-Math.abs(lf),ey=E.hw+.35-Math.abs(ls);
+      if(ex>0&&ey>0){let nx,nz,q;if(ex<ey){nx=fx*Math.sign(lf);nz=fz*Math.sign(lf);q=ex}else{nx=fz*Math.sign(ls);nz=-fx*Math.sign(ls);q=ey}const px=p.x+nx*q,pz=p.z+nz*q;if(world.hitAt(px,pz,p.y)!==2){p.x=px;p.z=pz}const vn=v.x*nx+v.z*nz;if(vn<0){v.x-=nx*vn;v.z-=nz*vn}}}};
   // ---- for other code (a car shop, say): add a model, leave a car by the road, or one right beside you
   const park=(key,o={})=>{base();const M=MODELS[key];if(!M)return null;const c=fresh(M,o.x,o.z,o.a||0,o.col);keep(c);return c};
   const spawn=(key,col)=>{const p=hero.position,a=walk.yaw,fx=Math.sin(a),fz=Math.cos(a);base();const M=MODELS[key];if(!M)return null;for(const[t,s]of[[4,0],[0,3.2],[0,-3.2],[-4.5,0],[7,0]]){const x=p.x+fx*t-fz*s,z=p.z+fz*t+fx*s;const c=fresh(M,x,z,a,col);if(!hit(c,x,z,a))return park(key,{x,z,a,col})}return park(key,{x:p.x+fx*4,z:p.z+fz*4,a,col})};
-  return{model,park,spawn,board:use,prompt,step,idle,draw,block,reset,pack,unpack,them,enter:c=>{if(parked.includes(c)&&walk.on&&!walk.drive&&!c.dead)enter({c,M:c.M})},get car(){return me},get parked(){return parked},get models(){return MODELS}}})();
+  return{model,park,spawn,board:use,prompt,step,idle,draw,block,reset,foot,pack,unpack,them,enter:c=>{if(parked.includes(c)&&walk.on&&!walk.drive&&!c.dead)enter({c,M:c.M})},get car(){return me},get parked(){return parked},get models(){return MODELS}}})();
 self.DRIVE=DRIVE;
