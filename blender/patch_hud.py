@@ -166,7 +166,8 @@ R("asked=true;profile('Pick a gamer tag to finish signing in.')}})}}})();","aske
 # movementX, which touches don't give, so dragging stopped turning it. Pointer lock is now for a mouse only, and touches always use the drag.
 R("look.drag={x:e.clientX,y:e.clientY,id:e.pointerId};","look.drag={x:e.clientX,y:e.clientY,id:e.pointerId};look.pt=e.pointerType;")
 R("if(document.pointerLockElement===cv){dx=e.movementX","if(document.pointerLockElement===cv&&e.pointerType==='mouse'){dx=e.movementX")
-R("cv.addEventListener('click',()=>{if(walk.on&&look.moved<4&&","cv.addEventListener('click',()=>{if(walk.on&&look.pt==='mouse'&&look.moved<4&&")
+# no mouse grab on a plain click: the cursor stays free so the yellow menu dot and other buttons can be clicked; hold and drag turns the camera
+R("cv.addEventListener('click',()=>{if(walk.on&&look.moved<4&&","cv.addEventListener('click',()=>{if(false&&walk.on&&look.pt==='mouse'&&look.moved<4&&")
 R("// sound: every Web Audio context",r"""// phones: a touch anywhere in the lower left of the screen grabs the stick there (it jumps under your thumb and goes back on release);
 // every other touch is the camera and the gestures. Each finger is tracked on its own, so you can move and look at once.
 if(matchMedia('(pointer:coarse)').matches){const J=$('#joy');let jid=null;

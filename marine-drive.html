@@ -3418,7 +3418,7 @@ cv.addEventListener('pointermove',e=>{if(!walk.on)return;let dx=0,dy=0;if(docume
   else if(look.drag&&look.drag.id===e.pointerId){dx=e.clientX-look.drag.x;dy=e.clientY-look.drag.y;look.drag.x=e.clientX;look.drag.y=e.clientY;look.moved+=Math.abs(dx)+Math.abs(dy)}else return;
   look.yaw-=dx*.005;look.pitch=Math.max(walk.fly?-1.1:-.35,Math.min(1.25,look.pitch+dy*.004));look.last=performance.now()});
 cv.addEventListener('pointerup',()=>{look.drag=null});
-cv.addEventListener('click',()=>{if(walk.on&&look.pt==='mouse'&&look.moved<4&&document.pointerLockElement!==cv&&cv.requestPointerLock){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}});
+cv.addEventListener('click',()=>{if(false&&walk.on&&look.pt==='mouse'&&look.moved<4&&document.pointerLockElement!==cv&&cv.requestPointerLock){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}});
 cv.addEventListener('wheel',e=>{if(walk.on)look.dist=Math.max(4.5,Math.min(30,look.dist*(1+Math.sign(e.deltaY)*.12)))},{passive:true});
 const walk={dj:true,spPrev:false,on:false,started:false,v:new THREE.Vector3(),yaw:0,ph:0,onG:true,swing:null,safe:null,keys:{},joy:{x:0,y:0},sw:false,fly:false,bank:0,dy:0};
 // ---- chat, gamer tags, player cards and sign-in for multiplayer (blender/real_social.js, added to marine-drive.html by patch_md.py
