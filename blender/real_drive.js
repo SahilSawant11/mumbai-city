@@ -2,7 +2,8 @@
 // Arcade handling (grip, a little slide, handbrake drifts), a chase camera, engine and horn, and other players see you drive.
 // Crashes do damage: the panels on the side you hit dent in, glass cracks then breaks, paint scrapes, sparks fly; a hurt car smokes,
 // steers off line and loses power; past that it catches fire, then blows up and is left a burnt shell.
-// Cars ride on four wheels over low kerbs and push through the bushes on the divider; walls, tall barriers and the sea stop them.
+// Cars ride on four wheels over low kerbs and push through the bushes on the divider; benches, seats, walls, tall barriers and the sea stop them.
+// People the car hits go down and get hurt (through the fighting code), and carts, tea stalls, scooters and bins get knocked flying.
 // Any car model can be driven: the traffic types are registered here, and other code can add its own with DRIVE.model(key,{geo,mat,size,...})
 // and leave one by the road with DRIVE.park(key,{x,z,a,col}) (or DRIVE.spawn(key,col) beside you). Your car, its damage included, goes over
 // the network in spare bytes of the packet (bit 2 of byte 1, bytes 36-47), so the room server needs no change.
@@ -70,7 +71,7 @@ const DRIVE=(()=>{
       if(p.t===0){const g=p.s<0?.07:.55;PC[j]=PC[j+1]=PC[j+2]=g*(1-u*.3);PC[j+3]=(1-u)*.42*Math.min(1,u*6);PS[i]=(.8+u*3.2)*Math.abs(p.s)}
       else if(p.t===1){PC[j]=2.2;PC[j+1]=.9-u*.6;PC[j+2]=.15;PC[j+3]=(1-u)*.9;PS[i]=(1.2-u*.6)*p.s}
       else if(p.t===2){PC[j]=2.6;PC[j+1]=1.6-u;PC[j+2]=.5;PC[j+3]=1-u;PS[i]=.09}
-      else{PC[j]=.16;PC[j+1]=.3;PC[j+2]=.1;PC[j+3]=1-u;PS[i]=.16}}
+      else if(p.s===2){PC[j]=.35;PC[j+1]=.24;PC[j+2]=.14;PC[j+3]=1-u;PS[i]=.13}else{PC[j]=.16;PC[j+1]=.3;PC[j+2]=.1;PC[j+3]=1-u;PS[i]=.16}}
     pts.visible=any;if(any){const g=pts.geometry;g.attributes.position.needsUpdate=g.attributes.aC.needsUpdate=g.attributes.aS.needsUpdate=true;pts.material.uniforms.uPx.value=innerHeight*.5/Math.tan((cam.fov||55)*Math.PI/360)}};
   const W=(c,lx,ly,lz)=>{const fx=Math.sin(c.a),fz=Math.cos(c.a);return[c.x+fz*lx+fx*lz,c.y+ly,c.z-fx*lx+fz*lz]};
   const sparks=(x,y,z,n,vx=0,vz=0)=>{for(let i=0;i<n;i++)emit(2,x,y,z,vx*.3+(Math.random()-.5)*7,2+Math.random()*4,vz*.3+(Math.random()-.5)*7,.25+Math.random()*.35,1)};
@@ -79,15 +80,41 @@ const DRIVE=(()=>{
     const r=(c.dead?14*q:h<.15?40:(.62-h)*22)*dt;let n=Math.floor(r)+(Math.random()<r%1?1:0);while(n--)emit(0,x+(Math.random()-.5)*.8,y,z+(Math.random()-.5)*.8,(Math.random()-.5)*.6,1+Math.random(),(Math.random()-.5)*.6,2.2+Math.random()*1.5,h<.3||c.dead?-1.3:1);
     if((h<.15&&!c.burn)||c.dead&&q>.5){let f=Math.floor(40*dt*(c.dead?q:1))+1;while(f--){const[a,b,d]=W(c,(Math.random()-.5)*E.hw*1.4,E.top*(.5+Math.random()*.4),E.hl*(.2+Math.random()*.6)*(c.dead?Math.random()*2-1:1));emit(1,a,b,d,(Math.random()-.5)*.8,1.5+Math.random()*1.5,(Math.random()-.5)*.8,.5+Math.random()*.4,c.dead?1.6:1.1)}}};
   // ---- the ground under each wheel: the road, or a low kerb it rides up onto; nothing over the sea
-  const wheelY=(x,z)=>{if(!world.isLand(x,z))return -3;const h=hgt(x,z)+.5,g=world.objTop(x,z,.05);return g>h&&g<h+.42?g:h};
+  const wheelY=(x,z)=>{if(!world.isLand(x,z))return -3;const h=hgt(x,z)+.5,g=world.objTop(x,z,.05);return g>h&&g<h+.36?g:h};
+  // ---- carts, tea stalls, scooters and bins get knocked flying by a car going faster than a crawl; benches and walls don't move
+  const KD={Cart:[.6,1,1.3],Tea:[.95,.5,1.1],Scooter:[.35,.95,1],Bin:[.32,.32,.95]},KN=[];let KG=null;
+  const kgrid=()=>{if(KG)return KG;const I=self.MDIT;if(!I)return null;KG=new Map();const add=(t,k)=>{t.k=t.k||k;if(t.ox==null){t.ox=t.x;t.oz=t.z;t.oy=t.y}const S=new Set();for(const u of[-1.3,1.3])for(const v of[-1.3,1.3])S.add(Math.floor((t.x+u)/10)+','+Math.floor((t.z+v)/10));for(const g of S)(KG.get(g)||KG.set(g,[]).get(g)).push(t)};
+    for(const k in KD)(I[k]||[]).forEach(t=>add(t,k));(self.MDCARTS||[]).forEach(t=>add(t,'Cart'));return KG};
+  const inProp=(t,x,z,m)=>{const d=KD[t.k],s=Math.sin(t.a),c=Math.cos(t.a),X=x-t.ox,Z=z-t.oz,q=t.s||1;return Math.abs(X*c-Z*s)<d[0]*q+m&&Math.abs(X*s+Z*c)<d[1]*q+m};
+  const knock=(c,x,z,y)=>{const G=kgrid();if(!G)return false;const A=G.get(Math.floor(x/10)+','+Math.floor(z/10));if(!A)return false;
+    for(const t of A){if(!inProp(t,x,z,.15))continue;if(t.kn)return true;const sp=Math.hypot(c.vx,c.vz);if(sp<4.5)return false;
+      // off it goes: thrown the way you were going, spinning, tipping over
+      const ux=c.vx/sp,uz=c.vz/sp,X=t.x-c.x,Z=t.z-c.z,sd=Math.sign(X*Math.cos(c.a)-Z*Math.sin(c.a))||1,f=sp*(t.k==='Bin'?1.1:.75);
+      t.kn=1;t.vx=ux*f+Math.cos(c.a)*sd*sp*.25;t.vz=uz*f-Math.sin(c.a)*sd*sp*.25;t.vy=2+sp*.18;t.w=(Math.random()-.5)*6;t.tp=(Math.random()<.5?-1:1)*(1.25+Math.random()*.3);t.tx=Math.random()<.5?1:0;t.rx=t.rz=0;KN.push(t);
+      c.vx*=t.k==='Bin'?.97:.86;c.vz*=t.k==='Bin'?.97:.86;hurt(c,sp*.45,0,ext(c.M).hl);noise(.22,Math.min(.3,sp*.015),1500);for(let i=0;i<10;i++)emit(3,t.x,t.y+.6,t.z,t.vx*.5+(Math.random()-.5)*4,2+Math.random()*3,t.vz*.5+(Math.random()-.5)*4,.9,2);return true}return false};
+  const props=dt=>{if(!KN.length)return;for(let i=KN.length-1;i>=0;i--){const t=KN[i],gy=(world.isLand(t.x,t.z)?hgt(t.x,t.z)+.53:-2);t.x+=t.vx*dt;t.z+=t.vz*dt;t.a+=t.w*dt;t.vy-=18*dt;t.y+=t.vy*dt;
+      const tip=Math.min(1,(t.tt=(t.tt||0)+dt*2.4));if(t.tx)t.rx=t.tp*tip;else t.rz=t.tp*tip;const lift=KD[t.k][0]*Math.sin(Math.abs(t.tp)*tip)*.9;
+      if(t.y<gy+lift){t.y=gy+lift;t.vy=Math.abs(t.vy)>3?-t.vy*.25:0;const fr=Math.exp(-dt*3.2);t.vx*=fr;t.vz*=fr;t.w*=fr}
+      if(Math.hypot(t.vx,t.vz)<.05&&tip>=1&&Math.abs(t.vy)<.1)KN.splice(i,1)}self.MDLODF=1};
+  // ---- people: someone the car hits goes down (the fighting code plays the fall and keeps their health), other players too
+  const npc=c=>{if(typeof MOVES==='undefined'||!MOVES.strike)return;const sp=Math.hypot(c.vx,c.vz);if(sp<3)return;const E=ext(c.M),fx=Math.sin(c.a),fz=Math.cos(c.a),now=performance.now();
+    const inCar=(x,z)=>{const X=x-c.x,Z=z-c.z,lf=X*fx+Z*fz-E.cz,ls=X*fz-Z*fx;return Math.abs(lf)<E.hl+.3&&Math.abs(ls)<E.hw+.3};
+    const go=(t,x,z)=>{const o=t.a||t.p;if(o._car&&now-o._car<1400)return;o._car=now;const X=x-c.x,Z=z-c.z,sd=Math.sign(X*fz-Z*fx)||1;let ux=c.vx/sp+fz*sd*.5,uz=c.vz/sp-fx*sd*.5;const ul=Math.hypot(ux,uz);t.d=1;t.dx=ux/ul;t.dz=uz/ul;
+      if(t.k===2){const a=t.a;a.hp=Math.min(a.hp==null?100:a.hp,sp>15?1:sp>9?28:50)}
+      try{MOVES.strike(t,3)}catch(_){}if(t.k===1&&t.a.ow){t.a.ow.f=Math.min(3.2,.8+sp/6);t.a.ow.dmg=Math.min(100,sp*6);t.a.ow.kind='kick'}
+      c.vx*=.95;c.vz*=.95;if(c===me)c.shake=Math.max(c.shake||0,.25)};
+    if(typeof mdPeople!=='undefined'&&mdPeople&&mdPeople.G)for(const G of[mdPeople.G,mdPeople.ST])for(const g of G||[]){if(g.gone||!g.A||!g.A[0])continue;const a0=g.A[0];if(Math.abs(a0.x-c.x)>14||Math.abs(a0.z-c.z)>14)continue;
+      for(const a of g.A)if(Math.abs(a.y-c.y)<2.2&&inCar(a.x,a.z))go({k:1,a},a.x,a.z)}
+    if(typeof crowd!=='undefined'&&crowd&&crowd.Q)for(const a of crowd.Q){if(!(a.w>=0)||a.px==null||a.hu>0&&a.kd)continue;if(Math.abs(a.px-c.x)>8||Math.abs(a.pz-c.z)>8)continue;if(Math.abs(a.py-c.y)<2.2&&inCar(a.px,a.pz))go({k:2,a},a.px,a.pz)}
+    if(typeof NET!=='undefined'&&NET&&NET.id&&NET.players)for(const p of NET.players.values()){const q=p.cur;if(!q||!p.av||!p.av.root.visible||q.drv||SOCIAL.blocked(p.id))continue;if(Math.abs(q.y-c.y)<2.2&&inCar(q.x,q.z))go({k:0,p},q.x,q.z)}};
   // the divider's bushes give way; other things taller than a kerb stop the car
-  let HG=null;const soft=(x,z,y)=>{const H=self.MDHEDGE;if(!H)return false;if(!HG){HG=new Map();H.forEach(h=>{const k=Math.floor(h[0]/20)+','+Math.floor(h[1]/20);(HG.get(k)||HG.set(k,[]).get(k)).push(h)})}
+  let HG=null;const soft=(x,z,y)=>{const H=self.MDHEDGE;if(!H)return false;if(!HG){HG=new Map();H.forEach(h=>{const S=new Set();for(const u of[-3.5,3.5])for(const v of[-3.5,3.5])S.add(Math.floor((h[0]+u)/20)+','+Math.floor((h[1]+v)/20));for(const k of S)(HG.get(k)||HG.set(k,[]).get(k)).push(h)})}
     const A=HG.get(Math.floor(x/20)+','+Math.floor(z/20));if(!A)return false;for(const[hx,hz,ha,hw]of A){const X=x-hx,Z=z-hz,s=Math.sin(ha),c=Math.cos(ha);if(Math.abs(X*s+Z*c)<3.3&&Math.abs(X*c-Z*s)<hw/2+.45&&world.objTop(x,z,.05)<y+1.8)return true}return false};
   const PTS=[[1,1],[1,-1],[1,0],[-1,1],[-1,-1],[0,1],[0,-1],[.5,1],[.5,-1],[-.5,1],[-.5,-1]],EV=new THREE.Vector3();
   const hit=(c,x,z,a)=>{const E=ext(c.M),fx=Math.sin(a),fz=Math.cos(a),hl=E.hl-.12,hw=E.hw-.08,y=Math.max(hgt(x,z)+.5,c.y-.1);c.brush2=false;
     if(!world.isLand(x,z)){HIT=[1,0];return true}
     for(const[t,s]of PTS){const px=x+fx*(t*hl+E.cz)+fz*s*hw,pz=z+fz*(t*hl+E.cz)-fx*s*hw;if(!world.isLand(px,pz)||world.topAt(px,pz)>y+.55){HIT=[t,s];return true}
-      if(world.objTop(px,pz,.05)>y+.55){if(soft(px,pz,y)){c.brush2=true;continue}HIT=[t,s];return true}}
+      if(world.objTop(px,pz,.05)>y+.38){if(soft(px,pz,y)){c.brush2=true;continue}if(knock(c,px,pz,y)){c.knocked=true;continue}HIT=[t,s];return true}}
     EV.set(0,0,0);const e=edge(x,y,z,EV);if(e[0]!==x||e[2]!==z){HIT=[1,0];return true}return false};
   // ---- other cars as boxes: traffic near you, parked player cars, other players driving
   const others=c=>{const L=[];if(carPts)for(const k of carPts.userData.NR){if(k.dx==null||k.gone)continue;const S=SZ[k.ty],sp=(k.v||0)*(k.g||0);L.push({x:k.x,z:k.z,dx:k.dx,dz:k.dz,hl:S[2]/2,hw:S[0]/2,vx:k.dx*sp,vz:k.dz*sp,k})}
@@ -197,7 +224,7 @@ const DRIVE=(()=>{
   const dv2=new THREE.Vector3(),aim2=new THREE.Vector3();
   const step=dt=>{const c=me;if(!c){walk.drive=null;return}base();const k=walk.keys,j=walk.joy;dt=Math.min(dt,.05);
     const thr=Math.max(-1,Math.min(1,(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)-j.y)),str=Math.max(-1,Math.min(1,(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+j.x)),hand=!!k.Space||hb;
-    const ox=c.x,oz=c.z;sim(c,dt,Math.abs(thr)<.12?0:thr,Math.abs(str)<.1?0:str,hand);if(!me)return;
+    const ox=c.x,oz=c.z;sim(c,dt,Math.abs(thr)<.12?0:thr,Math.abs(str)<.1?0:str,hand);if(!me)return;npc(c);
     const sp=Math.hypot(c.vx,c.vz),p=hero.position;p.set(c.x,c.y,c.z);bodyY=c.y;hero.rotation.set(0,c.a,0);walk.yaw=c.a;walk.v.set(c.vx,0,c.vz);walk.onG=true;rope.visible=false;shadow.visible=false;hornT=Math.max(0,hornT-dt);
     // chase camera: follows the car's position (not its bounce), swings in behind after you stop turning it, looks a little ahead, pulls back with speed
     const fx=Math.sin(c.a),fz=Math.cos(c.a),E=ext(c.M),H=E.top+.9;c.fy=c.fy==null?c.y:c.fy+(c.y-c.fy)*Math.min(1,dt*5);ctl.target.set(c.x+fx*1.5,c.fy+H,c.z+fz*1.5);
@@ -216,7 +243,7 @@ const DRIVE=(()=>{
   // every frame (from the traffic loop): parked player cars roll to a stop, burn and smoke; other players' wrecks; the dots
   const idle=dt=>{dt=Math.min(dt,.05);for(const c of parked){if(Math.hypot(c.vx||0,c.vz||0)>.05||c.vy||c.yv>.01||c.dead&&(c.boom>0||c.bT<60)||c.hp<150||c.zk!==c.zl.join()+(c.burn||0)&&(c.zl.some(v=>v)||c.burn))sim(c,dt,0,0,true);smoke(c,dt)}
     if(me)smoke(me,dt);for(const r of remoteLast){if(r.boom>0){r.boom-=dt;if(r.boom<=0)boom(r)}smoke(r,dt)}
-    const now=performance.now();for(const r of RREC)if(now-r.seen>15e3){unown(r);RREC.delete(r)}fxStep(dt)};
+    const now=performance.now();for(const r of RREC)if(now-r.seen>15e3){unown(r);RREC.delete(r)}props(dt);fxStep(dt)};
   // ---- network: your car in the spare bytes; others' cars drawn in place of their hero, with their dents, smoke and fire
   const pack=d=>{const c=me;if(!c)return;d.setUint8(1,d.getUint8(1)&~1|2);d.setUint8(36,c.M.id);cl.set(c.M.tint?c.col:0xffffff);d.setUint8(37,cl.r*255|0);d.setUint8(38,cl.g*255|0);d.setUint8(39,cl.b*255|0);
     d.setInt16(40,Math.round(Math.max(-1,Math.min(1,c.st))*3e4),true);d.setInt16(42,Math.round(Math.max(-320,Math.min(320,c.vf||0))*100),true);d.setUint8(44,(hornT>0?1:0)|(hb||walk.keys.Space?2:0)|(c.dead?4:0)|(c.burn?8:0));
