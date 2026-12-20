@@ -12,8 +12,8 @@ const ANIM=(()=>{
     else{const k=Math.min(1,(hs-V.Run)/(V.Sprint-V.Run));T.Run=1-k;T.Sprint=k}};
   // one stride rate for all three: cycles per second from the speed and the blended stride
   const rate=(A,hs)=>{let w=0,l=0;for(const k of GO)if(A[k]){const x=A[k].getEffectiveWeight();w+=x;l+=x*L[k]}const f=Math.max(hs,.5)/(w>.01?l/w:L.Walk);for(const k of GO)if(A[k])A[k].timeScale=f*D[k]};
-  // lean into turns on foot (walk.dy is how far the heading still has to turn)
-  const lean=hs=>walk.onG?-Math.max(-.14,Math.min(.14,(walk.dy||0)*.35*Math.min(1,hs/5))):0;
+  // lean into turns on foot (walk.dy is how far the heading still has to turn), added on top of the flight bank
+  let lv=0;const lean=(hs,dt)=>{const g=walk.onG&&!walk.fly?-Math.max(-.14,Math.min(.14,(walk.dy||0)*.35*Math.min(1,hs/5))):0;lv+=(g-lv)*Math.min(1,dt*6);return lv};
   // the packet: clip weights as fractions (byte 24+), the jog and sprint share the Run byte, the sprint share rides in byte 1
   const pack=(dv,CL,sw)=>{const A=HA.a,g=k=>A[k]?Math.max(0,Math.min(1,A[k].getEffectiveWeight())):0;CL.forEach((k,i)=>dv.setUint8(24+i,Math.round(g(k)*255)));
     const r=g('Run'),s=g('Sprint'),t=Math.min(1,r+s);dv.setUint8(26,Math.round(t*255));dv.setUint8(1,(sw?1:0)|(Math.round(t>.01?s/(r+s)*127:0)<<1))};

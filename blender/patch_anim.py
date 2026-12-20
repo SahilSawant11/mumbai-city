@@ -13,8 +13,7 @@ R("getGLB('assets/real/hero/hero.glb?v=1')","getGLB('assets/real/hero/hero.glb?v
 # the ground clips: blended by speed at one stride rate, with a lean into turns
 R("T={Idle:0,Walk:0,Run:0,Jump:0,Swing:0,Hover:0,Fly:0}","T={Idle:0,Walk:0,Run:0,Sprint:0,Jump:0,Swing:0,Hover:0,Fly:0}")
 R("else{const r=Math.max(0,Math.min(1,(hs-2.5)/2.5)),m=Math.min(1,hs/1);T.Run=r*m;T.Walk=(1-r)*m;T.Idle=1-m}","else ANIM.ground(T,hs)")
-R("if(A.Walk)A.Walk.timeScale=Math.max(.5,hs/1.7);if(A.Run)A.Run.timeScale=Math.max(.7,Math.min(1.9,hs/6.3));","ANIM.rate(A,hs);")
-R("walk.bank+=((walk.fly?-Math.max(-.9,Math.min(.9,walk.dy*1.6))*fm:0)-walk.bank)*ez","walk.bank+=((walk.fly?-Math.max(-.9,Math.min(.9,walk.dy*1.6))*fm:ANIM.lean(hs))-walk.bank)*ez")
+R("if(A.Walk)A.Walk.timeScale=Math.max(.5,hs/1.7);if(A.Run)A.Run.timeScale=Math.max(.7,Math.min(1.9,hs/6.3));","ANIM.rate(A,hs);HA.pv.rotation.z+=ANIM.lean(hs,dt);")
 # the moves: clips where there are some, the code poses for the rest
 R("if(B){turn(B,a,k.pw,la);turn(B,b,k.w,lb)}",
   "if(B){if(!(a&&ANIM.move(sc,k,k.sa||(k.sa={}),k.pm,k.pt,k.pw,la,dt)))turn(B,a,k.pw,la);if(!ANIM.move(sc,k,k.sb||(k.sb={}),k.m,k.t,k.w,lb,dt))turn(B,b,k.w,lb)}")
