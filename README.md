@@ -46,6 +46,8 @@ Map data © OpenStreetMap contributors. Interface lettering: [Teko](https://font
 ### Models used by core-real.html
 Converted by `blender/real_cars.py` (vehicles) and `blender/real_people.py` (people); buildings, palms and hedges come from `blender/real_deco.js` and `blender/real_leaf.js`.
 
+Luxury-style cars (`blender/real_lux.js`, added by `blender/patch_cars.py`, run last by `md.sh`): the Vayu GT sports coupe, Shahi Grand saloon and Sahyadri X4 4x4 are made in code, our own designs with made-up names and no real makes, badges or logos. They share the downloaded cars' paint-and-glass shader through a 16-pixel palette, are about 1 car in 16 in traffic and take some of the parking spots on Marine Drive and Nariman Point. The pause menu has a Car showroom (`blender/real_carshop.js`): free cars come in a choice of colours and are parked next to you; premium ones say Coming soon until the store takes payments. `MD_CARS.mine()` returns your car (body plus four separate wheel meshes, nose to +z) for driving code; other players don't see it yet.
+
 Vehicles, all from Sketchfab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified, repainted and rescaled:
 Hindustan Ambassador by rSquare, Tata Nano by BumpkinCZ, Mazda 3 Sedan by Bandit.545, 80s Generic midsize sedan by DanielZhabotinsky, Daewoo Nexia/Cielo by SevKa, Suzuki Carry Minivan by ProPolyModels, Generic Town Bus by own.guest, SM Vintage Scooter 01 A by sanchibbo, pulsar 135 ls by EmanuelRestrepoVelez.
 
