@@ -11,6 +11,9 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const lite=typeof LITE!=='undefined'&&LITE,MAXA=lite?6:12,SHA=lite?2:4,FAR=lite?160:260,DELAY=.12,SIZE=48,SAY=6,
     CLIPS=['Idle','Walk','Run','Jump','Swing','Hover','Fly'],COL=[0xff7a59,0x4fc3f7,0x9ccc65,0xffd54f,0xba68c8,0x4db6ac,0xf06292,0xff9e40];
   let ws=null,me=0,wait=1,retryAt=0,sendT=0;
+  // phones (LITE): join the room a few seconds after you start roaming, and build other players' avatars one at a time,
+  // so the city's own start-up and the room's arrivals don't land at once (iPhone Safari ran out of memory and reloaded)
+  let t0=0,lastAv=0;
   const room=(Q.get('room')||'').slice(0,24),P=new Map(),G=new THREE.Group(),buf=new ArrayBuffer(SIZE),dv=new DataView(buf),v1=new THREE.Vector3(),v2=new THREE.Vector3(),UPv=new THREE.Vector3(0,1,0);
   G.userData.noCast=true;scene.add(G);
   const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
@@ -124,10 +127,10 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     if(c.rope){a.root.updateMatrixWorld(true);a.hand?a.hand.getWorldPosition(v1):v1.set(c.x,c.y+2.1,c.z);v2.set(c.ax,c.ay,c.az).sub(v1);const l=v2.length();a.rope.visible=l>.1;a.rope.position.copy(v1);a.rope.quaternion.setFromUnitVectors(UPv,v2.normalize());a.rope.scale.set(1,l,1)}else a.rope.visible=false};
   const hide=p=>{if(p.av){p.av.root.visible=false;p.av.rope.visible=false;p.av.tag.visible=p.av.bub.visible=false}};
   const step=dt=>{const now=performance.now(),rt=now/1000-DELAY,c=cam.position;if(!walk.started)return;
-    if(!ws&&!document.hidden&&now>=retryAt)connect();
+    if(!t0)t0=now;if(!ws&&!document.hidden&&now>=retryAt&&(!lite||now-t0>6000))connect();
     if(ws&&ws.readyState===1&&walk.on&&HA.m&&now-sendT>=100){sendT=now;pack();ws.send(buf)}
     near.length=0;for(const p of P.values()){if(!p.snaps.length||now/1000-p.last>3||SOCIAL.blocked(p.id)){hide(p);continue}sample(p,rt);p.d2=(p.cur.x-c.x)**2+(p.cur.z-c.z)**2;if(p.d2<FAR*FAR)near.push(p);else hide(p)}
-    near.sort((a,b)=>a.d2-b.d2);near.forEach((p,i)=>{if(i>=MAXA||(!p.av&&!mkAv(p))){hide(p);return}pose(p,Math.min(dt,.1),now/1000)});
+    near.sort((a,b)=>a.d2-b.d2);near.forEach((p,i)=>{if(i>=MAXA||(!p.av&&(lite&&now-lastAv<1500||!(lastAv=now,mkAv(p))))){hide(p);return}pose(p,Math.min(dt,.1),now/1000)});
     // your own bubble, above your hero
     const h=hero.position;label(null,mine.b,h.x,h.y+2.45,h.z,walk.on&&now/1000<mine.until,1);powStep(Math.min(dt,.1));
     const n=ws&&me?P.size+1:0;SOCIAL.bar(n?(n===1?'Only you here':n+' players here')+(room?' · '+room:''):'',!!(walk.on&&n))};
