@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- The store panel on its own, for pictures and checks without WebGL: a still of the hero behind it, the real FIT and STORE code.
+     ?w=1280&h=760 sets the size; ?tab=cars opens Cars; ?try=noirquilt tries one on; ?creator shows the creator section. -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;700;800&family=Teko:wght@600&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>:root{--ink:#111014;--paper:#fff6e0;--yel:#ffd21f;--red:#e8262a;--dots:radial-gradient(circle,rgba(17,16,20,.16) 1.1px,transparent 1.6px) 0 0/7px 7px;--fh:Teko,Mukta,system-ui,sans-serif;--ft:Nunito,Mukta,system-ui,sans-serif}
+html,body{margin:0;height:100%;background:#2a1d3e url(../docs/store/outfits-creator.png) 18% 60%/auto 80% no-repeat}canvas#cv{display:none}</style></head>
+<body class="walking"><canvas id="cv"></canvas><button id="store">Store</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="real_fit.js"></script>
+<script>const cv=document.getElementById('cv'),HA={meshes:[],G:null},walk={on:true,yaw:0,pause:false,keys:{}},look={yaw:0,pitch:.2,dist:6,drag:null},cam={setViewOffset(){},clearViewOffset(){},updateProjectionMatrix(){}};</script>
+<script src="real_store.js"></script>
+<script>const Q=new URLSearchParams(location.search);if(Q.has('creator'))STORE.crown();STORE.open(Q.get('tab')||'outfits');
+if(Q.get('try')){const b=[...document.querySelectorAll('#shop .it')].find(e=>e.querySelector('b').textContent.toLowerCase().replace(/ /g,'')===Q.get('try'));if(b)b.click()}</script>
+</body></html>

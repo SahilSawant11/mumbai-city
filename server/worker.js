@@ -1,9 +1,9 @@
 // Room server for Mumbai at dusk multiplayer: a Cloudflare Worker with one Durable Object per room.
 // Players connect to /ws (optionally ?room=name&name=Sahil). Each sends a 48-byte state packet about 10 times a second;
 // the room stamps the sender's id on byte 0 and passes it to everyone else. Everything else goes as small JSON messages:
-//   from a player: auth (Supabase sign-in token), name (guest gamer tag), profile (social handles), chat, report,
+//   from a player: auth (Supabase sign-in token), name (guest gamer tag), profile (social handles and outfit), creator (the creator's key), chat, report,
 //                  voice (Voice on or off), rtc (voice link setup for one other player)
-//   to players:    hi, join, leave, name, profile, chat, authed, err, voice, rtc
+//   to players:    hi, join, leave, name, profile, chat, authed, creator, err, voice, rtc
 // Voice itself goes straight between players (WebRTC, blender/real_voice.js); the room only passes setup messages between two
 // players who both have Voice on.
 // Signed-in players: SB_URL and SB_KEY in wrangler.toml point at the Supabase project. The room checks the player's token
@@ -34,6 +34,13 @@ const SOC = {
   instagram: /^[A-Za-z0-9._]{1,30}$/, x: /^[A-Za-z0-9_]{1,15}$/, github: /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/,
   linkedin: /^[A-Za-z0-9-]{3,100}$/, youtube: /^[A-Za-z0-9._-]{3,30}$/, discord: /^[a-z0-9._]{2,32}$/
 };
+// ---- outfit: the id of what a player wears (blender/real_fit.js); the page draws it, so a short plain id is all that passes.
+// Creator outfits (ids starting creator-) pass only for the game's creator: a player whose Supabase sign-in id is CREATOR_UID
+// (a plain var in wrangler.toml), or who sent the CREATOR_KEY secret (npx wrangler secret put CREATOR_KEY). Neither is set by default,
+// so nobody wears them until the creator sets one up (docs/store-plan.md, Creator outfit).
+const outfit = (o, me) => (typeof o === 'string' && /^[a-z0-9-]{1,20}$/.test(o) && (!o.startsWith('creator-') || me.cr) ? o : '');
+// compare without stopping at the first different character, so timing says nothing about the key
+const same = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 const socials = o => {
   const out = {};
   if (o && typeof o === 'object') for (const k of Object.keys(SOC)) {
@@ -82,7 +89,7 @@ export class Room {
   send(ws, m) { try { ws.send(m); } catch (_) {} }
   others(ws, m) { for (const w of this.state.getWebSockets()) if (w !== ws) this.send(w, m); }
   all(m) { for (const w of this.state.getWebSockets()) this.send(w, m); }
-  pub(me) { return { id: me.id, name: me.name, v: me.v ? 1 : 0, s: me.s || {}, vo: me.vo ? 1 : 0 }; }
+  pub(me) { return { id: me.id, name: me.name, v: me.v ? 1 : 0, s: me.s || {}, o: me.o || '', vo: me.vo ? 1 : 0 }; }
   async fetch(req) {
     const socks = this.state.getWebSockets();
     if (socks.length >= MAX) return new Response('Room full', { status: 409 });
@@ -126,8 +133,8 @@ export class Room {
     } else if (m.t === 'profile') {
       if (now - me.pt < 2000) return;
       me.pt = now;
-      me.s = socials(m.s); this.save(ws, me);
-      this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s }));
+      me.s = socials(m.s); me.ow = typeof m.o === 'string' ? m.o.slice(0, 20) : ''; me.o = outfit(m.o, me); this.save(ws, me);
+      this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o }));
     } else if (m.t === 'chat') {
       // up to 5 messages in a burst, then one every 2 seconds
       me.cb = Math.min(5, me.cb + (now - me.ct) / 2000); me.ct = now;
@@ -156,6 +163,12 @@ export class Room {
       if (!them) return;
       me.rt = now; this.save(ws, me);
       console.log(JSON.stringify({ report: { from: { name: me.name, uid: me.uid || null }, about: { name: them.name, uid: them.uid || null, signedIn: !!them.v }, lastMessages: this.said.get(them.id) || [] } }));
+    } else if (m.t === 'creator') {
+      // the creator's key, kept in their own browser; a few tries per connection, one every 5 seconds
+      const key = (this.env || {}).CREATOR_KEY;
+      if (me.cr || !key || key.length < 16 || (me.ck || 0) >= 5 || now - (me.ckt || 0) < 5000) return;
+      me.ck = (me.ck || 0) + 1; me.ckt = now;
+      if (same(m.key, key)) this.crown(ws, me); else this.save(ws, me);
     } else if (m.t === 'auth') {
       if (now - me.at < 3000) return;
       me.at = now; this.save(ws, me);
@@ -165,7 +178,15 @@ export class Room {
       me.v = 1; me.uid = who.uid; me.name = who.tag; this.save(ws, me);
       this.send(ws, JSON.stringify({ t: 'authed', ok: true, name: me.name }));
       this.others(ws, JSON.stringify({ t: 'name', id: me.id, name: me.name, v: 1 }));
+      const cu = (this.env || {}).CREATOR_UID;
+      if (cu && !me.cr && me.uid === cu) this.crown(ws, me);
     }
+  }
+  // the creator is in: tell them, and put on the creator outfit they asked for before the room knew who they were
+  crown(ws, me) {
+    me.cr = 1; this.save(ws, me);
+    this.send(ws, JSON.stringify({ t: 'creator', ok: 1 }));
+    if (me.ow && me.ow !== me.o) { me.o = outfit(me.ow, me); this.save(ws, me); this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o })); }
   }
   // ask Supabase who the token belongs to, then read their reserved gamer tag
   async verify(token) {
