@@ -120,8 +120,8 @@ const MOVES=(()=>{
     if(t.k===1){const w=a.ow&&a.ow.st?a.ow:(a.ow={hits:0});w.hit=1;w.dx=dx;w.dz=dz;w.f=kick?1.4:1;w.kind=KIND[m];w.dmg=dmg;w.side=Math.random()<.5?1:-1;w.hits++;pw(a.x,a.y+1.7,a.z);return}
     // a pavement walker: what happens to them is worked out here, and the crowd code plays it (a.hu counts down)
     a.hp=Math.max(0,hp0-dmg);pw(a.px,a.py+1.7,a.pz);
-    if(a.hu>0&&a.kd){a.jo=.2;if(a.hp<=0&&!a.ko){a.ko=1;a.hu+=18;a.ht+=18;a.lie+=18}return}
-    const down=a.hp<=0||kick&&(a.hp<55||Math.random()<.35);a.kd=down;a.ko=a.hp<=0;a.lie=a.ko?20:down?1.3+(1-a.hp/100)*3.2:0;a.ht=a.hu=down?a.lie+(a.ko?1.6:1):m===1?.45:m===3?.8:.65;
+    if(a.hu>0&&a.kd){a.jo=.2;if(a.rgt!=null&&!a.st2)RAG.push(a.rgt,dx,dz,2.6);if(a.hp<=0&&!a.ko){a.ko=1;a.hu+=18;a.ht+=18;a.lie+=18}return}
+    const down=a.hp<=0||kick&&(a.hp<55||Math.random()<.35);a.kd=down;a.ko=a.hp<=0;a.lie=a.ko?20:down?2.9+(1-a.hp/100)*3:0;a.rgq=down?1:0;a.rgf=(kick?4.4:3.6)+(a.ko?1:0);a.rgd=false;a.st2=0;a.ht=a.hu=down?a.lie+(a.ko?1.6:1):m===1?.45:m===3?.8:.65;
     a.hy=Math.atan2(-dx,-dz);const f=down?1.5:m===1?.45:1;a.kx=dx*f;a.kz=dz*f;a.lp=a.hp<40;a.fl0=3+Math.random()*2.5;a.dz=a.ko?2.5:down?1.2:0;
     // they run (or limp) off afterwards, away from you
     if((a.tx||0)*dx+(a.tz||0)*dz<0)a.dir*=-1};
@@ -236,8 +236,8 @@ const MOVES=(()=>{
     if(SG)for(const s of SG){if(!s.o)continue;if(now-s.ts>150){s.g.visible=false;SL.delete(s.o);s.o=null;continue}s.g.children.forEach((c,j)=>{const a=q*4+j*2.094;c.position.set(Math.cos(a)*.26,Math.sin(a*2)*.03,Math.sin(a)*.26)})}
     const o=HB2.o;if(!HB2.bg){HB2.bg=sprite(null,0x111014,.62,.09);HB2.fg=sprite(null,0xffd21f,.56,.05);HB2.fg.center.set(0,.5);HB2.bg.visible=HB2.fg.visible=false;scene.add(HB2.bg,HB2.fg)}
     HB2.t-=dt;const on=!!o&&HB2.t>0&&walk.on;HB2.bg.visible=HB2.fg.visible=on;if(!on)return;
-    const x=HB2.k===1?o.x:o.px,y=HB2.k===1?o.y:o.py,z=HB2.k===1?o.z:o.pz,lay=HB2.k===1?(o.tl||0)/1.45:o.hu>0&&o.kd?down((o.ht||0)-o.hu,o.lie)/1.45:0,yaw=HB2.k===1?o.yaw:o.hy||0,k=Math.max(0,Math.min(1,lay)),hp=Math.max(0,Math.min(1,(o.hp==null?100:o.hp)/100));
-    SV.set(x-Math.sin(yaw)*1.35*k,y+1.62*(1-k)+.15*k,z-Math.cos(yaw)*1.35*k);HB2.bg.position.copy(SV);HB2.fg.position.copy(SV);
+    const x=HB2.k===1?o.x:o.px,y=HB2.k===1?o.y:o.py,z=HB2.k===1?o.z:o.pz,lay=HB2.k===1?Math.abs(o.tl||0)/1.45:o.hu>0&&o.kd?down((o.ht||0)-o.hu,o.lie)/1.45:0,yaw=(HB2.k===1?o.yaw:o.hy||0)+((HB2.k===1?o.tl:(o.sg||1))<0?Math.PI:0),k=Math.max(0,Math.min(1,lay)),hp=Math.max(0,Math.min(1,(o.hp==null?100:o.hp)/100));
+    SV.set(x-Math.sin(yaw)*1.35*k,y+1.62*(1-k)+.15*k,z-Math.cos(yaw)*1.35*k);{const r=o.rgs!=null?o.rgs:o.rgt;if(r!=null&&RAG.head(r,RAG.HV))SV.copy(RAG.HV).y+=.3}HB2.bg.position.copy(SV);HB2.fg.position.copy(SV);
     cam.getWorldDirection(SV);const rx=-SV.z,rz=SV.x,rl=Math.hypot(rx,rz)||1;HB2.fg.position.x-=rx/rl*.28;HB2.fg.position.z-=rz/rl*.28;
     HB2.fg.scale.x=Math.max(.001,.56*hp);HB2.fg.material.color.setHex(hp>.5?0xffd21f:hp>.2?0xff8a1f:0xe8432e);HB2.bg.material.opacity=HB2.fg.material.opacity=Math.min(1,HB2.t*2)};
   // how far the camera's aim comes down while you sit
