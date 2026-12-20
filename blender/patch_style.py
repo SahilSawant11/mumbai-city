@@ -16,7 +16,7 @@ R("const heroSkin=n=>{",open(ROOT+'/blender/real_fit.js').read()+"self.FIT=FIT;\
 R("const exitWalk=","self.MDX={HA,walk,look,cam,cv};\nconst exitWalk=")
 # a plain function so "this" is the material it compiles for (also each player's copy)
 R("m.onBeforeCompile=q=>{shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;",
-  "m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;")
+  "m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);q.vertexShader=FIT.vglsl(q.vertexShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;")
 # ---- other players (blender/real_net.js)
 R("const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;","FIT.dress(mats,p.o,col,sc);const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;")
 # the creator's key (blender/real_store.js keeps it in this browser) goes first, so the room knows them before the outfit arrives
