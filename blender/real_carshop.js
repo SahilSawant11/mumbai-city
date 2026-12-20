@@ -12,14 +12,17 @@ const MD_CARS=(()=>{let mine=null,ob=[],pick={};
   const unsolid=()=>{for(const e of ob)for(const A of world.OB.values()){const i=A.indexOf(e);if(i>=0)A.splice(i,1)}ob=[]};
   // a box the hero can't walk through but can climb onto, like the parked cars
   const solid=(x,z,a,hx,hz,top)=>{const e=[x,z,Math.cos(a),Math.sin(a),hx,hz,top],r=Math.hypot(hx,hz)+.5;for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const k=i+','+j;let A=world.OB.get(k);if(!A)world.OB.set(k,A=[]);A.push(e)}ob.push(e)};
-  const spawn=(it,col)=>{if(!world||typeof LUX==='undefined')return null;remove();const g=LUX.car(it.k,col,vehMat('Car'),it.v),[W,H,Ln]=g.userData.size,h=hero.position,y0=walk.yaw;
+  const spawn=(it,col)=>{if(!world||typeof LUX==='undefined')return null;remove();const d=LUX.D[it.k],W=d.W*2+.2,Ln=d.L,H=Math.max(...d.roof.map(q=>q[1])),h=hero.position,y0=walk.yaw;
     // beside you if there is room, else in front
     let at=null;for(const[f,r]of[[1.2,3.4],[1.2,-3.4],[5.5,0],[-5,0]]){const x=h.x+Math.sin(y0)*f+Math.cos(y0)*r,z=h.z+Math.cos(y0)*f-Math.sin(y0)*r;let ok=!world.blocked(x,z);
       for(const q of[[-.5,-1],[.5,-1],[-.5,1],[.5,1]])ok=ok&&!world.blocked(x+Math.cos(y0)*q[0]*W+Math.sin(y0)*q[1]*Ln/2,z-Math.sin(y0)*q[0]*W+Math.cos(y0)*q[1]*Ln/2);if(ok){at=[x,z];break}}
-    if(!at)at=[h.x+Math.cos(y0)*3.4,h.z-Math.sin(y0)*3.4];const y=Math.max(world.isLand(at[0],at[1])?hgt(at[0],at[1])+.5:-3,world.topAt(at[0],at[1]),Math.min(h.y,world.objTop(at[0],at[1])));
-    g.position.set(at[0],y,at[1]);g.rotation.y=y0;g.userData.item=it.id;g.userData.color=col;g.traverse(o=>{o.frustumCulled=false});scene.add(g);mine=g;solid(at[0],at[1],y0,W/2,Ln/2,y+H*.82);
-    try{localStorage.setItem('mdCar',JSON.stringify({id:it.id,col}))}catch(_){}return g};
-  const remove=()=>{if(mine){scene.remove(mine);mine=null}unsolid()};
+    if(!at)at=[h.x+Math.cos(y0)*3.4,h.z-Math.sin(y0)*3.4];
+    try{localStorage.setItem('mdCar',JSON.stringify({id:it.id,col}))}catch(_){}
+    // with driving in the game, the car is parked through it, so you can get in
+    const DR=window.DRIVE;if(DR&&DR.park&&!it.v){const c=DR.park(it.k,{x:at[0],z:at[1],a:y0,col});if(c){c.shop=it.id;mine=c;return c}}
+    const g=LUX.car(it.k,col,vehMat('Car'),it.v),y=Math.max(world.isLand(at[0],at[1])?hgt(at[0],at[1])+.5:-3,world.topAt(at[0],at[1]),Math.min(h.y,world.objTop(at[0],at[1])));
+    g.position.set(at[0],y,at[1]);g.rotation.y=y0;g.userData.item=it.id;g.userData.color=col;g.traverse(o=>{o.frustumCulled=false});scene.add(g);mine=g;solid(at[0],at[1],y0,W/2,Ln/2,y+H*.82);return g};
+  const remove=()=>{const DR=window.DRIVE;if(mine&&mine.isObject3D)scene.remove(mine);else if(mine&&DR&&DR.parked){const i=DR.parked.indexOf(mine);if(i>=0&&DR.car!==mine)DR.parked.splice(i,1)}mine=null;unsolid()};
   // the panel
   const el=document.createElement('div');el.id='cshop';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','csh');
   el.innerHTML='<div class="cs-sheet"><header><h2 id="csh">Car showroom</h2><button type="button" class="cs-x" aria-label="Close">Close</button></header><p class="cs-sub">Pick a car and it will be parked next to you.</p><div class="cs-list"></div></div>';
@@ -27,7 +30,7 @@ const MD_CARS=(()=>{let mine=null,ob=[],pick={};
   const draw=()=>{list.innerHTML='';for(const it of CARSHOP){const nm=it.name||LUX.D[it.k].name,c=pick[it.id]!=null?pick[it.id]:it.cols[0],card=document.createElement('div');card.className='cs-card'+(it.free?'':' cs-prem');
       card.innerHTML=`<div class="cs-pic">${LUX.side(it.k,c,it.v)}</div><div class="cs-info"><h3>${nm}</h3><span class="cs-tag">${it.free?'Free':'Premium'}</span><p>${it.line}</p>`+
         (it.cols.length>1?`<div class="cs-cols" role="group" aria-label="Colour">${it.cols.map(q=>`<button type="button" class="cs-dot" style="background:${hex(q)}" aria-label="Colour ${hex(q)}" aria-pressed="${q===c}" data-c="${q}"></button>`).join('')}</div>`:'')+
-        (it.free?`<button type="button" class="cs-get">${mine&&mine.userData.item===it.id?'Park it again':'Get it'}</button>`:'<button type="button" class="cs-get" disabled>Coming soon</button>')+'</div>';
+        (it.free?`<button type="button" class="cs-get">${mine&&(mine.shop||mine.userData&&mine.userData.item)===it.id?'Park it again':'Get it'}</button>`:'<button type="button" class="cs-get" disabled>Coming soon</button>')+'</div>';
       card.querySelectorAll('.cs-dot').forEach(b=>b.addEventListener('click',()=>{pick[it.id]=+b.dataset.c;draw()}));
       const g=card.querySelector('.cs-get');if(it.free)g.addEventListener('click',()=>{close();pause(false);spawn(it,c)});list.appendChild(card)}};
   const open=()=>{draw();el.classList.add('on');el.querySelector('.cs-x').focus()},close=()=>el.classList.remove('on');

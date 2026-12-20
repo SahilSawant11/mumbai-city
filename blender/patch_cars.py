@@ -35,5 +35,10 @@ R("const PM2=carMat();['Coupe','Lux'].forEach((k,i)=>{const A=MDcar.filter(t=>t.
 R("world={WL,ceilAt,objTop,","world={OB,WL,ceilAt,objTop,")
 R('<button id="leave">','<button id="carsBtn" type="button">Car showroom</button><button id="leave">')
 R("const exitWalk=()=>{",open(ROOT+'/blender/real_carshop.js').read()+"const exitWalk=()=>{")
+# with driving in the game (blender/patch_drive.py): names, top speeds and pull for the three new kinds
+D1="const NAMES=['car','taxi','bus','sedan','SUV','coupe','car'],"
+if s.count(D1)==1:
+    R(D1,"const NAMES=['car','taxi','bus','sedan','SUV','coupe','car','sports car','saloon','4x4'],")
+    R("HD=[[31,8.5],[31,8.5],[19,3.6],[37,9.5],[34,8.5],[47,12.5],[45,11.5]];","HD=[[31,8.5],[31,8.5],[19,3.6],[37,9.5],[34,8.5],[47,12.5],[45,11.5],[56,14],[44,10],[38,10]];")
 open(P,'w').write(s)
 print('patch_cars: ok')
