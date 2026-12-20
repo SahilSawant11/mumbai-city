@@ -27,6 +27,11 @@ R("if(e.code==='KeyG'&&!e.repeat)board();if(walk.ride)return;",
 R("if(e.code==='KeyF'&&!e.repeat)setFly(!walk.fly);","if(e.code==='KeyF'&&!e.repeat){if(!(self.DRIVE&&DRIVE.board()))setFly(!walk.fly)}")
 # the divider's bushes, for cars to push through
 R("const K1=new THREE.InstancedMesh(PROPS.KIT.kerb,","self.MDHEDGE=hedge;const K1=new THREE.InstancedMesh(PROPS.KIT.kerb,")
+# carts, stalls, scooters and bins a car can knock over: the street props, the station carts, and their tilt when drawn
+R("Rail:[]},signs=[],parked=[];","Rail:[]},signs=[],parked=[];self.MDIT=It;")
+R("lod('Cart',carts);carts.forEach(c=>solid(","lod('Cart',carts);(self.MDCARTS=self.MDCARTS||[]).push(...carts);carts.forEach(c=>solid(")
+R("o.rotation.set(0,t.a,0);o.scale.setScalar(t.s||1);o.updateMatrix();S.m.setMatrixAt(n,o.matrix);","o.rotation.set(t.rx||0,t.a,t.rz||0,'YXZ');o.scale.setScalar(t.s||1);o.updateMatrix();S.m.setMatrixAt(n,o.matrix);")
+R("if((c.x-nx0)**2+(c.z-nz0)**2<225)return;","if((c.x-nx0)**2+(c.z-nz0)**2<225&&!self.MDLODF)return;self.MDLODF=0;")
 # leaving the game parks your car where it is
 R("const exitWalk=()=>{pause(false);walk.ride=walk.boat=null;","const exitWalk=()=>{pause(false);walk.ride=walk.boat=null;if(self.DRIVE)DRIVE.reset();")
 # no punches, kicks, hugs or getting hit while in a car
