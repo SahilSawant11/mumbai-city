@@ -26,7 +26,7 @@ R("else if(m.t==='join')add(m.id,str(m.name,16),m.v,m.s);","else if(m.t==='join'
 R("else if(m.t==='profile'){const p=P.get(m.id);if(p)p.s=m.s&&typeof m.s==='object'?m.s:{}}","else if(m.t==='profile'){const p=P.get(m.id);if(p){p.s=m.s&&typeof m.s==='object'?m.s:{};dress(p,m.o)}}")
 # ---- the menu button and the store itself
 R('<button id="prof" type="button">Profile</button>','<button id="store" type="button">Store</button><button id="prof" type="button">Profile</button>')
-R("busy=!B.classList.contains('walking')||B.classList.contains('tut')||","busy=!B.classList.contains('walking')||B.classList.contains('tut')||B.classList.contains('shop')||")
+R("B.classList.contains('tut')||B.classList.contains('paused')||","B.classList.contains('tut')||B.classList.contains('shop')||B.classList.contains('paused')||")
 R('</body>','<script>\n'+open(ROOT+'/blender/real_store.js').read()+'</script>\n</body>')
 open(P,'w').write(s)
 print('patch_style ok',len(s))
