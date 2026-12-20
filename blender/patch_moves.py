@@ -3,6 +3,10 @@
 # - Punches and kicks land on the crowd too: the promenade people (mdCrowd) stagger back, then turn and tell you off; pavement
 #   walkers (crowd) stop and lean back.
 # - Sit takes the nearest bench or the sea wall top within about 2 m (facing the sea, legs over the edge), otherwise the ground.
+# - Health and damage (GTA style): hits take health, the reaction depends on the hit (flinch, rock back, spin, double
+#   over), heavy hits knock hurt people down for longer the lower they are, at none they're knocked out with stars round
+#   the head, then get up groggy and limp off. Bystanders scatter or film it. The page clock slows for a moment on a
+#   knockout (MOVES.ts()). You have health too, and go down at none.
 # - Swinging is gone: E no longer throws a line.
 # - Poses are made in code on top of the hero's clips; the moves go over the network in spare bytes of the packet (real_net.js),
 #   so the room server needs no change.
@@ -49,44 +53,80 @@ R("#hint{display:none;",
   "#hint{display:none;")
 # ---- the crowd fights back (MOVES sets a.ow.hit on a promenade person, a.hu on a pavement walker)
 R("  // the waving passer-by: you stand still and face somebody close",
-"""  // ---- a fight. blender/real_moves.js lands the hits and sets a.ow.hit (with the direction and how heavy). A punch staggers
-  // them; a kick, the hook that ends a combo or a third hit knocks them down. Then most put their fists up and come at you
-  // (fight motions from blender/people_fight.py), the rest run off; they give up after a while or once you're well away,
-  // and tell you off. People sitting, vendors and anyone fixed in place only rock back and tell you off.
+"""  // ---- a fight. blender/real_moves.js lands the hits and sets a.ow.hit with the direction, the kind of hit (jab, cross,
+  // hook, kick) and the damage. Everyone has health (a.hp, 100). A jab makes them flinch, a cross rocks them back, a hook
+  // spins them, a kick doubles them over; a heavy hit on someone hurt (or a run of hits) knocks them down, for longer the
+  // lower their health, and at none they're knocked out (lying a long while, stars round the head). Getting up is slow and
+  // groggy. Then most put their fists up and come at you (fight motions from blender/people_fight.py), some run off, and
+  // anyone badly hurt limps away. People nearby scatter, and some stop to film it. People sitting, vendors and anyone fixed
+  // in place only rock back and tell you off.
   const FG=18,FW=19,FP=20,FH=21,FD=22,TAU=6.2832;
   const fset=(a,c,b)=>{if(a.clip!==c){a.prev=a.clip;a.clip=c;a.bl=b}};
   const walkTo=(a,ux,uz,sp,dt)=>{const nx=a.x+ux*sp*dt,nz=a.z+uz*sp*dt;if(objTop(nx,nz,.2)>.75||onRoad(nx,nz,.1))return 0;a.x=nx;a.z=nz;const q=inv(a.x,a.z);a.s=q[0];a.o=q[1];return sp*dt};
+  // bystanders within about 15 m of the first hit: those who can, run; some stand back and film on their phones
+  const alarm=(x,z,g0)=>{for(const L of[G,ST])for(const g of L){if(g===g0||g.gone)continue;const a0=g.A[0];if(!a0||Math.abs(a0.x-x)>16||Math.abs(a0.z-z)>16)continue;
+      const film=R()<.45;for(const a of g.A){if(a.ow||Math.hypot(a.x-x,a.z-z)>15)continue;a.ow={by:a.sit||a.fix?'gasp':film?'film':'scatter',t:-R()*.6,dur:film?6+R()*5:2.5+R()*2}}}};
   const brawl=(g,dt)=>{let left=false;for(const a of g.A){const w=a.ow;a.v=0;
       if(!w){a.look=1;a.fy=Math.atan2(hp.x-a.x,hp.z-a.z);if(!a.sit)set(a,CLP.look);turn(a,dt,4);continue}
-      left=true;const dx=hp.x-a.x,dz=hp.z-a.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,still=a.sit||a.fix,face=r=>{a.fy=Math.atan2(ux,uz);turn(a,dt,r)};
-      if(w.hit){w.hit=0;w.t=0;w.pd=0;a.fy=a.yaw=Math.atan2(-w.dx,-w.dz);w.st=!still&&(w.f>1.2||w.hits>=3)?'down':'hit';if(w.st==='down')w.hits=0;w.ft=w.ft||0}
-      w.t+=dt;a.look=0;const st=w.st,stride=k=>TAU/((SP[a.k][k]||1.5)*a.sc);
-      if(still){a.tl=w.t<.45?Math.sin(Math.PI*w.t/.45)*(a.sit?.15:.35):0;set(a,w.t<.45?(a.sit?2:CLP.idle):a.sit?CLP.sittalk:CLP.talk);if(w.t>3.2){a.ow=null;a.tl=0;if(a.home!=null)a.fy=a.home}continue}
-      const next=()=>{w.st=w.mode||(w.mode=R()<.72?'fight':'flee');w.t=0};
-      if(st==='hit'){fset(a,FH,.75);a.ph=TAU*Math.min(.9,w.t/.55);a.tl=0;if(w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*3*w.f,dt);if(w.t>.55)next()}
-      else if(st==='down'){a.tl=MOVES.down(w.t);fset(a,w.t<1.6?FD:FG,.5);if(w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*4,dt);if(w.t>2.2){a.tl=0;next()}}
-      else if(st==='fight'){w.ft+=dt;face(8);if(w.ft>14||d>16||!walk.on||walk.fly||hp.y>a.y+2.5){w.st='mad';w.t=0}
+      left=true;const dx=hp.x-a.x,dz=hp.z-a.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,still=a.sit||a.fix,face=r=>{a.fy=Math.atan2(ux,uz);turn(a,dt,r)},stride=k=>TAU/((SP[a.k][k]||1.5)*a.sc);
+      if(a.hp==null)a.hp=100;
+      // a bystander, until they're hit themselves
+      if(w.by&&!w.hit){w.t+=dt;if(w.t<0)continue;a.look=0;
+        if(w.by==='gasp'){face(4);set(a,a.sit?CLP.sittalk:CLP.talk)}
+        else if(w.by==='film'){face(6);if(d<4.5){fset(a,CLP.walk,.5);a.ph+=walkTo(a,-ux,-uz,1,dt)*stride(1)}else set(a,CLP.phone)}
+        else{fset(a,CLP.run,.6);a.fy=Math.atan2(-ux,-uz);turn(a,dt,8);a.ph+=walkTo(a,-ux,-uz,3.8,dt)*stride(3)}
+        if(w.t>w.dur){a.ow=null;if(a.home!=null)a.fy=a.home}continue}
+      if(w.by){w.by=0;w.t=0}
+      if(w.hit){w.hit=0;a.hp=Math.max(0,a.hp-(w.dmg||15));
+        if(w.st==='down'||w.st==='ko'){w.jo=.2;if(w.t>w.lie)w.t=.3;if(a.hp<=0&&w.st!=='ko'){w.st='ko';w.lie=22}}
+        else{w.t=0;w.pd=0;a.fy=a.yaw=Math.atan2(-w.dx,-w.dz);a.rl=0;const heavy=w.kind==='hook'||w.kind==='kick',T=w.T||0;w.cb=T-(w.lh==null?-9:w.lh)<1.3?(w.cb||0)+1:1;w.lh=T;
+          w.st=still?'hit':a.hp<=0?'ko':heavy&&(a.hp<55||w.cb>=3||R()<.3)||w.cb>=4?'down':w.kind==='jab'?'flinch':w.kind==='hook'?'spin':w.kind==='kick'?'gut':'hit';
+          if(w.st==='ko')w.lie=22;else if(w.st==='down')w.lie=1.3+(1-a.hp/100)*3.4;if(w.st==='down'||w.st==='ko')w.cb=0;w.ft=w.ft||0}
+        if(!w.al){w.al=1;alarm(a.x,a.z,g)}}
+      w.t+=dt;w.T=(w.T||0)+dt;if(w.jo>0)w.jo-=dt;a.look=0;const st=w.st;
+      if(still){a.tl=w.t<.45?Math.sin(Math.PI*w.t/.45)*(a.sit?.15:.35):0;set(a,w.t<.45?(a.sit?2:CLP.idle):a.sit?CLP.sittalk:CLP.talk);if(w.t>3.2){a.ow=null;a.tl=0;a.hp=Math.max(a.hp,60);if(a.home!=null)a.fy=a.home}continue}
+      const next=()=>{w.st=a.hp<35?'limp':w.mode||(w.mode=R()<.72?'fight':'flee');w.t=0};
+      // lying there: down over .3 s, until L, getting up over U; a hit meanwhile jolts them
+      const lay=(L,U)=>{const k=MOVES.down(w.t,L,U);a.tl=k+(w.jo>0?Math.sin(w.jo*30)*.08:0);a.rl=0;fset(a,w.t<L+.15?FD:FG,.5);if(w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*4.5,dt);if(w.t>.3)MOVES.stars(a,a.x,a.y,a.z,a.yaw,k/1.45,a.sc);return k};
+      if(st==='flinch'){fset(a,FH,.8);a.ph=TAU*Math.min(.9,w.t/.4);a.tl=Math.sin(Math.PI*Math.min(1,w.t/.4))*.15;if(w.t<.2)walkTo(a,w.dx,w.dz,(1-w.t/.2)*3.5,dt);if(w.t>.4){a.tl=0;next()}}
+      else if(st==='hit'){fset(a,FH,.75);a.ph=TAU*Math.min(.9,w.t/.55);a.tl=Math.sin(Math.PI*Math.min(1,w.t/.55))*.28;if(w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*3.2*(w.f||1),dt);if(w.t>.55){a.tl=0;next()}}
+      else if(st==='spin'){fset(a,FH,.75);a.ph=TAU*Math.min(.9,w.t/.7);const s=w.side||1;if(w.t<.3)a.yaw+=s*2.4*dt;a.fy=a.yaw;a.rl=s*Math.sin(Math.PI*Math.min(1,w.t/.7))*.32;if(w.t<.35)walkTo(a,w.dx,w.dz,(1-w.t/.35)*3,dt);if(w.t>.7){a.rl=0;next()}}
+      else if(st==='gut'){fset(a,FH,.6);a.ph=TAU*Math.min(.5,w.t/1.6);a.tl=-Math.sin(Math.PI*Math.min(1,w.t/.85))*.5;if(w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*5,dt);if(w.t>.85){a.tl=0;next()}}
+      else if(st==='down'){lay(w.lie,.9);if(w.t>w.lie+.9){a.tl=0;w.st='daze';w.t=0;w.dd=1.2}}
+      else if(st==='ko'){lay(w.lie,1.4);if(w.t>w.lie+1.4){a.tl=0;w.st='daze';w.t=0;w.dd=2.6}}
+      else if(st==='daze'){set(a,CLP.idle);const f=1-w.t/w.dd;a.rl=Math.sin(w.T*5)*.12*f;a.tl=Math.sin(w.T*3.3)*.05*f;MOVES.stars(a,a.x,a.y,a.z,a.yaw,0,a.sc);if(w.t>w.dd){a.rl=a.tl=0;next()}}
+      else if(st==='limp'){fset(a,CLP.walk,.6);a.fy=Math.atan2(-ux,-uz);turn(a,dt,4);a.ph+=walkTo(a,-ux,-uz,1,dt)*stride(1)*1.15;a.rl=Math.sin(a.ph)*.09;a.tl=.06;if(w.t>7||d>22){a.rl=a.tl=0;w.st='mad';w.t=0}}
+      else if(st==='fight'){w.ft+=dt;face(8);if(a.hp<35){w.st='limp';w.t=0}else if(w.ft>14||d>16||!walk.on||walk.fly||hp.y>a.y+2.5){w.st='mad';w.t=0}
         else if(d>1.1){fset(a,FW,.6);a.ph+=walkTo(a,ux,uz,d>4?2.6:1.7,dt)*stride(1)}
         else{fset(a,FG,.6);w.cd=(w.cd==null?.35:w.cd)-dt;if(w.cd<=0){w.st='punch';w.t=0;w.pd=0}}}
       else if(st==='punch'){fset(a,FP,.85);a.ph=TAU*Math.min(.92,w.t/.5);face(8);
         if(!w.pd&&w.t>=.16){w.pd=1;if(d<1.4&&Math.abs(hp.y-a.y)<1.2&&walk.on&&!walk.fly)MOVES.npcHit(a.x,a.y,a.z)}if(w.t>=.5){w.st='fight';w.t=0;w.cd=.7+R()*.9}}
       else if(st==='flee'){fset(a,CLP.run,.6);a.fy=Math.atan2(-ux,-uz);turn(a,dt,8);a.ph+=walkTo(a,-ux,-uz,4.2,dt)*stride(3);if(w.t>4||d>22){w.st='mad';w.t=0}}
-      else{set(a,CLP.talk);face(5);if(w.t>2.6){a.ow=null;a.tl=0}}}
-    if(!left)g.A.forEach(a=>{a.look=0;a.tl=0})};
+      else{set(a,CLP.talk);face(5);if(w.t>2.6){a.ow=null;a.tl=a.rl=0;a.hp=Math.max(a.hp,60)}}}
+    if(!left)g.A.forEach(a=>{a.look=0;a.tl=0;a.rl=0})};
   // the waving passer-by: you stand still and face somebody close""")
 R("if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}",
   "let hu=false;for(const a of g.A)if(a.ow)hu=true;if(hu)brawl(g,Math.min(g.lod,.2));else if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}")
-R("o.position.set(a.x,a.y,a.z);o.rotation.set(0,a.yaw,0);o.scale.setScalar(a.sc)","o.position.set(a.x,a.y,a.z);o.rotation.set(-(a.tl||0),a.yaw,0,'YXZ');o.scale.setScalar(a.sc)")
+R("o.position.set(a.x,a.y,a.z);o.rotation.set(0,a.yaw,0);o.scale.setScalar(a.sc)","o.position.set(a.x,a.y,a.z);o.rotation.set(-(a.tl||0),a.yaw,a.rl||0,'YXZ');o.scale.setScalar(a.sc)")
 # pavement walkers: stop for 2 s, face you, lean back and give way a little; where they are, for aiming
 R("crowd=(dt,first)=>{pdt=Math.min(dt,.05);","crowd=(dt,first)=>{crowd.Q=Q;pdt=Math.min(dt,.05);")
-R("if(k<NW&&a.w>=0){const w=W[a.w];a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1;","if(k<NW&&a.w>=0){const w=W[a.w],hu=a.hu>0;if(hu)a.hu-=dt;else{a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1}")
+# (a.hu: time left in a hit reaction or knockdown, a.ht its length, a.kd down, a.lie lying until, a.fl running or limping
+# away, a.lp limping, a.dz dazed after getting up, a.hp health; real_moves.js sets them when a hit lands)
+R("if(k<NW&&a.w>=0){const w=W[a.w];a.s+=a.dir*a.v*dt;a.ph+=dt*a.v*4.1;",
+  "if(k<NW&&a.w>=0){const w=W[a.w],hu=a.hu>0;if(hu){a.hu-=dt;if(a.jo>0)a.jo-=dt;if(!a.kd)a.ph=6.2832*Math.min(.9,(a.ht-a.hu)/.55);if(a.hu<=0){a.fl=a.fl0||0;a.fl0=0}}"
+  "else{const f=a.fl>0?(a.lp?.75:2.6):1;if(a.fl>0)a.fl-=dt;if(a.dz>0)a.dz-=dt;if(a.hp!=null&&a.hp<100)a.hp=Math.min(100,a.hp+dt*2);a.s+=a.dir*a.v*f*dt;a.ph+=dt*a.v*4.1*(a.fl>0&&!a.lp?.62:f)}")
 R("else{const y=hgt(x,z)+.54;if(walk.on)shove(x,z,y);co.position.set(x,y,z);co.rotation.set(0,Math.atan2(dx*a.dir,dz*a.dir),0);sc=a.sc}}",
-  "else{const y=hgt(x,z)+.54;if(walk.on)shove(x,z,y);const e=2-(a.hu||0),dd=hu?.7*Math.min(1,e/.2)*Math.min(1,a.hu/.6):0;co.position.set(x+(a.kx||0)*dd,y,z+(a.kz||0)*dd);a.px=co.position.x;a.pz=co.position.z;a.py=y;co.rotation.set(hu?-(a.kd?MOVES.down(3-a.hu):Math.max(0,a.hu-1.4)*.55):0,hu?a.hy:Math.atan2(dx*a.dir,dz*a.dir),0,'YXZ');sc=a.sc}}")
+  "else{const y=hgt(x,z)+.54;if(walk.on)shove(x,z,y);const e=(a.ht||2)-(a.hu||0),dd=hu?(a.kd?1.1:.7)*Math.min(1,e/.2)*Math.min(1,a.hu/.6):0,dn=hu&&a.kd?MOVES.down(e,a.lie,a.ko?1.2:.6):0;"
+  "co.position.set(x+(a.kx||0)*dd,y,z+(a.kz||0)*dd);a.px=co.position.x;a.pz=co.position.z;a.py=y;a.tx=dx*a.dir;a.tz=dz*a.dir;const ry=hu?a.hy:Math.atan2(dx*a.dir,dz*a.dir);"
+  "co.rotation.set(hu?-(a.kd?dn+(a.jo>0?Math.sin(a.jo*30)*.08:0):Math.sin(Math.PI*Math.min(1,e/a.ht))*.3):0,ry,a.fl>0&&a.lp?Math.sin(a.ph)*.09:a.dz>0?Math.sin(a.dz*9)*.1:0,'YXZ');"
+  "if(dn>.2||a.dz>0)MOVES.stars(a,a.px,y,a.pz,ry,dn/1.45,a.sc);sc=a.sc}}")
+R("else if(a.w<0&&wn)spawn(a,first?5:60);","else if(a.w<0&&wn){spawn(a,first?5:60);a.hu=a.fl=a.fl0=a.dz=0;a.hp=null}")
 # no head turning toward you mid-fight or while knocked down
 R("const z=d2<60*60?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;","const z=d2<60*60&&!a.ow?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;")
 # pavement walkers: the hit motion when punched, lying limp when kicked (blender/people_fight.py); no head turn meanwhile
-R("at.setXYZW(n,a.ph,amp>.5?a.wk:8,d<1600?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)","at.setXYZW(n,a.ph,a.hu>0?(a.kd?(3-a.hu<1.6?22:0):21):amp>.5?a.wk:8,d<1600&&!(a.hu>0)?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)")
-R("const w=W[a.w],hu=a.hu>0;if(hu)a.hu-=dt;else{","const w=W[a.w],hu=a.hu>0;if(hu){a.hu-=dt;if(!a.kd)a.ph=6.2832*Math.min(.9,(2-a.hu)/.55)}else{")
+R("at.setXYZW(n,a.ph,amp>.5?a.wk:8,d<1600?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)","at.setXYZW(n,a.ph,a.hu>0?(a.kd?((a.ht-a.hu)<a.lie+.15?22:0):21):a.fl>0&&!a.lp?3:amp>.5?a.wk:8,d<1600&&!(a.hu>0)&&!(a.fl>0)?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)")
+# a moment of slow motion when someone is knocked out
+R("Math.min(clk.getDelta(),.05)*slow()","Math.min(clk.getDelta(),.05)*slow()*MOVES.ts()")
 # the fight motions (blender/people_fight.py) in a small texture of their own, read when the frame number is past people.bin's
 # own frames (clips 18 to 22). Its own texture rather than a bigger copy of the main one, so loading needs no extra memory on phones.
 R("const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),fetch('assets/real/people/people.bin?v=3').then(r=>r.arrayBuffer())]).then(([J,B])=>{PPJ=J;",
