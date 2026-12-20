@@ -3509,7 +3509,7 @@ const MD_CARS=(()=>{let mine=null,ob=[],pick={};
 @media(max-width:520px){#cshop .cs-list{grid-template-columns:1fr}#cshop h2{font-size:24px}}`;document.head.appendChild(st);
   // when the game has the store (blender/real_store.js), the cars go on its Cars tab instead and this panel's button goes:
   // a free car in each of its first colours, tap to have it parked by you; a premium one parks by you while you try it
-  const pics={},reg=()=>{const S=self.STORE;if(!S||!S.add||typeof LUX==='undefined')return;const btn=$('#carsBtn');if(btn)btn.remove();
+  const pics={};let tries=0;const reg=()=>{const S=self.STORE;if(!S||!S.add||typeof S.open!=='function'||typeof LUX==='undefined'){if(S&&++tries<30)setTimeout(reg,1000);return}const btn=$('#carsBtn');if(btn)btn.remove();
     const card=(it,c)=>{const key=it.id+':'+c.toString(16);S.add({cat:'cars',id:key,name:it.name||LUX.D[it.k].name,label:it.line,premium:!it.free,colors:[hex(c)],
       draw:(g,w,h)=>{let im=pics[key];const go=()=>{const r=Math.min(w/im.width,h/im.height)*.96;g.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r)};
         if(!im){im=pics[key]=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(LUX.side(it.k,c,it.v))}if(im.complete&&im.width)go();else im.addEventListener('load',go,{once:true})}});return key};
