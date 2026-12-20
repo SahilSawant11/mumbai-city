@@ -3,6 +3,8 @@
 # - Punches and kicks land on the crowd too: the promenade people (mdCrowd) stagger back, then turn and tell you off; pavement
 #   walkers (crowd) stop and lean back.
 # - Sit takes the nearest bench or the sea wall top within about 2 m (facing the sea, legs over the edge), otherwise the ground.
+# - Ragdolls (blender/real_rag.js): a knocked-down person goes limp and falls the way the hit sent them, then lies where
+#   they land and gets up from there (the crowd shader reads their bones from a small texture, clip 100 + row).
 # - Health and damage (GTA style): hits take health, the reaction depends on the hit (flinch, rock back, spin, double
 #   over), heavy hits knock hurt people down for longer the lower they are, at none they're knocked out with stars round
 #   the head, then get up groggy and limp off. Bystanders scatter or film it. The page clock slows for a moment on a
@@ -20,7 +22,9 @@ def R(a,b,n=1):
     s=s.replace(a,b)
 
 # the moves code, before the multiplayer code that uses it
-R("// ---- multiplayer (blender/real_net.js",open(ROOT+'/blender/real_moves.js').read()+"// ---- multiplayer (blender/real_net.js")
+R("// ---- multiplayer (blender/real_net.js","const RAGJ="+open(ROOT+'/blender/real_rag.json').read().strip()+";\n"+open(ROOT+'/blender/real_rag.js').read()+open(ROOT+'/blender/real_moves.js').read()+"// ---- multiplayer (blender/real_net.js")
+# the ragdolls move each frame, before the crowd is drawn
+R("if(crowd)crowd(dt);if(mdPeople)mdPeople(dt);","RAG.step(dt);if(crowd)crowd(dt);if(mdPeople)mdPeople(dt);")
 # the sea wall line, for seats on the wall
 R("const WL=[];{const w=C.wall||[];for(let i=0;i<w.length;i+=2)WL.push({x:w[i],z:w[i+1]})}",
   "const WL=[];{const w=C.wall||[];for(let i=0;i<w.length;i+=2)WL.push({x:w[i],z:w[i+1]})}MOVES.wall=WL;")
@@ -64,6 +68,7 @@ R("  // the waving passer-by: you stand still and face somebody close",
   const fset=(a,c,b)=>{if(a.clip!==c){a.prev=a.clip;a.clip=c;a.bl=b}};
   const walkTo=(a,ux,uz,sp,dt)=>{const nx=a.x+ux*sp*dt,nz=a.z+uz*sp*dt;if(objTop(nx,nz,.2)>.75||onRoad(nx,nz,.1))return 0;a.x=nx;a.z=nz;const q=inv(a.x,a.z);a.s=q[0];a.o=q[1];return sp*dt};
   // bystanders within about 15 m of the first hit: those who can, run; some stand back and film on their phones
+  const HV=new THREE.Vector3();
   const alarm=(x,z,g0)=>{for(const L of[G,ST])for(const g of L){if(g===g0||g.gone)continue;const a0=g.A[0];if(!a0||Math.abs(a0.x-x)>16||Math.abs(a0.z-z)>16)continue;
       const film=R()<.45;for(const a of g.A){if(a.ow||Math.hypot(a.x-x,a.z-z)>15)continue;a.ow={by:a.sit||a.fix?'gasp':film?'film':'scatter',t:-R()*.6,dur:film?6+R()*5:2.5+R()*2}}}};
   const brawl=(g,dt)=>{let left=false;for(const a of g.A){const w=a.ow;a.v=0;
@@ -78,16 +83,24 @@ R("  // the waving passer-by: you stand still and face somebody close",
         if(w.t>w.dur){a.ow=null;if(a.home!=null)a.fy=a.home}continue}
       if(w.by){w.by=0;w.t=0}
       if(w.hit){w.hit=0;a.hp=Math.max(0,a.hp-(w.dmg||15));
-        if(w.st==='down'||w.st==='ko'){w.jo=.2;if(w.t>w.lie)w.t=.3;if(a.hp<=0&&w.st!=='ko'){w.st='ko';w.lie=22}}
+        if(w.st==='down'||w.st==='ko'){w.jo=.2;if(a.rgs!=null&&!w.st2)RAG.push(a.rgs,w.dx,w.dz,2.6);if(w.t>w.lie)w.t=Math.max(.3,w.st2?2.3:.3);if(a.hp<=0&&w.st!=='ko'){w.st='ko';w.lie=22}}
         else{w.t=0;w.pd=0;a.fy=a.yaw=Math.atan2(-w.dx,-w.dz);a.rl=0;const heavy=w.kind==='hook'||w.kind==='kick',T=w.T||0;w.cb=T-(w.lh==null?-9:w.lh)<1.3?(w.cb||0)+1:1;w.lh=T;
           w.st=still?'hit':a.hp<=0?'ko':heavy&&(a.hp<55||w.cb>=3||R()<.3)||w.cb>=4?'down':w.kind==='jab'?'flinch':w.kind==='hook'?'spin':w.kind==='kick'?'gut':'hit';
-          if(w.st==='ko')w.lie=22;else if(w.st==='down')w.lie=1.3+(1-a.hp/100)*3.4;if(w.st==='down'||w.st==='ko')w.cb=0;w.ft=w.ft||0}
+          if(w.st==='ko')w.lie=22;else if(w.st==='down')w.lie=2.9+(1-a.hp/100)*3;w.rg=null;w.st2=0;if(w.st==='down'||w.st==='ko')w.cb=0;w.ft=w.ft||0}
         if(!w.al){w.al=1;alarm(a.x,a.z,g)}}
       w.t+=dt;w.T=(w.T||0)+dt;if(w.jo>0)w.jo-=dt;a.look=0;const st=w.st;
       if(still){a.tl=w.t<.45?Math.sin(Math.PI*w.t/.45)*(a.sit?.15:.35):0;set(a,w.t<.45?(a.sit?2:CLP.idle):a.sit?CLP.sittalk:CLP.talk);if(w.t>3.2){a.ow=null;a.tl=0;a.hp=Math.max(a.hp,60);if(a.home!=null)a.fy=a.home}continue}
       const next=()=>{w.st=a.hp<35?'limp':w.mode||(w.mode=R()<.72?'fight':'flee');w.t=0};
       // lying there: down over .3 s, until L, getting up over U; a hit meanwhile jolts them
-      const lay=(L,U)=>{const k=MOVES.down(w.t,L,U);a.tl=k+(w.jo>0?Math.sin(w.jo*30)*.08:0);a.rl=0;fset(a,w.t<L+.15?FD:FG,.5);if(w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*4.5,dt);if(w.t>.3)MOVES.stars(a,a.x,a.y,a.z,a.yaw,k/1.45,a.sc);return k};
+      // A ragdoll first where one is free: limp for RT seconds, then placed where the body lies (back or front up) and faded
+      // into the lying motion; without one, tipped over as before. w.sg: 1 lying on the back, -1 on the front.
+      const RT=2.2,lay=(L,U)=>{if(w.rg==null){w.rg=-1;w.sg=1;a.tl=a.rl=0;const f=w.kind==='kick'?4.6:w.kind==='hook'?4.1:3.4,M=RAG.mat(a.x,a.y,a.z,0,a.yaw,0,a.sc),s=RAG.start(a,a.k,386,M,w.dx,w.dz,a.hp<=0?f+1:f);
+          if(s>=0){w.rg=s;a.rgs=s;a.prev=a.clip=100+s;a.bl=1}}
+        if(w.rg>=0&&!w.st2){if(w.t<RT){a.tl=a.rl=0;const h=RAG.head(w.rg,HV);if(h&&w.t>.5)MOVES.stars(a,h.x,h.y-1.25*a.sc,h.z,0,0,a.sc);return 0}
+          const Q=RAG.lie(w.rg);a.x=Q.x;a.z=Q.z;const q=inv(a.x,a.z);a.s=q[0];a.o=q[1];a.yaw=a.fy=Q.yaw;w.sg=Q.back?1:-1;a.tl=w.sg*1.45;a.prev=100+w.rg;a.clip=FD;a.bl=0;w.st2=1}
+        if(a.rgs!=null&&a.bl>=1){RAG.free(a.rgs);a.rgs=null}
+        const k=w.rg>=0?MOVES.down(Math.max(w.t,.3),L,U):MOVES.down(w.t,L,U);a.tl=w.sg*(k+(w.jo>0?Math.sin(w.jo*30)*.08:0));a.rl=0;if(a.rgs==null)fset(a,w.t<L+.15?FD:FG,.5);
+        if(w.rg<0&&w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*4.5,dt);if(w.t>.3)MOVES.stars(a,a.x,a.y,a.z,w.sg>0?a.yaw:a.yaw+Math.PI,k/1.45,a.sc);return k};
       if(st==='flinch'){fset(a,FH,.8);a.ph=TAU*Math.min(.9,w.t/.4);a.tl=Math.sin(Math.PI*Math.min(1,w.t/.4))*.15;if(w.t<.2)walkTo(a,w.dx,w.dz,(1-w.t/.2)*3.5,dt);if(w.t>.4){a.tl=0;next()}}
       else if(st==='hit'){fset(a,FH,.75);a.ph=TAU*Math.min(.9,w.t/.55);a.tl=Math.sin(Math.PI*Math.min(1,w.t/.55))*.28;if(w.t<.3)walkTo(a,w.dx,w.dz,(1-w.t/.3)*3.2*(w.f||1),dt);if(w.t>.55){a.tl=0;next()}}
       else if(st==='spin'){fset(a,FH,.75);a.ph=TAU*Math.min(.9,w.t/.7);const s=w.side||1;if(w.t<.3)a.yaw+=s*2.4*dt;a.fy=a.yaw;a.rl=s*Math.sin(Math.PI*Math.min(1,w.t/.7))*.32;if(w.t<.35)walkTo(a,w.dx,w.dz,(1-w.t/.35)*3,dt);if(w.t>.7){a.rl=0;next()}}
@@ -108,6 +121,7 @@ R("  // the waving passer-by: you stand still and face somebody close",
 R("if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}",
   "let hu=false;for(const a of g.A)if(a.ow)hu=true;if(hu)brawl(g,Math.min(g.lod,.2));else if(hi){for(const a of g.A)if(!greet(a,g,dt)){a.v=0;if(!a.sit)set(a,CLP.idle);a.look=1}}else think(g,Math.min(g.lod,.2),show);g.lod=0}")
 R("o.position.set(a.x,a.y,a.z);o.rotation.set(0,a.yaw,0);o.scale.setScalar(a.sc)","o.position.set(a.x,a.y,a.z);o.rotation.set(-(a.tl||0),a.yaw,a.rl||0,'YXZ');o.scale.setScalar(a.sc)")
+R("o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,a.c);","o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,a.c);if(a.rgs!=null)RAG.draw(a.rgs,o.matrix);")
 # pavement walkers: stop for 2 s, face you, lean back and give way a little; where they are, for aiming
 R("crowd=(dt,first)=>{pdt=Math.min(dt,.05);","crowd=(dt,first)=>{crowd.Q=Q;pdt=Math.min(dt,.05);")
 # (a.hu: time left in a hit reaction or knockdown, a.ht its length, a.kd down, a.lie lying until, a.fl running or limping
@@ -120,11 +134,22 @@ R("else{const y=hgt(x,z)+.54;if(walk.on)shove(x,z,y);co.position.set(x,y,z);co.r
   "co.position.set(x+(a.kx||0)*dd,y,z+(a.kz||0)*dd);a.px=co.position.x;a.pz=co.position.z;a.py=y;a.tx=dx*a.dir;a.tz=dz*a.dir;const ry=hu?a.hy:Math.atan2(dx*a.dir,dz*a.dir);"
   "co.rotation.set(hu?-(a.kd?dn+(a.jo>0?Math.sin(a.jo*30)*.08:0):Math.sin(Math.PI*Math.min(1,e/a.ht))*.3):0,ry,a.fl>0&&a.lp?Math.sin(a.ph)*.09:a.dz>0?Math.sin(a.dz*9)*.1:0,'YXZ');"
   "if(dn>.2||a.dz>0)MOVES.stars(a,a.px,y,a.pz,ry,dn/1.45,a.sc);sc=a.sc}}")
-R("else if(a.w<0&&wn)spawn(a,first?5:60);","else if(a.w<0&&wn){spawn(a,first?5:60);a.hu=a.fl=a.fl0=a.dz=0;a.hp=null}")
+# walkers: a ragdoll first where one is free (a.rgt its row), then placed where the body lies (a.gx, a.gz from the path,
+# a.sg back or front up) and faded into lying down (a.wbl) over a third of a second
+R("const e=(a.ht||2)-(a.hu||0),dd=hu?(a.kd?1.1:.7)*Math.min(1,e/.2)*Math.min(1,a.hu/.6):0,dn=hu&&a.kd?MOVES.down(e,a.lie,a.ko?1.2:.6):0;",
+  "const e=(a.ht||2)-(a.hu||0);if(hu&&a.rgq){a.rgq=0;co.position.set(x,y,z);co.rotation.set(0,a.hy,0);co.scale.setScalar(a.sc);co.updateMatrix();const s=RAG.start(a,ty,386,co.matrix,-Math.sin(a.hy),-Math.cos(a.hy),a.rgf||3.5);a.rgt=s>=0?s:null;a.rgd=s>=0;a.sg=1;a.gx=a.gz=0;a.wbl=1}"
+  "if(a.rgt!=null&&a.wbl>=1&&e>=2.2&&!a.st2){const Q=RAG.lie(a.rgt);a.gx=Q.x-x;a.gz=Q.z-z;a.hy=Q.yaw;a.sg=Q.back?1:-1;a.wbl=0;a.st2=1}if(a.wbl<1){a.wbl=Math.min(1,a.wbl+pdt*2.8);if(a.wbl>=1&&a.rgt!=null){RAG.free(a.rgt);a.rgt=null}}"
+  "const rg=hu&&a.rgd,dd=rg?(a.st2?Math.min(1,a.hu/.6):0):hu?(a.kd?1.1:.7)*Math.min(1,e/.2)*Math.min(1,a.hu/.6):0,dn=hu&&a.kd?(rg&&!a.st2?0:rg?MOVES.down(Math.max(e,.3),a.lie,a.ko?1.2:.6):MOVES.down(e,a.lie,a.ko?1.2:.6)):0;")
+R("co.position.set(x+(a.kx||0)*dd,y,z+(a.kz||0)*dd);","co.position.set(x+(rg?a.gx:a.kx||0)*dd,y,z+(rg?a.gz:a.kz||0)*dd);")
+R("co.rotation.set(hu?-(a.kd?dn+","co.rotation.set(hu?-(a.kd?(a.sg||1)*dn+")
+R("if(dn>.2||a.dz>0)MOVES.stars(a,a.px,y,a.pz,ry,dn/1.45,a.sc);","if(rg&&a.rgt!=null&&!a.st2){const h=RAG.head(a.rgt,RAG.HV);if(h&&e>.5)MOVES.stars(a,h.x,h.y-1.25*a.sc,h.z,0,0,a.sc)}else if(dn>.2||a.dz>0)MOVES.stars(a,a.px,y,a.pz,(a.sg||1)>0?ry:ry+Math.PI,dn/1.45,a.sc);")
+R("co.scale.setScalar(sc);co.updateMatrix();h.setMatrixAt(n,co.matrix);","co.scale.setScalar(sc);co.updateMatrix();h.setMatrixAt(n,co.matrix);if(a.rgt!=null)RAG.draw(a.rgt,co.matrix);")
+R("co.scale.setScalar(sc||1e-4);co.updateMatrix();m.setMatrixAt(j,co.matrix);","co.scale.setScalar(sc||1e-4);co.updateMatrix();m.setMatrixAt(j,co.matrix);if(sc&&a.rgt!=null)RAG.draw(a.rgt,co.matrix);")
+R("else if(a.w<0&&wn)spawn(a,first?5:60);","else if(a.w<0&&wn){if(a.rgt!=null){RAG.free(a.rgt);a.rgt=null}spawn(a,first?5:60);a.hu=a.fl=a.fl0=a.dz=0;a.hp=null;a.rgd=false;a.st2=0}")
 # no head turning toward you mid-fight or while knocked down
 R("const z=d2<60*60?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;","const z=d2<60*60&&!a.ow?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;")
 # pavement walkers: the hit motion when punched, lying limp when kicked (blender/people_fight.py); no head turn meanwhile
-R("at.setXYZW(n,a.ph,amp>.5?a.wk:8,d<1600?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)","at.setXYZW(n,a.ph,a.hu>0?(a.kd?((a.ht-a.hu)<a.lie+.15?22:0):21):a.fl>0&&!a.lp?3:amp>.5?a.wk:8,d<1600&&!(a.hu>0)&&!(a.fl>0)?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)")
+R("at.setXYZW(n,a.ph,amp>.5?a.wk:8,d<1600?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)","at.setXYZW(n,a.ph,a.rgt!=null&&a.wbl>=1?100+a.rgt:a.hu>0?(a.kd?((a.ht-a.hu)<a.lie+.15?22:0):21):a.fl>0&&!a.lp?3:amp>.5?a.wk:8,d<1600&&!(a.hu>0)&&!(a.fl>0)?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,a.rgt!=null&&a.wbl<1?-(100+a.rgt+1+a.wbl*.98):1)")
 # a moment of slow motion when someone is knocked out
 R("Math.min(clk.getDelta(),.05)*slow()","Math.min(clk.getDelta(),.05)*slow()*MOVES.ts()")
 # the fight motions (blender/people_fight.py) in a small texture of their own, read when the frame number is past people.bin's
@@ -133,12 +158,15 @@ R("const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').th
   "const FCL={fguard:[346,8,1.25],fwalk:[354,16,0],fpunch:[370,12,0],fhit:[382,10,0],fdown:[392,4,.6]};"
   "const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),fetch('assets/real/people/people.bin?v=3').then(r=>r.arrayBuffer()),fetch('assets/real/people/fight.bin?v=1').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)]).then(([J,B,FB])=>{"
   "{const f0=Math.floor(J.w*J.h/(J.nb*2));if(FB&&f0===FCL.fguard[0]){const f=new Int16Array(FB),h=Math.ceil(f.length/4/J.w),d=new Int16Array(J.w*h*4);d.set(f);const t=new THREE.DataTexture(d,J.w,h,THREE.RGBAIntegerFormat,THREE.ShortType);"
-  "t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;PPU.tF.value=t;PPU.uF0.value=f0;J={...J,clips:{...J.clips,...FCL}}}"
+  "t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;PPU.tF.value=t;PPU.uF0.value=f0;RAG.frames={A:f,nb:J.nb,f0};J={...J,clips:{...J.clips,...FCL}}}"
   "else{const c=J.clips;J={...J,clips:{...c,fguard:c.idle,fwalk:c.walk,fpunch:c.talk,fhit:c.look,fdown:c.idle}}}}PPJ=J;")
-R("uniform isampler2D tV;uniform int nb;","uniform isampler2D tV,tF;uniform int nb,uF0;")
+R("uniform isampler2D tV;uniform int nb;","uniform isampler2D tV,tF;precision highp sampler2D;uniform sampler2D tR;uniform int nb,uF0;")
+R(" void clip(int c,out vec3 p,out vec3 n,out vec3 hp){vec3 k=uCl[c];",
+  " void rb(int s,float j,float w,vec3 r,inout vec3 p,inout vec3 n){int b=int(j+.5)%52;vec4 q=texelFetch(tR,ivec2(b*2,s),0);p+=w*(qr(q,r)+texelFetch(tR,ivec2(b*2+1,s),0).xyz);n+=w*qr(q,aN.xyz);}\n"
+  " void clip(int c,out vec3 p,out vec3 n,out vec3 hp){hp=vec3(0.);if(c>=100){int s=c-100;p=n=vec3(0.);rb(s,aB.x,aW.x,position,p,n);if(aW.y>0.)rb(s,aB.y,aW.y,position,p,n);if(aW.z>0.)rb(s,aB.z,aW.z,position,p,n);if(aW.w>0.)rb(s,aB.w,aW.w,position,p,n);return;}vec3 k=uCl[c];")
 R(" vec4 bT(int f,float b,int k){int i=(f*nb+int(b+.5))*2+k;return vec4(texelFetch(tV,ivec2(i%2048,i/2048),0))/32767.;}",
   " vec4 bT(int f,float b,int k){if(f>=uF0){int i=((f-uF0)*nb+int(b+.5))*2+k;return vec4(texelFetch(tF,ivec2(i%2048,i/2048),0))/32767.;}int i=(f*nb+int(b+.5))*2+k;return vec4(texelFetch(tV,ivec2(i%2048,i/2048),0))/32767.;}")
 R("uniform vec3 uCl[18];","uniform vec3 uCl[24];")
 R("PPU={tV:{value:null},nb:{value:1},uCl:{value:Array.from({length:18},",
-  "PPU={tV:{value:null},tF:{value:(()=>{const t=new THREE.DataTexture(new Int16Array(4),1,1,THREE.RGBAIntegerFormat,THREE.ShortType);t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t})()},uF0:{value:100000},nb:{value:1},uCl:{value:Array.from({length:24},")
+  "PPU={tV:{value:null},tF:{value:(()=>{const t=new THREE.DataTexture(new Int16Array(4),1,1,THREE.RGBAIntegerFormat,THREE.ShortType);t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t})()},uF0:{value:100000},tR:{value:null},nb:{value:1},uCl:{value:Array.from({length:24},")
 open(P,'w').write(s); print('patch_moves ok',len(s))
