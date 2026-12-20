@@ -25,6 +25,8 @@ R("const board=()=>{","const board=()=>{if(self.DRIVE&&DRIVE.board())return;")
 R("if(e.code==='KeyG'&&!e.repeat)board();if(walk.ride)return;",
   "if(e.code==='KeyG'&&!e.repeat)board();if(walk.ride)return;if(walk.drive){if(e.code==='KeyF'&&!e.repeat)board();walk.keys[e.code]=true;if(/^Arrow|^Space$/.test(e.code))e.preventDefault();return}")
 R("if(e.code==='KeyF'&&!e.repeat)setFly(!walk.fly);","if(e.code==='KeyF'&&!e.repeat){if(!(self.DRIVE&&DRIVE.board()))setFly(!walk.fly)}")
+# the divider's bushes, for cars to push through
+R("const K1=new THREE.InstancedMesh(PROPS.KIT.kerb,","self.MDHEDGE=hedge;const K1=new THREE.InstancedMesh(PROPS.KIT.kerb,")
 # leaving the game parks your car where it is
 R("const exitWalk=()=>{pause(false);walk.ride=walk.boat=null;","const exitWalk=()=>{pause(false);walk.ride=walk.boat=null;if(self.DRIVE)DRIVE.reset();")
 # no punches, kicks, hugs or getting hit while in a car
