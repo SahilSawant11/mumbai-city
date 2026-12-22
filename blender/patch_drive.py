@@ -51,7 +51,7 @@ open(P,'w').write(s)
 # the controls in the pause menu (and the hint card that shows when you get in): an "In a car" list, and two lines for touch
 s=open(P).read()
 R('<section><h3>In the air</h3><dl id="ka"></dl></section>','<section><h3>In the air</h3><dl id="ka"></dl></section><section><h3>In a car</h3><dl id="kc"></dl></section>')
-R("keyList($('#ka'),KA);","keyList($('#ka'),KA);keyList($('#kc'),[['G','Get in, get out'],['W S','Drive, brake, reverse'],['A D','Steer'],['Space','Drift'],['H','Horn']]);")
+R("keyList($('#ka'),KA);","keyList($('#ka'),KA);keyList($('#kc'),[['G','Get in, get out'],['W S','Drive, brake, reverse'],['A D','Steer'],['Space','Drift'],['H','Horn'],['V','Inside or chase view']]);")
 if '<dt>Board</dt><dd>Tap the prompt</dd>' in s:
     R('<dt>Board</dt><dd>Tap the prompt</dd>','<dt>Board</dt><dd>Tap the prompt</dd><dt>Drive</dt><dd>Tap the prompt by a car, steer with the stick</dd><dt>Drift</dt><dd>Hold on the right while driving</dd>')
 open(P,'w').write(s)

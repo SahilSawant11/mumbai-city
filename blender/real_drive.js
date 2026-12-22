@@ -16,7 +16,9 @@ const DRIVE=(()=>{
   const model=(key,o)=>{const M={key,geo:o.geo,mat:o.mat,size:o.size||[1.8,.8,4.5],top:o.top||38,acc:o.acc||9,name:o.name||'car',tint:o.tint!==false,y:o.y||0,id:o.id!=null?o.id:hash(key)};MODELS[key]=M;byId[M.id]=M;return M};
   // the shop's own cars (blender/patch_cars.py), when they are in the page: drivable like the rest, same shader so they dent the same
   let luxDone=false;const lux=()=>{if(luxDone||typeof LUX==='undefined'||!LUX.D||!LUX.geo||!LUX.mat||!PROPS.Car)return;luxDone=true;
-    for(const k of Object.keys(LUX.D)){if(MODELS[k])continue;const d=LUX.D[k];try{model(k,{geo:LUX.geo(k,false),mat:LUX.mat(vehMat('Car')),size:[(d.W||.9)*2+.2,.8,d.L||4.6],top:/wagon|suv|g6|g-/i.test(k+(d.name||''))?40:47,acc:12,name:d.name||'car'})}catch(_){}}};
+    for(const k of Object.keys(LUX.D)){if(MODELS[k])continue;const d=LUX.D[k];try{const M=model(k,{geo:LUX.geo(k,false),mat:LUX.mat(vehMat('Car')),size:[(d.W||.9)*2+.2,.8,d.L||4.6],top:/wagon|suv|g6|g-/i.test(k+(d.name||''))?40:47,acc:12,name:d.name||'car'});M.lux=k}catch(_){}}};
+  // the showroom car a model is, if it is one (the traffic list registers them again by the same name)
+  const LK=M=>M.lux||(typeof LUX!=='undefined'&&LUX.D&&LUX.D[M.key]?(M.lux=M.key):null);
   const base=()=>{lux();if(MODELS.Car||!PROPS.Car)return;VK.forEach((n,i)=>{if(PROPS[n])model(n,{geo:PROPS[n],mat:vehMat(n),size:SZ[i],top:HD[i][0],acc:HD[i][1],name:NAMES[i],tint:i!==1&&i!==2,id:i})})};
   // the model's real extent (the size list is the far-away box): length, width, roof
   const ext=M=>{if(M.bx)return M.bx;const g=M.geo;if(!g.boundingBox&&g.computeBoundingBox)g.computeBoundingBox();const b=g.boundingBox;
@@ -44,7 +46,7 @@ const DRIVE=(()=>{
     return new THREE.ShaderMaterial({uniforms:{...b.uniforms,uZ:{value:new THREE.Vector4()},uB:{value:0},uHL:{value:new THREE.Vector3(E.hw,E.hl,E.cz)}},side:b.side,
       vertexShader:b.vertexShader.replace('varying vec3 vW,vN,vC;','varying vec3 vW,vN,vC,vL;').replace('vH=position.y;','vH=position.y;vL=position;'),
       fragmentShader:b.fragmentShader.replace('varying vec3 vW,vN,vC;','varying vec3 vW,vN,vC,vL;uniform vec4 uZ;uniform float uB;uniform vec3 uHL;').replace('gl_FragColor=vec4(c,1.);',DMG+'gl_FragColor=vec4(c,1.);')})};
-  const own=c=>{if(c.own)return c.own;const M=c.M,g=M.geo.clone(),mat=dmgMat(M),m=new THREE.InstancedMesh(g,mat,1);m.count=1;m.frustumCulled=false;m.setColorAt(0,cl.set(0xffffff));m.visible=false;scene.add(m);
+  const own=c=>{if(c.own)return c.own;const M=c.M,g=(LK(M)&&LUX.hi&&LUX.hi(LK(M))||M.geo).clone(),mat=dmgMat(M),m=new THREE.InstancedMesh(g,mat,1);m.count=1;m.frustumCulled=false;m.setColorAt(0,cl.set(0xffffff));m.visible=false;scene.add(m);
     const sh=contact(m,M.size[0]*1.42,M.size[2]*1.14,.8,.05);c.own={m,g,o:g.attributes.position.array.slice(),mat,sh,base:mat===M.mat,on:false};OWNED.add(c.own);return c.own};
   const unown=c=>{const O=c&&c.own;if(!O)return;scene.remove(O.m);if(O.sh)scene.remove(O.sh);O.g.dispose();if(!O.base&&O.mat.dispose)O.mat.dispose();OWNED.delete(O);c.own=null};
   const fr=v=>v-Math.floor(v);
@@ -194,6 +196,37 @@ const DRIVE=(()=>{
    addEventListener('pointermove',e=>{if(e.pointerId===id&&Math.hypot(e.clientX-x0,e.clientY-y0)>16&&!hb){clearTimeout(tm);id=null}},true);
    const up=e=>{if(e.pointerId!==id)return;clearTimeout(tm);id=null;hb=false};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
   addEventListener('keydown',e=>{if(walk.drive&&e.code==='KeyH'&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){hornT=.45;horn()}});
+  // ---- the view from the driver's seat: V (or the View button on a phone) swaps it with the chase camera, and it's remembered.
+  // The camera sits at the driver's eyes (the Blender cars say where; others get a guess from their size) and looks down the road;
+  // drag to look round, it eases back ahead, and it looks back while you reverse. Your car's glass goes see-through (in its own
+  // material, so nobody else's car changes), the gauges light up, and in the showroom cars the steering wheel turns with you.
+  // The downloaded traffic cars have no cabin of their own, so they get the Blender cockpit (dash, wheel, seats), sized to fit.
+  let pov=false;try{pov=localStorage.getItem('mdPov')==='1'}catch(_){}
+  const SEE='uniform float uPov;',seeIn=m=>{if(!m||!m.isShaderMaterial||m.userData.see)return m;let f=m.fragmentShader;
+    if(f.indexOf('nv=max(dot(N,V),0.);')<0||f.indexOf('gl_FragColor=vec4(c,1.);')<0)return m;
+    f=SEE+f.replace('nv=max(dot(N,V),0.);','nv=max(dot(N,V),0.);if(uPov>.5&&gs>.5)discard;').replace('gl_FragColor=vec4(c,1.);','c+=LIN(d0)*uPov*(1.-step(.016,abs(vT.x-.90625)))*.3;gl_FragColor=vec4(c,1.);');
+    m.fragmentShader=f;m.uniforms.uPov={value:0};m.userData.see=1;m.needsUpdate=true;return m};
+  let ST=null,CK=null;const cm4=new THREE.Matrix4(),e4=new THREE.Vector3(),q4=new THREE.Quaternion(),zq=new THREE.Quaternion(),Z1=new THREE.Vector3(0,0,1),s4=new THREE.Vector3(1,1,1);
+  const eyeOf=M=>{if(M.eye)return M.eye;const L=LK(M)&&LUX.eye&&LUX.eye(LK(M));if(L)return M.eye=L;const E=ext(M);return new THREE.Vector3(-E.hw*.42,E.top*.80,E.cz+E.hl*.06)};
+  const carM=c=>cm4.copy(pose(c));
+  const inside=c=>{if(!pov)return;const fresh=!c.zl.some(v=>v)&&!c.burn;if(c.own&&c.own.base!==undefined&&fresh&&LK(c.M)&&LUX.hi&&LUX.hi(LK(c.M))&&c.own.g.attributes.position.count!==LUX.hi(LK(c.M)).attributes.position.count)unown(c);
+    const O=own(c);if(!O.base)seeIn(O.mat);if(O.mat.uniforms&&O.mat.uniforms.uPov)O.mat.uniforms.uPov.value=1;
+    const sm=LK(c.M)&&LUX.steer&&LUX.steer(LK(c.M));if(sm){ST=new THREE.Mesh(sm.geo,seeIn(LUX.mat(vehMat('Car')).clone()));ST.userData.s=sm;ST.matrixAutoUpdate=false;ST.frustumCulled=false;scene.add(ST)}
+    else if(!LK(c.M)&&LUX.cockpit&&LUX.cockpit()){const k=LUX.cockpit(),E=ext(c.M),s=Math.min(1.15,Math.max(.75,(E.hw*2-.1)/k.w));CK=new THREE.Mesh(k.geo,seeIn(LUX.mat(vehMat('Car')).clone()));CK.userData={s,o:eyeOf(c.M).clone().sub(k.eye.clone().multiplyScalar(s))};CK.matrixAutoUpdate=false;CK.frustumCulled=false;scene.add(CK)}
+    for(const x of[ST,CK])if(x&&x.material.uniforms.uPov)x.material.uniforms.uPov.value=1;look.pitch=.2};
+  const outside=c=>{if(c&&c.own&&c.own.mat&&c.own.mat.uniforms&&c.own.mat.uniforms.uPov)c.own.mat.uniforms.uPov.value=0;for(const x of[ST,CK])if(x){scene.remove(x);x.material.dispose()}ST=CK=null};
+  const seat=(c,dt,sp,str)=>{const M=carM(c),e=e4.copy(eyeOf(c.M)).applyMatrix4(M);
+    // head: look.yaw behind the car means straight ahead; look.pitch .2 means level
+    const hy=Math.atan2(Math.sin(look.yaw-c.a-Math.PI),Math.cos(look.yaw-c.a-Math.PI)),hp=Math.max(-.6,Math.min(.5,(look.pitch-.2)*.8))+.06;
+    dv2.set(Math.sin(hy)*Math.cos(hp),-Math.sin(hp),Math.cos(hy)*Math.cos(hp)).transformDirection(M);cam.position.copy(e);aim2.copy(e).add(dv2);
+    if(c.shake>0){c.shake=Math.max(0,c.shake-dt*2.5);const s=c.shake*.06;aim2.x+=(Math.random()-.5)*s;aim2.y+=(Math.random()-.5)*s}cam.lookAt(aim2);
+    cam.fov+=(66+Math.min(10,sp*.2)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
+    if(ST){const s=ST.userData.s;zq.setFromAxisAngle(Z1,-(c.st||0)*2.2);q4.copy(s.quat).multiply(zq);ST.matrix.compose(s.pos,q4,s4).premultiply(M);ST.matrixWorldNeedsUpdate=true}
+    if(CK){const u=CK.userData;CK.matrix.makeScale(u.s,u.s,u.s).setPosition(u.o).premultiply(M);CK.matrixWorldNeedsUpdate=true}};
+  const povTog=()=>{pov=!pov;try{localStorage.setItem('mdPov',pov?'1':'0')}catch(_){}if(me){outside(me);if(pov)inside(me);else{look.dist=Math.max(6.5,Math.min(20,ext(me.M).hl*2.7+1.6));me.cd=null}}toast(pov?'Driver\'s seat. V for the chase camera.':'Chase camera. V for the driver\'s seat.')};
+  addEventListener('keydown',e=>{if(walk.drive&&e.code==='KeyV'&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))povTog()});
+  {const b=document.createElement('button');b.id='povb';b.type='button';b.textContent='View';b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();povTog()});document.body.appendChild(b);
+   const s=document.createElement('style');s.textContent='#povb{display:none;position:fixed;z-index:3;right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 64px);padding:6px 14px 3px;font:600 22px/1 var(--fh,Teko,Mukta,system-ui,sans-serif);letter-spacing:.04em;color:var(--ink,#111014);background:var(--paper,#fff6e0);border:3px solid var(--ink,#111014);box-shadow:3px 3px 0 var(--ink,#111014);cursor:pointer}body.driving #povb{display:block}body.idle #povb,body.paused #povb{opacity:0;pointer-events:none}';document.head.appendChild(s)}
   // ---- getting in and out
   const yAt=(x,z)=>world.isLand(x,z)?hgt(x,z)+.58:17;
   const near=()=>{base();const p=hero.position;let best=null,bd=2.1;
@@ -209,7 +242,7 @@ const DRIVE=(()=>{
       co.position.set(0,-1e4,0);co.rotation.set(0,0,0);co.scale.set(1e-4,1e-4,1e-4);co.updateMatrix();carBody.setMatrixAt(i,co.matrix);carCab.setMatrixAt(i,co.matrix);const pa=carPts.geometry.attributes.position.array;pa[i*3]=pa[i*3+2]=0;pa[i*3+1]=-1e4;
       const r=carPts.userData.NR.indexOf(k);if(r>=0)carPts.userData.NR.splice(r,1)}
     else{c=n.c;parked.splice(parked.indexOf(c),1)}
-    me=c;walk.drive=c;walk.swing=null;audio();hero.visible=shadow.visible=rope.visible=false;lastDist=look.dist;look.dist=Math.max(6.5,Math.min(20,ext(c.M).hl*2.7+1.6));look.yaw=c.a+Math.PI;look.pitch=.2;c.cd=null;c.fy=null;
+    me=c;walk.drive=c;walk.swing=null;audio();inside(c);hero.visible=shadow.visible=rope.visible=false;lastDist=look.dist;look.dist=Math.max(6.5,Math.min(20,ext(c.M).hl*2.7+1.6));look.yaw=c.a+Math.PI;look.pitch=.2;c.cd=null;c.fy=null;
     document.body.classList.add('driving');ask('Get out');if(hintEl)hintEl.classList.add('off');
     if(!tipShown){tipShown=true;const ph=matchMedia('(pointer:coarse)').matches;toast(ph?'Joystick to drive. Hold the right side to drift. Tap Get out to leave.':'W drive, S brake, A D steer, Space drift, H horn, G gets you out')}};
   const leave=thrown=>{const c=me;if(!c)return;const E=ext(c.M),fx=Math.sin(c.a),fz=Math.cos(c.a),rx=-fz,rz=fx,w=E.hw+.7;let spot=null;
@@ -217,10 +250,10 @@ const DRIVE=(()=>{
     for(const s of[1,-1]){for(const t of[.3,-.6,1.1,-1.4]){const x=c.x+rx*w*s+fx*t,z=c.z+rz*w*s+fz*t,g=gAt(x,z);if(world.isLand(x,z)&&world.hitAt(x,z,g)===0&&Math.abs(g-c.y)<1.4){spot=[x,g,z];break}}if(spot)break}
     if(!spot)spot=[c.x,c.y+E.top+.1,c.z];
     hero.position.set(...spot);walk.v.set(c.vx*.25,0,c.vz*.25);walk.onG=false;walk.yaw=c.a;hero.rotation.set(0,c.a,0);hero.visible=shadow.visible=true;
-    keep(c);me=null;walk.drive=null;look.dist=lastDist;document.body.classList.remove('driving');ask('');engine(0,0,false);spdEl.classList.remove('fire')};
+    outside(c);keep(c);me=null;walk.drive=null;look.dist=lastDist;document.body.classList.remove('driving');ask('');engine(0,0,false);spdEl.classList.remove('fire')};
   const use=()=>{if(walk.drive){leave();return true}if(!walk.on||walk.fly||walk.ride||walk.boat||walk.swing)return false;const n=near();if(!n)return false;enter(n);return true};
   const prompt=()=>{if(!walk.on||walk.fly||walk.ride||walk.boat||!walk.onG)return'';const n=near();return n?'Drive the '+n.M.name:''};
-  const reset=()=>{if(me){keep(me);me=null}walk.drive=null;document.body.classList.remove('driving');engine(0,0,false)};
+  const reset=()=>{if(me){outside(me);keep(me);me=null}walk.drive=null;document.body.classList.remove('driving');engine(0,0,false)};
   // ---- each frame you drive
   const dv2=new THREE.Vector3(),aim2=new THREE.Vector3();
   const step=dt=>{const c=me;if(!c){walk.drive=null;return}base();const k=walk.keys,j=walk.joy;dt=Math.min(dt,.05);
@@ -230,12 +263,12 @@ const DRIVE=(()=>{
     // chase camera: follows the car's position (not its bounce), swings in behind after you stop turning it, looks a little ahead, pulls back with speed
     const fx=Math.sin(c.a),fz=Math.cos(c.a),E=ext(c.M),H=E.top+.9;c.fy=c.fy==null?c.y:c.fy+(c.y-c.fy)*Math.min(1,dt*5);ctl.target.set(c.x+fx*1.5,c.fy+H,c.z+fz*1.5);
     if(performance.now()-look.last>900){const back=c.vf<-2?c.a:c.a+Math.PI;look.yaw+=Math.atan2(Math.sin(back-look.yaw),Math.cos(back-look.yaw))*Math.min(1,dt*(sp>2?3:1));look.pitch+=(.2-look.pitch)*Math.min(1,dt*1.5)}
-    {const cp=Math.cos(look.pitch),dist=look.dist*(1+Math.min(.45,sp/60)),tx=ctl.target.x,ty=ctl.target.y,tz=ctl.target.z,ex=Math.sin(look.yaw)*cp,ey=Math.sin(look.pitch),ez=Math.cos(look.yaw)*cp;let dd=dist;
+    if(pov)seat(c,dt,sp,str);else{const cp=Math.cos(look.pitch),dist=look.dist*(1+Math.min(.45,sp/60)),tx=ctl.target.x,ty=ctl.target.y,tz=ctl.target.z,ex=Math.sin(look.yaw)*cp,ey=Math.sin(look.pitch),ez=Math.cos(look.yaw)*cp;let dd=dist;
      for(let s=1;s<=14;s++){const f=dist*s/14,x=tx+ex*f,y=ty+ey*f,z=tz+ez*f;if(world.topAt(x,z)>y-.5||y<gAt(x,z)+.3){dd=Math.max(3,f-.8);break}}
      c.cd=c.cd==null||dd<c.cd?dd:c.cd+(dd-c.cd)*Math.min(1,dt*2.5);
      dv2.set(tx+ex*c.cd,ty+ey*c.cd,tz+ez*c.cd);cam.position.x+=c.x-ox;cam.position.z+=c.z-oz;cam.position.lerp(dv2,1-Math.exp(-dt*7));aim2.copy(ctl.target);
-     if(c.shake>0){c.shake=Math.max(0,c.shake-dt*2.5);const s=c.shake*.25;aim2.x+=(Math.random()-.5)*s;aim2.y+=(Math.random()-.5)*s;aim2.z+=(Math.random()-.5)*s}cam.lookAt(aim2)}
-    cam.fov+=(57+Math.min(24,sp*.55)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
+     if(c.shake>0){c.shake=Math.max(0,c.shake-dt*2.5);const s=c.shake*.25;aim2.x+=(Math.random()-.5)*s;aim2.y+=(Math.random()-.5)*s;aim2.z+=(Math.random()-.5)*s}cam.lookAt(aim2);
+     cam.fov+=(57+Math.min(24,sp*.55)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
     sunL.position.copy(p).addScaledVector(U.uSun.value,60);sunL.target.position.copy(p);wind(0);engine(sp,c.dead?0:thr,!c.dead);ask('Get out');
     const fire=c.hp<150;if(fire&&!fireTip){fireTip=true;toast('It\'s on fire. Get out!')}spdEl.classList.toggle('fire',fire);
     const t=Math.round(sp*3.6)+'';if(t!==spdT){spdT=t;spdEl.textContent=t;const s=document.createElement('small');s.textContent='km/h';spdEl.append(s)}spdEl.classList.toggle('hb',hand&&sp>3&&!fire);
@@ -266,5 +299,5 @@ const DRIVE=(()=>{
   // ---- for other code (a car shop, say): add a model, leave a car by the road, or one right beside you
   const park=(key,o={})=>{base();const M=MODELS[key];if(!M)return null;const c=fresh(M,o.x,o.z,o.a||0,o.col);keep(c);return c};
   const spawn=(key,col)=>{const p=hero.position,a=walk.yaw,fx=Math.sin(a),fz=Math.cos(a);base();const M=MODELS[key];if(!M)return null;for(const[t,s]of[[4,0],[0,3.2],[0,-3.2],[-4.5,0],[7,0]]){const x=p.x+fx*t-fz*s,z=p.z+fz*t+fx*s;const c=fresh(M,x,z,a,col);if(!hit(c,x,z,a))return park(key,{x,z,a,col})}return park(key,{x:p.x+fx*4,z:p.z+fz*4,a,col})};
-  return{model,park,spawn,board:use,prompt,step,idle,draw,block,reset,foot,pack,unpack,them,enter:c=>{if(parked.includes(c)&&walk.on&&!walk.drive&&!c.dead)enter({c,M:c.M})},get car(){return me},get parked(){return parked},get models(){return MODELS}}})();
+  return{model,park,spawn,board:use,prompt,step,idle,draw,block,reset,foot,pack,unpack,them,enter:c=>{if(parked.includes(c)&&walk.on&&!walk.drive&&!c.dead)enter({c,M:c.M})},get car(){return me},get parked(){return parked},get models(){return MODELS},get pov(){return!!(me&&pov)},view:povTog}})();
 self.DRIVE=DRIVE;
