@@ -3344,6 +3344,13 @@ const FIT=(()=>{
     ['creator-ember','Ember Sovereign','Creator',2,null,0,0,0,'#ff3a1a',['#0d0d0f','#6e100b','#c8361f'],'ember'],
     ['creator-gold','Black Throne','Creator',2,null,0,0,0,'#ffb02a',['#101012','#2a2110','#c9a24a'],'gold']];
   const list=L.map(([id,name,label,premium,c,pt,pp,ro,visor,cape,hero])=>({id,name,label,premium:premium===1,creator:premium===2,c,pt:pt||0,pp:pp||0,ro:ro||0,suit:pt===3,visor:visor||null,cape:cape||null,hero:hero||null})),by=new Map(list.map(f=>[f.id,f]));
+  // body packs (blender/bodies_build.py -> assets/real/bodies/<id>/): a whole other body on the hero skeleton, with its own clothes,
+  // head and hair. The female hero (Rocketbox Female_Adult_12's face and hair, MIT) in different clothes; free for everyone.
+  // sw: the store card's colours; sc: the body's scale (the packs are fitted to the hero's 1.84 m skeleton, she stands about 1.71 m)
+  [['her','Her: Hoodie','Her',['#17171b','#3a3a40','#7a2bd0','#24324a','#e8e8e8']],['her-shirt','Her: Pink Shirt','Her',['#e07aa0','#f3c4d4','#2a2a30','#3a5a8a','#2a2a2a']],
+   ['her-jacket','Her: Jacket','Her',['#4a2c22','#2a1c18','#7c8aa0','#5a3a2a','#202020']],['her-dress','Her: Dress','Her',['#4a2e22','#2a1c16','#6a4a3a','#3a2418','#1a1a1a']],
+   ['her-sport','Her: Tank','Her',['#a8aab0','#1c1e26','#e6e6e6','#40444e','#202020']],['her-suit','Her: Suit','Her',['#1a1c24','#f0f0f0','#2a2c36','#0e0e12','#3a3a40']]]
+    .forEach(([id,name,label,sw])=>{const f={id,name,label,premium:false,creator:false,c:null,pt:0,pp:0,ro:0,suit:false,visor:null,cape:null,hero:null,pack:id,sc:.93,sw};list.push(f);by.set(id,f)});
   const U=new WeakMap();
   const u=m=>{let x=U.get(m);if(!x){x={uFA:{value:new THREE.Color()},uFB:{value:new THREE.Color()},uFC:{value:new THREE.Color()},uFP:{value:new THREE.Color()},uFS:{value:new THREE.Color()},uFX:{value:new THREE.Vector4()}};U.set(m,x)}return x};
   // put an outfit on one body material (unknown or Original: the texture as it is)
@@ -3478,14 +3485,27 @@ const FIT=(()=>{
   const crTex=n=>CR.tx[n]||(CR.tx[n]=(()=>{const t=new THREE.TextureLoader().load('assets/real/creator/'+n+(typeof LITE!=='undefined'&&LITE?'-phone':'')+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t})());
   const part=m=>m.userData.fitPart||(m.userData.fitPart=m.roughness>.7?'body':'head');
   const keep=m=>m.userData.fit0||(m.userData.fit0={map:m.map,normalMap:m.normalMap,ns:m.normalScale.clone(),r:m.roughness,c:m.color.getHex()});
-  const hero=(root,f)=>{const want=f&&f.hero||null,ms=[];root.userData.fitHero=want;root.traverse(o=>{if(o.isSkinnedMesh&&!o.material.isMeshBasicMaterial)ms.push(o)});
+  // ---- body packs: loaded the first time anyone wears one; the body and head take its geometry and maps, and a hair mesh is added
+  const PK={},PT={};
+  const pkGeo=id=>PK[id]||(PK[id]=new Promise((ok,no)=>new THREE.GLTFLoader().load('assets/real/bodies/'+id+'/hero.glb?v=1',g=>{const G={};g.scene.traverse(o=>{if(o.isSkinnedMesh)G[o.material.name]=o.geometry});ok(G)},undefined,no)));
+  const pkTex=(id,n)=>PT[id+n]||(PT[id+n]=(()=>{const t=new THREE.TextureLoader().load('assets/real/bodies/'+id+'/'+n+(typeof LITE!=='undefined'&&LITE?'-phone':'')+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t})());
+  const hair=(root,ms,G,id)=>{let h=root.userData.fitHair;const bm=ms.find(o=>part(o.material)==='body');
+    if(!G||!G.hair||!bm){if(h)h.visible=false;return}
+    if(!h){h=new THREE.SkinnedMesh(G.hair,new THREE.MeshStandardMaterial({alphaTest:.45,side:THREE.DoubleSide,roughness:.55,metalness:0}));h.frustumCulled=false;h.castShadow=true;
+      bm.parent.add(h);h.bind(bm.skeleton,bm.bindMatrix);root.userData.fitHair=h}
+    h.geometry=G.hair;h.material.map=pkTex(id,'hair_c');h.material.needsUpdate=true;h.visible=true};
+  const hero=(root,f)=>{const want=f&&(f.hero||f.pack)||null,ms=[];root.userData.fitHero=want;root.traverse(o=>{if(o.isSkinnedMesh&&!o.material.isMeshBasicMaterial&&o!==root.userData.fitHair)ms.push(o)});
+    root.scale.setScalar(f&&f.sc||1);if(!(f&&f.pack))hair(root,ms,null);
+    if(f&&f.pack){pkGeo(f.pack).then(G=>{if(root.userData.fitHero!==want)return;for(const o of ms){const m=o.material,pt=part(m);if(!G[pt])continue;const k=keep(m);if(!o.userData.fitG0)o.userData.fitG0=o.geometry;o.geometry=G[pt];
+        Object.assign(m,{map:pkTex(f.pack,pt+'_c'),normalMap:pkTex(f.pack,pt+'_n'),roughness:k.r,roughnessMap:null,metalness:0,metalnessMap:null,emissiveMap:null});m.normalScale.copy(k.ns);m.emissive.setHex(0);m.color.setHex(0xffffff);m.needsUpdate=true}
+      hair(root,ms,G,f.pack)}).catch(e=>console.warn('body pack',e));return}
     if(!want){for(const o of ms)if(o.userData.fitG0){o.geometry=o.userData.fitG0;o.userData.fitG0=null;const m=o.material,k=keep(m);
       Object.assign(m,{map:k.map,normalMap:k.normalMap,roughness:k.r,roughnessMap:null,metalness:0,metalnessMap:null,emissiveMap:null});m.normalScale.copy(k.ns);m.emissive.setHex(0);m.color.setHex(k.c);m.needsUpdate=true}return}
     crGeo().then(G=>{if(root.userData.fitHero!==want)return;for(const o of ms){const m=o.material,pt=part(m);if(!G[pt])continue;keep(m);if(!o.userData.fitG0)o.userData.fitG0=o.geometry;o.geometry=G[pt];
       Object.assign(m,{map:crTex(pt+'_'+want),normalMap:crTex(pt+'_n'),roughness:1,roughnessMap:crTex(pt+'_r'),metalness:1,metalnessMap:crTex(pt+'_r'),emissiveMap:crTex(pt+'_e'),emissiveIntensity:1.8});
       m.normalScale.set(1,-1);m.emissive.set(f.visor||'#ff2418');m.color.setHex(0xeeeef0);m.needsUpdate=true}}).catch(e=>console.warn('creator body',e))};
   const wear=(root,mats,id,col)=>{const f=by.get(id);for(const m of mats){if(m.isMeshBasicMaterial)continue;
-      if(part(m)==='body'){if(col&&!(f&&f.hero)){m.color.setHex(0xe6e6ea);if(!f||!f.c)m.color.lerp(col,.35)}set(m,f&&f.c?id:'')}else u(m).uFX.value.set(f&&f.suit?3:0,0,0,0)}
+      if(part(m)==='body'){if(col&&!(f&&(f.hero||f.pack))){m.color.setHex(0xe6e6ea);if(!f||!f.c)m.color.lerp(col,.35)}set(m,f&&f.c?id:'')}else u(m).uFX.value.set(f&&f.suit?3:0,0,0,0)}
     if(root){hero(root,f);gear(root,f)}};
   const dress=(mats,id,col,root)=>wear(root,mats,id,col);
   // the shader: decl goes after #include <common>, body after #include <map_fragment>, rough after #include <roughnessmap_fragment>
@@ -5481,7 +5501,7 @@ const can=it=>it&&(!it.premium||PAY.own.has(it.id))&&(!it.creator||ST.creator);
 ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:(items.find(q=>q.cat===cat&&!q.premium&&!q.creator)||{}).id||''};
 const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
 // ---- outfits on your own hero, and to the room
-FIT.list.forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name,label:f.label,premium:f.premium,creator:f.creator,colors:f.c||['#1f55c8','#d9d9d4','#121214','#2b3a45','#f1f1ee'],pt:f.pt,suit:f.suit,visor:f.visor,cape:f.cape,hero:f.hero}));
+FIT.list.forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name,label:f.label,premium:f.premium,creator:f.creator,colors:f.sw||f.c||['#1f55c8','#d9d9d4','#121214','#2b3a45','#f1f1ee'],pt:f.pt,suit:f.suit,visor:f.visor,cape:f.cape,hero:f.hero}));
 // ---- the creator: their key lives in this browser only (open the game once with #creator=THE-KEY at the end of the address: after #,
 // so it never goes to the web server or its logs; it leaves the address bar at once; #creator= with nothing after it forgets it).
 // The room server checks it, or their sign-in, and answers; only then do the creator outfits show here and reach other players.
