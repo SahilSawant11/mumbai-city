@@ -1,4 +1,6 @@
 # marine-drive.html: luxury-style cars in traffic and parked, and a car showroom in the pause menu. Run last (blender/md.sh does).
+# - The cars come from Blender (blender/cars_build.py -> assets/real/cars/cars.glb: bodies with real wheel wells, lamps, wheels with
+#   brakes, and a full cabin for the driver's-seat view), fetched once the city is up; until then the code-made ones are used.
 # - blender/real_lux.js makes three cars in code, our own designs with made-up names and no real badges or logos:
 #   Vayu GT (low sports coupe), Shahi Grand (tall luxury saloon), Sahyadri X4 (boxy 4x4). Near and far versions, about
 #   8,500 and 670 triangles, drawn with the same paint-and-glass shader as the downloaded cars, from a 16-pixel palette.
@@ -22,7 +24,7 @@ R("[1.82,.7,4.6,1.4,.5,1.8],[1.75,.7,4.75,1.4,.55,2.2]],VK=['Car','Taxi','Bus','
   "[1.82,.7,4.6,1.4,.5,1.8],[1.75,.7,4.75,1.4,.55,2.2],[1.88,.72,4.52,1.3,.45,1.9],[1.98,1.0,5.6,1.6,.55,2.3],[1.94,1.18,4.62,1.75,.72,3.0]],VK=['Car','Taxi','Bus','Sedan','Suv','Coupe','Lux','Vayu','Shahi','Sahyadri'],VM=[],VH=[],VCAP=140,VHC=36,vN=[0,0,0,0,0,0,0,0,0,0],vH=[0,0,0,0,0,0,0,0,0,0]")
 # their shapes and material, made when the downloaded cars arrive
 R("const vehLoad=G=>{G.scene.children.slice().forEach(o=>{if(o.geometry)PROPS[o.name]=toDisplay(o.geometry)});",
-  "const vehLoad=G=>{G.scene.children.slice().forEach(o=>{if(o.geometry)PROPS[o.name]=toDisplay(o.geometry)});LUX.keys.forEach(k=>{PROPS[k]=LUX.geo(k);PROPS[k+'Far']=LUX.geo(k,1);RVM[k]=LUX.mat(vehMat('Car'))});")
+  "const vehLoad=G=>{G.scene.children.slice().forEach(o=>{if(o.geometry)PROPS[o.name]=toDisplay(o.geometry)});LUX.keys.forEach(k=>{PROPS[k]=LUX.geo(k);PROPS[k+'Far']=LUX.geo(k,1);RVM[k]=LUX.mat(vehMat('Car'))});setTimeout(LUX.load,2500);")
 # about 1 car in 16 is one of them; the rarer Coupe and Lux stay
 R("ty=r<.04?2:r<.32?1:r<.56?0:r<.80?3:r<.94?4:r<.965?5:6","ty=r<.04?2:r<.32?1:r<.54?0:r<.76?3:r<.90?4:r<.925?5:r<.94?6:r<.965?7:r<.98?8:9")
 # showroom colours for them
@@ -40,5 +42,7 @@ D1="const NAMES=['car','taxi','bus','sedan','SUV','coupe','car'],"
 if s.count(D1)==1:
     R(D1,"const NAMES=['car','taxi','bus','sedan','SUV','coupe','car','sports car','saloon','4x4'],")
     R("HD=[[31,8.5],[31,8.5],[19,3.6],[37,9.5],[34,8.5],[47,12.5],[45,11.5]];","HD=[[31,8.5],[31,8.5],[19,3.6],[37,9.5],[34,8.5],[47,12.5],[45,11.5],[56,14],[44,10],[38,10]];")
+# the inside view of a car (blender/real_drive.js) needs the camera's near plane right up close while you're in the driver's seat
+R("{const n=walk.on&&cam.position.y<14?.4:2;","{const n=self.DRIVE&&DRIVE.pov?.06:walk.on&&cam.position.y<14?.4:2;")
 open(P,'w').write(s)
 print('patch_cars: ok')

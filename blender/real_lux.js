@@ -6,7 +6,9 @@
 const LUX=(()=>{
   // palette: colour, roughness, glass, paint
   const PAL=[[.74,.74,.74,.16,0,1],[.035,.04,.05,.04,1,0],[.82,.82,.84,.08,0,0],[.045,.045,.05,.65,0,0],[.03,.03,.03,.92,0,0],[.96,.95,.90,.04,0,0],[.72,.04,.03,.18,0,0],
-    [.92,.48,.06,.2,0,0],[.02,.02,.025,.30,0,0],[.06,.06,.07,.14,0,0],[.55,.56,.58,.30,0,0],[.80,.66,.30,.12,0,0]];
+    [.92,.48,.06,.2,0,0],[.02,.02,.025,.30,0,0],[.06,.06,.07,.14,0,0],[.55,.56,.58,.30,0,0],[.80,.66,.30,.12,0,0],
+    // the cabin (Blender models only): leather, soft dash, gauge faces, cloth
+    [.16,.085,.05,.55,0,0],[.028,.028,.032,.85,0,0],[.80,.92,1.0,.30,0,0],[.20,.19,.18,.95,0,0]];
   const C={paint:0,glass:1,chrome:2,trim:3,tyre:4,lamp:5,tail:6,amber:7,grille:8,gloss:9,rim:10,gold:11},N=16;
   const uvOf=c=>(c+.5)/N;
   // editions: gold wheels and trim, or everything bright blacked out
@@ -120,8 +122,8 @@ const LUX=(()=>{
   // material: the downloaded cars' shader with this palette in place of their pictures
   let mats={};const mat=(base,v='')=>{const k=base.uuid+v;if(mats[k])return mats[k];const[d,m]=textures(v);return mats[k]=new THREE.ShaderMaterial({uniforms:{...base.uniforms,vD:{value:d},vM:{value:m}},side:THREE.DoubleSide,vertexShader:base.vertexShader,fragmentShader:base.fragmentShader})};
   // a car of its own, for the shop and for driving: separate wheels, nose to +z
-  const car=(k,col,base,v)=>{const M=mat(base,v),G=new THREE.Group(),b=new THREE.InstancedMesh(geoNoWheels(k),M,1);b.setMatrixAt(0,new THREE.Matrix4());b.setColorAt(0,new THREE.Color(col));G.add(b);const W=[],wg=wheelGeo(k,false).g.geo();
-    for(let i=0;i<4;i++){const w=new THREE.InstancedMesh(wg,M,1);w.setMatrixAt(0,new THREE.Matrix4());w.setColorAt(0,new THREE.Color(col));w.position.set(...wheelAt(k,i));G.add(w);W.push(w)}
+  const car=(k,col,base,v)=>{const M=mat(base,v),G=new THREE.Group(),b=new THREE.InstancedMesh(hiBody(k)||geoNoWheels(k),M,1);b.setMatrixAt(0,new THREE.Matrix4());b.setColorAt(0,new THREE.Color(col));G.add(b);const W=[],wg=glbWheel(k)||wheelGeo(k,false).g.geo();
+    for(let i=0;i<4;i++){const P=wheelAt(k,i),w=new THREE.InstancedMesh(P[0]<0&&GL[k+'_wheel']?glbWheel(k,1):wg,M,1);w.setMatrixAt(0,new THREE.Matrix4());w.setColorAt(0,new THREE.Color(col));w.position.set(...P);G.add(w);W.push(w)}
     const d=D[k];G.userData={kind:k,name:d.name,wheels:W,radius:d.R,size:[d.W*2,Math.max(...d.roof.map(q=>q[1])),d.L],wheelbase:d.ax[0]-d.ax[1]};G.traverse(o=>{o.castShadow=true});return G};
   const nw={};const geoNoWheels=k=>nw[k]||(nw[k]=(()=>{const full=geo(k,false),wn=wheelGeo(k,false).g.geo().attributes.position.count*4,g=new THREE.BufferGeometry(),n=full.attributes.position.count-wn;
     ['position','normal','uv'].forEach(a=>{const A=full.attributes[a];g.setAttribute(a,new THREE.Float32BufferAttribute(A.array.slice(0,n*A.itemSize),A.itemSize))});g.computeBoundingSphere();return g})());
@@ -135,4 +137,31 @@ const LUX=(()=>{
     const up=gl.filter((p,i)=>i%2),dn=gl.filter((p,i)=>!(i%2)).reverse(),glass=up.length?'M'+up.concat(dn).map(p=>f(p[0])+' '+f(p[1])).join('L')+'Z':'';
     const rim=v==='gold'?'#caa046':v==='night'?'#222':'#c8c9cc',w=d.ax.map(a=>`<circle cx="${f(X(a))}" cy="${f(Y(d.R))}" r="${f(d.R*40)}" fill="#111014"/><circle cx="${f(X(a))}" cy="${f(Y(d.R))}" r="${f(d.R*24)}" fill="${rim}" stroke="#111014" stroke-width="3"/>`).join('');
     return`<svg viewBox="0 0 ${f(L*40+16)} 92" xmlns="http://www.w3.org/2000/svg"><path d="${cabin}" fill="${d.roofCol===C.gloss?'#16171b':hex}" stroke="#111014" stroke-width="3" stroke-linejoin="round"/><path d="${glass}" fill="#2b3440"/><path d="${body}" fill="${hex}" stroke="#111014" stroke-width="3" stroke-linejoin="round"/>${w}</svg>`};
-  return{D,geo,car,mat,textures,side,keys:Object.keys(D)}})();
+  // ---- the Blender-made models (blender/cars_build.py, assets/real/cars/cars.glb), fetched once the city is up. Until they arrive
+  // (or if they can't be fetched) the code-made ones above are used. In the file, per car: <k>_hi (body and cabin, no wheels),
+  // <k>_mid (lighter body for traffic and parking), <k>_wheel (one wheel, outer face to +x), <k>_steer (the steering wheel, placed by
+  // its node), <k>_eye (where the driver's eyes are); and Cockpit (a cabin on its own, for the inside view of the traffic cars).
+  // When they arrive the traffic's own geometry (geo(k)) gets the new shape in place, so every car already on the road changes too.
+  const GL={},ON=[];let asked=false;
+  // one plain geometry from several, each moved by a matrix; a mirrored piece gets its triangles turned back round
+  const join=L=>{const P=[],N=[],U=[];for(const[g0,m]of L){const g=(g0.index?g0.toNonIndexed():g0.clone()).applyMatrix4(m||new THREE.Matrix4()),p=g.attributes.position.array,n=g.attributes.normal.array,u=g.attributes.uv.array,flip=m&&m.determinant()<0;
+      for(let i=0;i<p.length/3;i+=3)for(const j of flip?[0,2,1]:[0,1,2]){const q=i+j;P.push(p[q*3],p[q*3+1],p[q*3+2]);N.push(n[q*3],n[q*3+1],n[q*3+2]);U.push(u[q*2],u[q*2+1])}}
+    const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(P,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));o.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));o.computeBoundingSphere();o.computeBoundingBox();return o};
+  const withWheels=(k,body)=>{const L=[[body,null]],w=GL[k+'_wheel'].geometry;for(let i=0;i<4;i++){const[x,y,z]=wheelAt(k,i),m=new THREE.Matrix4().makeTranslation(x,y,z);if(x<0)m.multiply(new THREE.Matrix4().makeScale(-1,1,1));L.push([w,m])}return join(L)};
+  const gc={};const glbWheel=(k,mir)=>{if(!GL[k+'_wheel'])return null;const q=k+'w'+(mir?1:0);return gc[q]||(gc[q]=join([[GL[k+'_wheel'].geometry,mir?new THREE.Matrix4().makeScale(-1,1,1):null]]))};
+  const hiBody=k=>GL[k+'_hi']?gc[k+'b']||(gc[k+'b']=join([[GL[k+'_hi'].geometry,null]])):null;
+  // the full car with its cabin, wheels on: the one you drive
+  const hi=k=>GL[k+'_hi']?gc[k+'h']||(gc[k+'h']=withWheels(k,GL[k+'_hi'].geometry)):null;
+  const eye=k=>GL[k+'_eye']?GL[k+'_eye'].position.clone():null;
+  // the steering wheel: its geometry and its place in the car (turn it about its own z)
+  const steer=k=>{const o=GL[k+'_steer'];return o?{geo:o.geometry,pos:o.position.clone(),quat:o.quaternion.clone()}:null};
+  const cockpit=()=>GL.Cockpit?{geo:GL.Cockpit.geometry,eye:eye('Shahi'),w:D.Shahi.W*2}:null;
+  const load=()=>{if(asked)return;asked=true;const U='assets/real/cars/cars.glb?v=1',got=g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.name)GL[o.name]=o});
+    for(const k of Object.keys(D)){const m=GL[k+'_mid'];if(!m)continue;const n=withWheels(k,m.geometry);
+      // geo(k) and geo(k,false) are cached under different keys; both near versions take the new shape
+      for(const c of new Set([cache[k+undefined],cache[k+false]]))if(c){['position','normal','uv'].forEach(a=>c.setAttribute(a,n.attributes[a]));c.computeBoundingSphere();c.computeBoundingBox()}}
+    for(const f of ON.splice(0))try{f()}catch(_){}};
+    // the gzipped copy when the page can unpack it (blender/patch_speed.py), else the plain file
+    if(typeof gzBuf==='function')gzBuf(U).then(b=>new THREE.GLTFLoader().parse(b,'',got,()=>{})).catch(()=>{});else new THREE.GLTFLoader().load(U,got,undefined,()=>{})};
+  const ready=()=>!!GL.Vayu_hi,onload=f=>{if(ready())f();else ON.push(f)};
+  return{D,geo,car,mat,textures,side,keys:Object.keys(D),load,ready,onload,hi,eye,steer,cockpit}})();
