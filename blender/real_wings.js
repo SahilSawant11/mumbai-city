@@ -47,7 +47,7 @@ const WINGS=(()=>{
       float nt=smoothstep(.2,.9,uNight);c+=d*vec3(1.,.66,.38)*nt*(.20+.25*max(N.y,0.)+.10*pow(1.-abs(dot(N,V)),2.));gl_FragColor=vec4(c,1.);}`})};
   const live=new Set();
   const wear=(root,id,ch,L)=>{const old=root.userData.wings;if(old&&old.id===id)return;if(old){old.m.parent&&old.m.parent.remove(old.m);old.m.material.dispose();live.delete(old);root.userData.wings=null}if(!LOOK[id]||!ch)return;
-    const m=new THREE.Mesh(make(),mat(id));m.frustumCulled=false;m.userData.noCast=true;m.matrixAutoUpdate=false;m.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(0,1.40,-.125));ch.add(m);const w={id,m,root,o:0,ph:0,b:0,sp:0,p:new THREE.Vector3(),n:0};root.userData.wings=w;live.add(w)};
+    const m=new THREE.Mesh(make(),mat(id));m.frustumCulled=false;m.userData.noCast=true;m.matrixAutoUpdate=false;m.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(0,1.34,-.125));ch.add(m);const w={id,m,root,o:0,ph:0,b:0,sp:0,p:new THREE.Vector3(),n:0};root.userData.wings=w;live.add(w)};
   const wp=new THREE.Vector3();
   // how open and how hard they beat comes from the clips playing on that model (acts: name -> action)
   const tick=dt=>{for(const w of live){let r=w.root;while(r.parent)r=r.parent;if(!r.isScene){if(++w.n>600)live.delete(w);continue}w.n=0;const A=w.root.userData.acts||{},g=k=>A[k]&&A[k].getEffectiveWeight?A[k].getEffectiveWeight():0,fly=g('Fly'),hov=g('Hover'),jmp=g('Jump')+g('Swing');

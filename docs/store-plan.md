@@ -4,20 +4,17 @@ What is built now (no money involved), what a paid store needs, and the creator 
 
 ## Built now
 
-- **Store** in the pause menu (`blender/real_store.js`). Tabs: Outfits, Cars and Fireworks. The camera turns to face you while it is open.
-- **Free outfits** (6, label "Dusk Basics"): Original, Monsoon, Chowpatty, Night Shift, Marigold, Sea Face. Tap to wear. Kept on the device and sent to other players with your profile, so they see it.
-- **Premium outfits** (4, made-up luxury labels): Noir Quilt by Maison Kaali, Velvet Tide by Velour Saagar, Ivory Pinstripe by Noor Atelier, Emerald Hour by Kajal & Co. You can try them on while the store is open; nobody can wear them yet.
-- **Cars tab**: X1 and X3 free, X2 premium.
-- **Prices** (placeholders until Sahil decides): Noir Quilt ₹99, X2 ₹199, Rocket ₹49, Golden Rain ₹79, New Year Show ₹149. Set in `server/worker.js` (`PRICES`) and `blender/real_store.js` (`LIST`).
-- **Creator outfits** (3, only the creator): Night Regent, Ember Sovereign, Black Throne. A hero suit on its own body (fair, clean-shaven): armour plates, glowing seams, a made-up chest emblem, gloves and boots; a slim glowing visor across the eyes; a cloth cape that hangs, swings and streams out behind in flight. See below.
-
-Pictures: `docs/store/outfits-free.png`, `outfits-premium.png`, `outfits-creator.png` (drawn with `blender/fit_shots.js`).
+- **Store** in the pause menu (`blender/real_store.js`). Tabs: Outfits, Cars, Wings and Fireworks. The camera turns to face you while it is open, and you can try anything on.
+- **Free:** one plain black tee each for Him and Her, and going without wings. Everything else is paid.
+- **Prices** (placeholders until Sahil decides): basics (white tee, shorts, tracks) ₹29, outfits ₹49, Noir Quilt ₹99, X1 and X3 ₹149, X2 ₹199, wings ₹149, Rocket ₹49, Golden Rain ₹79, New Year Show ₹149. Set in `server/worker.js` (`PRICES`) and `blender/real_store.js` (`LIST`); keep the two the same.
+- **X cars in the street** open the store unless you own them. Ordinary street cars stay free to drive.
+- **The creator** owns everything, and has one look nobody else can wear: Icarus, a black robe with long dark curls.
 
 No real brand names, logos, monograms or signature prints (no checks, stripes or monogram patterns that belong to a fashion house). Labels are invented. Keep it that way in the paid store: a paid item that copies a real brand invites a legal notice.
 
 ## Keeping it fair
 
-Everything sold is looks only: clothes, cars that drive the same as free ones, maybe emotes later. Nothing that makes anyone stronger, faster or harder to hit. Every free outfit and free car stays free.
+Everything sold is looks only: clothes, cars, wings and fireworks. Nothing that makes anyone stronger or harder to hit, and wings don't make you fly faster.
 
 ## Payments: which provider
 
@@ -71,7 +68,7 @@ Prices: `PRICES` at the top of `server/worker.js`, in paise (9900 = ₹99). The 
 
 ## Creator outfit (only you)
 
-The room server decides who the creator is, not the page, so typing something in the address bar can't unlock it. Other players see the cape on you only after the server agrees.
+The room server decides who the creator is, not the page, so typing something in the address bar can't unlock it. Other players see it on you only after the server agrees.
 
 Two ways, either works:
 

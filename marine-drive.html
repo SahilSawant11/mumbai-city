@@ -3389,7 +3389,7 @@ const WINGS=(()=>{
       float nt=smoothstep(.2,.9,uNight);c+=d*vec3(1.,.66,.38)*nt*(.20+.25*max(N.y,0.)+.10*pow(1.-abs(dot(N,V)),2.));gl_FragColor=vec4(c,1.);}`})};
   const live=new Set();
   const wear=(root,id,ch,L)=>{const old=root.userData.wings;if(old&&old.id===id)return;if(old){old.m.parent&&old.m.parent.remove(old.m);old.m.material.dispose();live.delete(old);root.userData.wings=null}if(!LOOK[id]||!ch)return;
-    const m=new THREE.Mesh(make(),mat(id));m.frustumCulled=false;m.userData.noCast=true;m.matrixAutoUpdate=false;m.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(0,1.40,-.125));ch.add(m);const w={id,m,root,o:0,ph:0,b:0,sp:0,p:new THREE.Vector3(),n:0};root.userData.wings=w;live.add(w)};
+    const m=new THREE.Mesh(make(),mat(id));m.frustumCulled=false;m.userData.noCast=true;m.matrixAutoUpdate=false;m.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(0,1.34,-.125));ch.add(m);const w={id,m,root,o:0,ph:0,b:0,sp:0,p:new THREE.Vector3(),n:0};root.userData.wings=w;live.add(w)};
   const wp=new THREE.Vector3();
   // how open and how hard they beat comes from the clips playing on that model (acts: name -> action)
   const tick=dt=>{for(const w of live){let r=w.root;while(r.parent)r=r.parent;if(!r.isScene){if(++w.n>600)live.delete(w);continue}w.n=0;const A=w.root.userData.acts||{},g=k=>A[k]&&A[k].getEffectiveWeight?A[k].getEffectiveWeight():0,fly=g('Fly'),hov=g('Hover'),jmp=g('Jump')+g('Swing');
@@ -5698,7 +5698,7 @@ const css=`
 #shop .it b{flex:none;padding:7px 4px 3px;font:600 20px/1 var(--fh);letter-spacing:.03em;text-transform:uppercase;text-align:center;background:var(--paper);border-top:3px solid var(--ink);white-space:nowrap}
 #shop .it[aria-pressed=true]{height:calc(var(--ch) + 18px);background:var(--yel);box-shadow:4px 4px 0 var(--ink)}#shop .it[aria-pressed=true] b{background:var(--ink);color:var(--paper)}
 #shop .it em{position:absolute;left:-3px;top:-3px;padding:4px 7px 1px;font:600 16px/1 var(--fh);font-style:normal;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--yel)}
-@media(max-width:700px){#shop.fw{--cw:calc((100vw - 40px)/3)}#shop .seg button{padding:4px 10px 0;font-size:20px}#shop .sx{min-height:50px;padding:5px 14px 0;font-size:21px}#shop{--e:12px;--cw:100px;--ch:136px}#shop.cars{--cw:calc((100vw - 40px)/3);--ch:98px}#shop .st{gap:8px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#shop .it b{font-size:16px;letter-spacing:.01em}#shop .it em{font-size:14px;padding:3px 5px 0}
+@media(max-width:700px){#shop.fw{--cw:calc((100vw - 40px)/3)}#shop .seg button{padding:4px 10px 0;font-size:20px}#shop .sx{min-height:50px;padding:5px 14px 0;font-size:21px}#shop{--e:12px;--cw:100px;--ch:136px}#shop.cars{--cw:calc((100vw - 40px)/3);--ch:98px}#shop .st{gap:8px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#shop .it b{font-size:16px;letter-spacing:.01em}#shop .it em{font-size:14px;padding:3px 5px 0}#shop .tb .ct button{padding:4px 7px 0;font-size:18px;letter-spacing:.01em;white-space:nowrap}#shop .tb .sx{padding:5px 10px 0;font-size:19px}
  #shop .nm{left:var(--e);top:auto;bottom:calc(var(--ch) + 46px + env(safe-area-inset-bottom));transform:none;gap:8px}#shop h3{font-size:56px;-webkit-text-stroke-width:7px}#shop .ln{font-size:14px;padding:4px 9px}#shop .ac{gap:14px}}
 @media(max-height:480px){#shop{--cw:88px;--ch:100px}#shop.cars{--cw:140px;--ch:88px}#shop .st{padding-bottom:max(8px,env(safe-area-inset-bottom));padding-top:4px}#shop .it b{font-size:14.5px;letter-spacing:.01em;padding:5px 2px 2px}#shop .it[aria-pressed=true]{height:calc(var(--ch) + 8px)}#shop h3{font-size:46px;-webkit-text-stroke-width:6px}
  #shop .nm{gap:7px;top:42%;bottom:auto;transform:translateY(-50%)}#shop .ln{font-size:13px;padding:3px 8px}#shop .tb{top:max(8px,env(safe-area-inset-top))}}
@@ -5733,7 +5733,7 @@ const draw=()=>{const cars=tab==='cars',fw=tab==='fire';el.classList.toggle('car
   const sl=strip.scrollLeft;strip.textContent='';
   for(const i of items){if(i.cat!==tab||i.off&&!(i.premium&&PAY.own.has(i.id))||tab==='outfits'&&who(i.id)!==side)continue;
     const b=mk('button','it'),im=mk('img');im.alt='';im.draggable=false;im.src='assets/real/shop/'+(i.id==='none'?'wing-none':i.id)+(cars?'-'+hex(i.id===car?col:i.car.cols[0]):'')+'.webp';b.setAttribute('aria-pressed',i.id===on);b.append(im,mk('b','',i.name));
-    if(i.premium)b.append(mk('em','',own(i)?'Yours':tagP(i)));
+    if(i.premium)b.append(mk('em','',own(i)?'✓':tagP(i)));
     b.addEventListener('click',()=>pick(i));strip.append(b)}
   strip.scrollLeft=sl;const p=strip.querySelector('[aria-pressed=true]');if(p){const l=p.offsetLeft-strip.offsetLeft;if(l<strip.scrollLeft||l+p.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=l-12}};
 const pick=it=>{PAY.msg='';if(it.car){if(car!==it.id){car=it.id;col=it.car.cols[0]}showCar()}
