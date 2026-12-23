@@ -487,37 +487,23 @@ R("        const ds=F(0,hl+.1);","""        {const west=F(-hw,0)[0]<F(hw,0)[0]?-
           const dc=document.createElement('canvas');dc.width=dc.height=256;const d=dc.getContext('2d');d.translate(128,128);d.rotate(Math.PI/4);d.fillStyle='#e9c067';d.fillRect(-88,-88,176,176);d.fillStyle='#2f3f86';d.fillRect(-78,-78,156,156);d.rotate(-Math.PI/4);d.strokeStyle='#c23b34';d.lineWidth=20;d.beginPath();d.arc(0,0,56,0,7);d.stroke();d.fillStyle='#f3f0e6';d.fillRect(-84,-18,168,36);d.fillStyle='#22306e';d.textAlign='center';d.textBaseline='middle';d.font='700 30px "Mukta",sans-serif';d.fillText('चर्चगेट',0,2);
           const dt=new T3.CanvasTexture(dc);dt.encoding=T3.sRGBEncoding;const dm=new T3.Mesh(new T3.PlaneGeometry(6.4,6.4),new T3.MeshLambertMaterial({map:dt,transparent:true,emissiveMap:dt,emissive:0x333333})),e=F(west*(hw-.42),5);dm.position.set(e[0],y0+Hh*.66,e[1]);dm.rotation.y=a+west*Math.PI/2;scene.add(dm)}
         const ds=F(0,hl+.1);""")
-# ================================================================ step 11: air (mist, sun shafts, dust), a painted finish, loose things with physics, a black hole
+# ================================================================ step 11: air (mist, sun shafts, dust), a painted finish, loose things with physics
 R("// ---- Post-processing: HDR scene",open(ROOT+'/blender/real_physics.js').read()+"// ---- Post-processing: HDR scene")
 R("if(birds)birds(Math.min(dt,.05),performance.now()/1e3);","if(birds)birds(Math.min(dt,.05),performance.now()/1e3);phys(dt);")
-R("const dt=Math.min(clk.getDelta(),.05),nowT","const dt=Math.min(clk.getDelta(),.05)*slow(),nowT")
-R("['E','Swing'],['G','Board or leave a train or ferry'],","['E','Swing'],['G','Board or leave a train or ferry'],['B','Black hole'],")
 # sun shafts: how much open sky lies between each spot and the sun, at quarter size, blurred along with the glow in its spare channel
 R("const mBright=shm({tS:{value:rtS.texture},","const mBright=shm({tD:{value:rtS.depthTexture},uSS:{value:new THREE.Vector4()},tS:{value:rtS.texture},")
 R("`uniform sampler2D tS;uniform vec2 uPx;varying vec2 vU;\nvoid main(){vec3 c=","`uniform sampler2D tS,tD;uniform vec4 uSS;uniform vec2 uPx;varying vec2 vU;\nvoid main(){float sh=0.;if(uSS.z>.01){vec2 v=(uSS.xy-vU);float L=length(v*vec2(uSS.w,1.)),j=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))));v*=min(1.,.75/max(L,.001));for(int i=0;i<16;i++){vec2 p=vU+v*(float(i)+j)/16.;if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.)sh+=smoothstep(.99990,.99998,texture2D(tD,p).x)*(1.-float(i)/24.);else sh+=.45;}sh=sh/11.*uSS.z*exp(-L*1.7);}vec3 c=")
 R("gl_FragColor=vec4(min(max(c*.25-1.1,0.),vec3(8.)),1.);}","gl_FragColor=vec4(min(max(c*.25-1.1,0.),vec3(8.)),sh);}")
 R("void main(){vec3 c=texture2D(tI,vU).rgb*.227+(texture2D(tI,vU+uDir*1.385).rgb+texture2D(tI,vU-uDir*1.385).rgb)*.316+(texture2D(tI,vU+uDir*3.231).rgb+texture2D(tI,vU-uDir*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}","void main(){gl_FragColor=texture2D(tI,vU)*.227+(texture2D(tI,vU+uDir*1.385)+texture2D(tI,vU-uDir*1.385))*.316+(texture2D(tI,vU+uDir*3.231)+texture2D(tI,vU-uDir*3.231))*.07;}")
-R("const mFinal=shm({uSp:{value:0},","const mFinal=shm({uBH:{value:new THREE.Vector4(0,0,0,0)},uSunCol:U.uSunCol,uSp:{value:0},")
-R("`uniform float uSp,uFoc;","`uniform vec4 uBH;uniform vec3 uSunCol;uniform float uSp,uFoc;")
-R("float lu3(vec3 c){","""// light near the hole: each ray is followed through x'' = -1.5 rs h^2 x / r^5, the exact path in Schwarzschild's space. Adds the hot disc, returns how much of the far view is left
-float hole(inout vec3 V,out vec3 em){em=vec3(0.);vec3 C=uBH.xyz-uCam;float rs=uBH.w,al=dot(C,V);vec3 x=-C/rs;float b=length(cross(V,x));if(al<0.||b>24.)return 1.;float D=length(x);if(D>26.){float s=al/rs-sqrt(max(0.,676.-b*b));x+=V*s;}
-vec3 v=V,up=normalize(vec3(.30,1.,.22)),e1=normalize(cross(up,vec3(0.,0.,1.))),e2=cross(up,e1);float h2=dot(cross(x,v),cross(x,v)),T=1.;
-for(int i=0;i<90;i++){float r=length(x);if(r<1.){T=0.;break;}if(r>27.&&dot(x,v)>0.)break;float dt=clamp(r*.09,.05,1.6);vec3 a=-1.5*h2*x/pow(r,5.),xo=x;v+=a*dt*.5;x+=v*dt;r=length(x);v+=-1.5*h2*x/pow(r,5.)*dt*.5;
- float y0=dot(xo,up),y1=dot(x,up);if(y0*y1<0.){vec3 p=mix(xo,x,y0/(y0-y1));float q=length(p);if(q>2.7&&q<10.5){vec2 pl=vec2(dot(p,e1),dot(p,e2));float an=atan(pl.y,pl.x),sw=an*1.+uT*5.5/pow(q,1.5),st=vn(vec2(cos(sw)*q*1.1+q*2.4,sin(sw)*q*1.1))*.55+vn(vec2(q*7.,sw*1.2+3.))*.45;vec3 vd=normalize(cross(up,p));float be=.72/sqrt(q),dp=1./max(.35,1.+be*dot(normalize(v),vd)*1.35),I=smoothstep(2.7,3.3,q)*pow(3.2/q,2.1)*smoothstep(10.5,6.5,q)*(.35+1.15*st);em+=T*mix(vec3(1.,.36,.10),vec3(1.,.86,.66),clamp(I*dp*.8,0.,1.))*I*dp*dp*dp*2.6;T*=1.-clamp(I*1.3,0.,.82);}}}
-V=normalize(mix(v,V,smoothstep(13.,24.,b)));return T;}
-float lu3(vec3 c){""")
-R("void main(){vec2 res=1./uPx,uw=vU;\nvec3 c=fxaa(uw);","""void main(){vec2 res=1./uPx,uw=vU;vec3 bE=vec3(0.),bV=vec3(0.);float bT=1.,bO=0.;
-if(uBH.w>.5){vec3 P=wp(vU),V=normalize(P-uCam),V0=V,C=uBH.xyz-uCam;if(length(P-uCam)>dot(C,V)-uBH.w*3.){bT=hole(V,bE);if(distance(V,V0)>1e-5){vec4 q=uPV*vec4(uCam+V*30000.,1.);vec2 u2=q.xy/q.w*.5+.5;bV=V;if(q.w>0.&&u2.x>0.&&u2.x<1.&&u2.y>0.&&u2.y<1.&&ld(u2)>dot(C,V0))uw=u2;else bO=1.;}}}
-vec3 c=fxaa(uw);""")
-R("c=max(c+clamp(df*.35,-.10,.10),0.);c*=c;}","c=max(c+clamp(df*.35,-.10,.10),0.);c*=c;}if(bO>.5)c=LIN(skyB(bV,normalize(uSun),uNight));")
+R("const mFinal=shm({uSp:{value:0},","const mFinal=shm({uSunCol:U.uSunCol,uSp:{value:0},")
+R("`uniform float uSp,uFoc;","`uniform vec3 uSunCol;uniform float uSp,uFoc;")
 R("float wet=1.-clamp(texture2D(tS,vU).a,0.,1.);","float wet=1.-clamp(texture2D(tS,uw).a,0.,1.);")
 R("if(wet>.03&&d<260.){vec3 P=wp(vU)","if(wet>.03&&d<260.){vec3 P=wp(uw)")
 R("{vec3 P=wp(vU),D=normalize(P-uCam),S1=","{vec3 P=wp(uw),D=normalize(P-uCam),S1=")
 R("else c=mix(c,hz,.75*uDay*exp(-max(D.y,0.)*11.));}","""else c=mix(c,hz,.75*uDay*exp(-max(D.y,0.)*11.));
  // sea air: mist that thins with height and drifts in banks, and shafts of sun where the sky shows through
  {float dm=min(d,5000.),H=34.,y0=max(uCam.y,0.),dy=D.y*dm,k=abs(dy)>.5?(1.-exp(-clamp(dy/H,-30.,30.)))/(dy/H):1.;vec2 w=P.xz*.0042+vec2(uT*.010,-uT*.004);float bk=.45+1.1*vn(w)*vn(w*2.7+4.);float tau=exp(-y0/H)*k*dm*mix(.00062,.00038,uNight)*(d<24000.?bk:.9);vec3 mc=mix(hz*1.06,vec3(.030,.024,.030)+vec3(.05,.028,.012)*exp(-max(P.y,0.)*.03),smoothstep(.2,.9,uNight));c=mix(c,mc,1.-exp(-min(tau,2.2)));
- float sf=texture2D(tB2,vU).a;c+=vec3(1.,.80,.52)*sf*(d<24000.?.5+.5*smoothstep(5.,220.,d):.55)*dk*mix(.62,.40,uDay);}}
-c=c*bT+bE*mix(1.7,.85,uNight);""")
-R("mFinal.uniforms.uN.value=cam.near;","{const q=mBright.uniforms.uSS.value,v=tmpV.copy(U.uSun.value).normalize().multiplyScalar(2e4).add(cam.position).project(cam),f=v3b.setFromMatrixColumn(cam.matrixWorld,2).dot(U.uSun.value)<0;q.set(v.x*.5+.5,v.y*.5+.5,f?Math.max(0,1-U.uNight.value*2.2)*Math.max(0,1-Math.max(0,Math.max(Math.abs(v.x),Math.abs(v.y))-1)/1.2):0,cam.aspect);mFinal.uniforms.uBH.value.set(HOLE.x,HOLE.y,HOLE.z,HOLE.rs*HOLE.k)}mFinal.uniforms.uN.value=cam.near;")
+ float sf=texture2D(tB2,vU).a;c+=vec3(1.,.80,.52)*sf*(d<24000.?.5+.5*smoothstep(5.,220.,d):.55)*dk*mix(.62,.40,uDay);}}""")
+R("mFinal.uniforms.uN.value=cam.near;","{const q=mBright.uniforms.uSS.value,v=tmpV.copy(U.uSun.value).normalize().multiplyScalar(2e4).add(cam.position).project(cam),f=v3b.setFromMatrixColumn(cam.matrixWorld,2).dot(U.uSun.value)<0;q.set(v.x*.5+.5,v.y*.5+.5,f?Math.max(0,1-U.uNight.value*2.2)*Math.max(0,1-Math.max(0,Math.max(Math.abs(v.x),Math.abs(v.y))-1)/1.2):0,cam.aspect)}mFinal.uniforms.uN.value=cam.near;")
 R("const post=()=>{","const tmpV=new THREE.Vector3(),v3b=new THREE.Vector3();\nconst post=()=>{")
 open(ROOT+'/core-real.html','w').write(s); print('ok',len(s))

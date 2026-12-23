@@ -13,7 +13,9 @@ def R(a,b,n=1):
     s=s.replace(a,b)
 R("const heroSkin=n=>{",open(ROOT+'/blender/real_fit.js').read()+"self.FIT=FIT;\nconst heroSkin=n=>{")
 # the game's main script is one block (blender/patch_hud.py), so the store's own script reaches what it needs through self.MDX
-R("const exitWalk=","self.MDX={HA,walk,look,cam,cv};\nconst exitWalk=")
+R("const exitWalk=","self.MDX={HA,walk,look,cam,cv,hero,world:()=>world,sun:()=>U.uSun.value};\nconst exitWalk=")
+# the camera looks at what the store is showing: you, or the car
+R("ctl.target.set(p.x,p.y+1.6-MOVES.low(),p.z);","ctl.target.set(p.x,p.y+1.6-MOVES.low(),p.z);if(self.STORE&&STORE.at)ctl.target.copy(STORE.at);")
 # a plain function so "this" is the material it compiles for (also each player's copy)
 R("m.onBeforeCompile=q=>{shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;",
   "m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);q.vertexShader=FIT.vglsl(q.vertexShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;")

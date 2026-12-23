@@ -4,10 +4,11 @@ What is built now (no money involved), what a paid store needs, and the creator 
 
 ## Built now
 
-- **Store** in the pause menu (`blender/real_store.js`). Tabs: Outfits and Cars. The camera turns to face you while it is open.
+- **Store** in the pause menu (`blender/real_store.js`). Tabs: Outfits, Cars and Fireworks. The camera turns to face you while it is open.
 - **Free outfits** (6, label "Dusk Basics"): Original, Monsoon, Chowpatty, Night Shift, Marigold, Sea Face. Tap to wear. Kept on the device and sent to other players with your profile, so they see it.
 - **Premium outfits** (4, made-up luxury labels): Noir Quilt by Maison Kaali, Velvet Tide by Velour Saagar, Ivory Pinstripe by Noor Atelier, Emerald Hour by Kajal & Co. You can try them on while the store is open; nobody can wear them yet.
-- **Cars tab**: empty for now ("Cars are on the way"). Car items plug in with `STORE.add({cat:'cars',...})` and `STORE.on('cars',...)`.
+- **Cars tab**: X1 and X3 free, X2 premium.
+- **Prices** (placeholders until Sahil decides): Noir Quilt ₹99, X2 ₹199, Rocket ₹49, Golden Rain ₹79, New Year Show ₹149. Set in `server/worker.js` (`PRICES`) and `blender/real_store.js` (`LIST`).
 - **Creator outfits** (3, only the creator): Night Regent, Ember Sovereign, Black Throne. A hero suit on its own body (fair, clean-shaven): armour plates, glowing seams, a made-up chest emblem, gloves and boots; a slim glowing visor across the eyes; a cloth cape that hangs, swings and streams out behind in flight. See below.
 
 Pictures: `docs/store/outfits-free.png`, `outfits-premium.png`, `outfits-creator.png` (drawn with `blender/fit_shots.js`).

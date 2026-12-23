@@ -18,7 +18,7 @@ For picking the work up in a new session (Claude Duet or Claude Code). Read this
 
 ## Go-live: weekend of 26–27 Dec 2026
 1. Done: parkour, inside-car view, female hero + outfits, men's outfits, new cars.
-2. **Next: optimisation pass** (phone memory, frame rate, download size). Start here.
+2. Optimisation pass: done on branch `optimise-pass` (`blender/patch_opt.py`, `blender/glb_lean.py`); merge when Sahil says yes.
 3. Creator character redesign: Sahil dislikes the PR 40 hero suit. Get his reference pictures first.
 4. Sahil's own steps: sign-in switches, Razorpay keys (RZP_KEY_ID, RZP_KEY_SECRET, RZP_WEBHOOK_SECRET, SB_SERVICE_KEY; see docs/store-plan.md), prices, business details for legal pages, iPhone and Android checks.
 5. Go live.
@@ -33,8 +33,7 @@ For picking the work up in a new session (Claude Duet or Claude Code). Read this
   - Comic look forced on (switch hidden) in `blender/patch_md.py`.
 
 ## Known rough edges
-- `cars.glb` is 11.7 MB raw (gzip copy made in dist). Idea: load the detailed `_hi` bodies only when you get into a car.
-- A roll can switch straight into a vault if a low obstacle is right where you land.
+- After `cars_build.py`, run `python3 blender/glb_lean.py split`: the page loads the split files, not `cars.glb`.
 - Wall run works only on building walls.
 - Tall walls still use the old superhero climb.
 - The "terracotta things need depth" item is waiting on Sahil's screenshot.
