@@ -6,7 +6,8 @@
 # Steps per pack: blender/real_hero.py moves each person onto the skeleton (in a temp folder); the head and hair come from the head
 # person; the bare skin on the body (hands, neck, arms, legs) is shifted to the face's skin tone so the two match at the neck.
 import bpy,sys,os,subprocess,tempfile,shutil,numpy as np
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,ROOT+'/blender')
+from body_lib import img,save,skin_mask,skin_mean,blur
 A=sys.argv[sys.argv.index('--')+1:];SRC=A[0].rstrip('/');ONLY=set(A[1:])
 # pack id: (body person, head person). Her: Female_Adult_08's face and long hair; him: Male_Adult_07's. her-tee and him-tee are what
 # everyone starts in; him-hood is the track hoodie that Noir Quilt recolours (blender/real_fit.js)
@@ -25,26 +26,6 @@ def retarget(person):
     r=subprocess.run([BL,'-b','--factory-startup','-P',ROOT+'/blender/real_hero.py','--',f'{SRC}/{person}'],env=env,capture_output=True,text=True)
     if not os.path.exists(out+'hero.glb'):print(r.stdout[-2000:],r.stderr[-2000:]);raise SystemExit('retarget failed: '+person)
     return out
-def img(p):
-    i=bpy.data.images.load(p);w,h=i.size;a=np.array(i.pixels[:],'f4').reshape(h,w,4);bpy.data.images.remove(i);return a
-def save(a,p,phone=True):
-    h,w=a.shape[:2]
-    for path,sz in((p+'.webp',w),(p+'-phone.webp',w//2)):
-        if path.endswith('-phone.webp') and not phone:continue
-        i=bpy.data.images.new('x',w,h,alpha=True);i.colorspace_settings.name='Non-Color';i.pixels=a.ravel();
-        if sz!=w:i.scale(sz,sz)
-        i.filepath_raw=path;i.file_format='WEBP';i.save(quality=88);bpy.data.images.remove(i)
-def skin_mask(a):
-    # bare skin: reddish, not grey, mid brightness, red over blue
-    r,g,b=a[...,0],a[...,1],a[...,2];mx=np.maximum(r,np.maximum(g,b));mn=np.minimum(r,np.minimum(g,b));sat=(mx-mn)/(mx+1e-4)
-    return ((r>b*1.18)&(r>g*1.03)&(r>.30)&(r<.98)&(sat>.12)&(sat<.62)&(g>b*.95)).astype('f4')
-def skin_mean(a,m):
-    w=m.sum()
-    return (a[...,:3]*m[...,None]).reshape(-1,3).sum(0)/max(w,1)
-def blur(m,r=2):
-    o=m.copy()
-    for _ in range(r):o=(o+np.roll(o,1,0)+np.roll(o,-1,0)+np.roll(o,1,1)+np.roll(o,-1,1))/5
-    return o
 def build(pid,bp,hp):
     B=retarget(bp);H=retarget(hp);out=f'{ROOT}/assets/real/bodies/{pid}/';os.makedirs(out,exist_ok=True)
     # ---- textures: face tinted; body skin moved to the face's skin colour

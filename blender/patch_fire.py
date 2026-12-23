@@ -7,7 +7,7 @@ def R(a,b,n=1):
     if c!=n: raise SystemExit('patch_fire: expected %d, found %d: %r'%(n,c,a[:110]))
     s=s.replace(a,b)
 R("// ---- Post-processing: HDR scene",open(ROOT+'/blender/real_fire.js').read().replace('//LND',re.search(r'float lnd\(vec2 p\)\{.*?\n',s).group(0).strip())+"// ---- Post-processing: HDR scene")
-R("phys(dt);","phys(dt);FW.tick(dt);")
+R("phys(dt);","phys(dt);FW.tick(dt);WINGS.tick(dt);")
 R("const hourNow=()=>","const hourNow=()=>self.FWN?21.5:")
 # other players' fireworks
 R("else if(m.t==='chat'&&typeof m.text==='string')","else if(m.t==='fire'&&P.has(m.id)&&[m.x,m.y,m.z,m.a].every(Number.isFinite)&&Math.hypot(m.x-hero.position.x,m.z-hero.position.z)<2500)FW.play(m.k,m,m.a);\n      else if(m.t==='chat'&&typeof m.text==='string')")

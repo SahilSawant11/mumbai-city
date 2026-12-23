@@ -48,6 +48,8 @@ const SOC = {
 // so nobody wears them until the creator sets one up (docs/store-plan.md, Creator outfit).
 // Premium items and their price in paise (₹1 = 100). The page shows these; the server charges these. Change prices here only.
 const PRICES = { 'fw-rocket': 4900, 'fw-golden': 7900, 'fw-newyear': 14900, vayu: 14900, sahyadri: 14900, shahi: 19900,
+  'him-white': 2900, 'him-shorts': 2900, 'him-tracks': 2900, 'her-white': 2900, 'her-shorts': 2900, 'her-tracks': 2900,
+  'wing-dawn': 14900, 'wing-raven': 14900, 'wing-ember': 14900,
   her: 4900, 'her-shirt': 4900, 'her-jacket': 4900, 'her-dress': 4900, 'her-sport': 4900, 'her-suit': 4900,
   'him-smart': 4900, 'him-denim': 4900, 'him-track': 4900, 'him-suit': 4900, noirquilt: 9900 };
 const outfit = (o, me) => (typeof o === 'string' && /^[a-z0-9-]{1,20}$/.test(o) && (!o.startsWith('creator-') || me.cr) &&
@@ -190,7 +192,7 @@ export class Room {
   send(ws, m) { try { ws.send(m); } catch (_) {} }
   others(ws, m) { for (const w of this.state.getWebSockets()) if (w !== ws) this.send(w, m); }
   all(m) { for (const w of this.state.getWebSockets()) this.send(w, m); }
-  pub(me) { return { id: me.id, name: me.name, v: me.v ? 1 : 0, s: me.s || {}, o: me.o || '', vo: me.vo ? 1 : 0 }; }
+  pub(me) { return { id: me.id, name: me.name, v: me.v ? 1 : 0, s: me.s || {}, o: me.o || '', w: me.w || '', vo: me.vo ? 1 : 0 }; }
   async fetch(req) {
     const socks = this.state.getWebSockets();
     if (socks.length >= MAX) return new Response('Room full', { status: 409 });
@@ -234,8 +236,8 @@ export class Room {
     } else if (m.t === 'profile') {
       if (now - me.pt < 2000) return;
       me.pt = now;
-      me.s = socials(m.s); me.ow = typeof m.o === 'string' ? m.o.slice(0, 20) : ''; me.o = outfit(m.o, me); this.save(ws, me);
-      this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o }));
+      me.s = socials(m.s); me.ow = typeof m.o === 'string' ? m.o.slice(0, 20) : ''; me.o = outfit(m.o, me); me.ww = typeof m.w === 'string' && m.w.startsWith('wing-') ? m.w.slice(0, 20) : ''; me.w = outfit(me.ww, me); this.save(ws, me);
+      this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o, w: me.w || '' }));
     } else if (m.t === 'chat') {
       // up to 5 messages in a burst, then one every 2 seconds
       me.cb = Math.min(5, me.cb + (now - me.ct) / 2000); me.ct = now;
@@ -282,7 +284,7 @@ export class Room {
       me.ot = now; this.save(ws, me);
       const own = await owned(this.env || {}, me.uid);
       me = this.info(ws); me.own = own;
-      if (me.ow && me.ow !== me.o) { me.o = outfit(me.ow, me); this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o })); }
+      if ((me.ow || '') !== (me.o || '') || (me.ww || '') !== (me.w || '')) { me.o = outfit(me.ow || '', me); me.w = outfit(me.ww || '', me); this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o, w: me.w || '' })); }
       this.save(ws, me);
     } else if (m.t === 'auth') {
       if (now - me.at < 3000) return;
@@ -295,14 +297,14 @@ export class Room {
       this.others(ws, JSON.stringify({ t: 'name', id: me.id, name: me.name, v: 1 }));
       const cu = (this.env || {}).CREATOR_UID;
       if (cu && !me.cr && me.uid === cu) this.crown(ws, me);
-      else if (me.ow && me.ow !== me.o) { me.o = outfit(me.ow, me); this.save(ws, me); this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o })); }
+      else if ((me.ow || '') !== (me.o || '') || (me.ww || '') !== (me.w || '')) { me.o = outfit(me.ow || '', me); me.w = outfit(me.ww || '', me); this.save(ws, me); this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o, w: me.w || '' })); }
     }
   }
   // the creator is in: tell them, and put on the creator outfit they asked for before the room knew who they were
   crown(ws, me) {
     me.cr = 1; this.save(ws, me);
     this.send(ws, JSON.stringify({ t: 'creator', ok: 1 }));
-    if (me.ow && me.ow !== me.o) { me.o = outfit(me.ow, me); this.save(ws, me); this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o })); }
+    if ((me.ow || '') !== (me.o || '') || (me.ww || '') !== (me.w || '')) { me.o = outfit(me.ow || '', me); me.w = outfit(me.ww || '', me); this.save(ws, me); this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o, w: me.w || '' })); }
   }
   // ask Supabase who the token belongs to, then read their reserved gamer tag
   async verify(token) {

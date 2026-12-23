@@ -3340,216 +3340,123 @@ const heroMat=()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,ski
     {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(hB),hy=dFdy(hB),nf=1.-smoothstep(3.,10.,length(vWs-cameraPosition));vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gr=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-nf*gr);}`)
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {float s=shF(vWs+vec3(0.,.04,0.));reflectedLight.directDiffuse*=s;reflectedLight.directSpecular*=s;vec3 V=normalize(vViewPosition);float rm=pow(1.-max(dot(V,normal),0.),3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*uZen*.12+rm*(uZen*.28+directionalLights[0].color*.20*s)*(.35+.65*smoothstep(-.3,.6,normal.y));}`)};return m};
+// ---- wings (put after FIT by blender/patch_wings.py): feather by feather, drawn in one go and moved by the graphics chip.
+// Each wing is an arm (shoulder, elbow, wrist, tip) with flight feathers along it and rows of smaller ones over their roots, front and
+// back. uP: how open (0 folded behind you, 1 spread), the beat, how fast the air goes by. They hang from the chest bone, so they go with
+// every move, for you and for other players: folded on foot, half open in a jump, spread and beating in the air.
+// WINGS.wear(root, id): put a pair on a hero model ('' takes them off). Ids: wing-dawn, wing-raven, wing-ember (blender/real_store.js sells them).
+const WINGS=(()=>{
+  // colours: near the root, at the tip, the shaft and the light through them
+  const LOOK={'wing-dawn':[0xe8c795,0x9a5c2c,0xffe9bf],'wing-raven':[0x1b1c24,0x07080c,0x39415c],'wing-ember':[0x8e1a12,0xf0a030,0xffd27a]};
+  let geo=null;const make=()=>{if(geo)return geo;const F=[],rnd=(()=>{let s=11;return()=>(s=(s*16807)%2147483647)/2147483647})();
+    // a feather: where on the arm (0 shoulder, 1 elbow, 2 wrist, 3 tip), its direction open and folded (degrees, 0 out, -90 down), length, width, layer, tone
+    const f=(u,o,c,l,w,z,t)=>F.push([u,o*Math.PI/180,c*Math.PI/180,l*(.96+rnd()*.08),w,z,t+(rnd()-.5)*.16]);
+    const n=(k,g)=>{for(let i=0;i<k;i++)g(i/(k-1))},j=a=>(rnd()-.5)*a;
+    n(11,t=>f(2+t,-84+t*78,-96+t*9,.80+.34*Math.sin(t*2.2+.35),.062,-.004-t*.008,.0));          // primaries
+    n(15,t=>f(.55+t*1.45,-101+t*17,-99+t*4,.58+.24*t,.066,-.002,.05));                            // secondaries
+    n(7,t=>f(.05+t*.6,-104,-101+t*2,.44+.14*t,.066,.004,.1));                                     // next to the body
+    for(const s of[1,-1]){ // over their roots, on both faces
+      n(26,t=>f(t*2.9,-100+t*t*72+j(4),-98+t*8+j(4),.36+.10*Math.sin(t*3),.052,s*.016,.22));
+      n(30,t=>f(t*2.85,-98+t*t*66+j(6),-97+t*8+j(6),.23,.044,s*.026,.36));
+      n(34,t=>f(t*2.8,-94+t*t*58+j(9),-95+t*9+j(9),.145,.037,s*.035,.5));
+      n(38,t=>f(t*2.75,-84+t*t*50+j(14),-88+t*9+j(14),.095,.032,s*.038,.62))}
+    n(44,t=>f(t*2.75,-60+t*t*40+j(24),-60+j(24),.07,.032,0,.72));n(44,t=>f(t*2.75,-20+t*t*22+j(30),10+j(30),.045,.030,j(.05),.8)); // the rounded front edge
+    const q=new THREE.PlaneGeometry(2,1,2,typeof LITE!=='undefined'&&LITE?4:7),g=new THREE.InstancedBufferGeometry(),N=F.length*2,A=new Float32Array(N*4),B=new Float32Array(N*4);
+    F.forEach((a,i)=>{for(const s of[0,1]){const k=(i*2+s)*4;A.set([a[0],a[1],a[2],a[3]],k);B.set([a[4],a[5],a[6],s?-1:1],k)}});
+    g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('aA',new THREE.InstancedBufferAttribute(A,4));g.setAttribute('aB',new THREE.InstancedBufferAttribute(B,4));g.instanceCount=N;return geo=g};
+  const mat=id=>{const c=LOOK[id].map(h=>new THREE.Color(h));return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...U,uP:{value:new THREE.Vector4(0,0,0,0)},c0:{value:c[0]},c1:{value:c[1]},c2:{value:c[2]}},
+    vertexShader:`attribute vec4 aA,aB;uniform vec4 uP;varying vec3 vW,vN;varying vec2 vF;varying float vT2,vL;
+     vec2 d(float a){return vec2(cos(a),sin(a));}
+     void main(){float o=uP.x,u=aA.x,y=position.y+.5,x=position.x,s=aB.w;
+      // the arm, folded to open: lengths then angles
+      vec3 L=vec3(.40,.54,.52),a=mix(vec3(1.30,-1.02,-1.50),vec3(.72,.16,-.20),o);
+      vec2 p=d(a.x)*L.x*min(u,1.)+d(a.y)*L.y*clamp(u-1.,0.,1.)+d(a.z)*L.z*clamp(u-2.,0.,1.);
+      // the feather: widest past the middle, a round tip, bending with the air
+      float an=mix(aA.z,aA.y,o),l=aA.w*mix(.93,1.,o),w=aB.x*mix(.80,1.12,o)*sqrt(max(0.,1.-pow(max(y-.62,0.)/.38,2.)))*(.62+.38*smoothstep(0.,.45,y));vec2 f=d(an-.10*y*y),e=vec2(-f.y,f.x);
+      p+=f*l*y+e*x*w;float z=aB.y*(1.-.75*y)+(1.-x*x)*.010+y*y*l*(.05+.05*sin(u*7.+aB.z*30.)*(1.-o));
+      // the beat turns each wing about the shoulder, the tip a little behind; folded, they lie back
+      float lag=p.x*.55,ph=uP.y,b=mix(.60,.24,o)+uP.z*sin(ph-lag)*(.55+.25*p.x)-uP.w*.10*p.x;z+=uP.z*cos(ph-lag)*y*l*.16;
+      vec3 q=vec3(p.x*cos(b)+z*sin(b),p.y,-p.x*sin(b)+z*cos(b)),n=normalize(vec3(sin(b)-e.x*x*.5*cos(b),-e.y*x*.5,cos(b)));q.x*=s;n.x*=s;q.x+=s*.055;
+      vF=vec2(x,y);vT2=aB.z;vL=u;vec4 wp=modelMatrix*vec4(q,1.);vW=wp.xyz;vN=mat3(modelMatrix)*n;gl_Position=projectionMatrix*viewMatrix*wp;}`,
+    fragmentShader:`uniform vec3 uSun,uSunCol,uAmb,c0,c1,c2;uniform float uNight,uT;varying vec3 vW,vN;varying vec2 vF;varying float vT2,vL;${FOG}${NOISE}${SHF}
+     void main(){float ax=abs(vF.x),y=vF.y;
+      // barbs slant from the shaft; a few splits at the edge
+      float br=sin((y*46.+ax*9.)+vT2*40.),sp=vn(vec2(y*9.+vT2*31.,sign(vF.x)*3.+vT2*17.));if(ax>1.-.32*smoothstep(.66,.80,sp)*smoothstep(.25,.6,y))discard;
+      vec3 N=normalize(vN),V=normalize(cameraPosition-vW),S=normalize(uSun);if(dot(N,V)<0.)N=-N;
+      float t=clamp(y*.85-vT2*.5+.1,0.,1.);vec3 d=mix(c0,c1,t*t);d=mix(d,c2,(1.-smoothstep(.03,.10,ax))*.55);d*=(.88+.12*br)*(.34+.66*smoothstep(.05,.62,y))*(.55+.45*smoothstep(1.02,.62,ax))*(1.+.22*sign(vF.x)*smoothstep(0.,.5,ax))*(.93+.14*vn(vW.xy*7.+vT2*9.));
+      float sh=shF(vW+N*.10+vec3(0.,.04,0.)),nd=dot(N,S),df=max((nd+.3)/1.3,0.),th=pow(max(dot(-V,S),0.),3.)*.8+max(-nd,0.)*.35;
+      vec3 c=d*(uAmb*(.86+.28*N.y)+vec3(.02)+uSunCol*(df*1.0+th*.5)*sh)+uSunCol*c2*pow(max(dot(normalize(S+V),N),0.),24.)*.16*sh;
+      float nt=smoothstep(.2,.9,uNight);c+=d*vec3(1.,.66,.38)*nt*(.20+.25*max(N.y,0.)+.10*pow(1.-abs(dot(N,V)),2.));gl_FragColor=vec4(c,1.);}`})};
+  const live=new Set();
+  const wear=(root,id,ch,L)=>{const old=root.userData.wings;if(old&&old.id===id)return;if(old){old.m.parent&&old.m.parent.remove(old.m);old.m.material.dispose();live.delete(old);root.userData.wings=null}if(!LOOK[id]||!ch)return;
+    const m=new THREE.Mesh(make(),mat(id));m.frustumCulled=false;m.userData.noCast=true;m.matrixAutoUpdate=false;m.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(0,1.40,-.125));ch.add(m);const w={id,m,root,o:0,ph:0,b:0,sp:0,p:new THREE.Vector3(),n:0};root.userData.wings=w;live.add(w)};
+  const wp=new THREE.Vector3();
+  // how open and how hard they beat comes from the clips playing on that model (acts: name -> action)
+  const tick=dt=>{for(const w of live){let r=w.root;while(r.parent)r=r.parent;if(!r.isScene){if(++w.n>600)live.delete(w);continue}w.n=0;const A=w.root.userData.acts||{},g=k=>A[k]&&A[k].getEffectiveWeight?A[k].getEffectiveWeight():0,fly=g('Fly'),hov=g('Hover'),jmp=g('Jump')+g('Swing');
+    w.m.getWorldPosition(wp);const v=w.p.lengthSq()?wp.distanceTo(w.p)/Math.max(dt,1e-3):0,up=(wp.y-w.p.y)/Math.max(dt,1e-3);w.p.copy(wp);w.sp+=(Math.min(v,60)-w.sp)*Math.min(1,dt*4);
+    const show=w.root.userData.wingShow?.86:0,O=Math.max(show,Math.min(1,fly+hov+jmp*.75)),B=hov*.62+fly*(up>1?.55:.20)+jmp*.22+(show?.07:0);w.o+=(O-w.o)*Math.min(1,dt*(O>w.o?6:3));w.b+=(B-w.b)*Math.min(1,dt*4);w.ph+=dt*(show&&!hov&&!fly?1.6:hov*7.5+fly*(up>1?8:3.2)+jmp*6+1.2);
+    w.m.material.uniforms.uP.value.set(w.o+.015*Math.sin(w.ph*.5),w.ph%6.28318,w.b+.012,Math.min(1,w.sp/30))}};
+  return{wear,tick,ids:Object.keys(LOOK),LOOK}})();
 // ---- outfits (blender/real_fit.js, put in front of heroSkin by blender/patch_style.py)
-// Every outfit recolours the one hero texture (assets/real/hero/body_c.webp) in the shader: the hoodie's main colour, its light
-// panels, its dark trim, the jeans and the sneakers each get a colour of their own, keeping the cloth's folds and weave from the
-// texture. Skin, face and cap are untouched. Some outfits add a pattern: pinstripe or quilting. Nothing new to download.
-// Regions come from the texture's layout and colours (side columns = sleeves and legs, legs in the top 43%, saturated blue = hoodie,
-// near black = trim, light grey = panels). blender/fit_shots.js draws the outfits with this same shader for the pictures in docs/store.
-// Each body material (yours and every other player's) gets its own uniforms, so everyone can wear something different.
-// Free outfits: anyone. Premium outfits (made-up labels, no real brands): shown and tried on in the store, not worn yet; see docs/store-plan.md.
-// Creator outfits (ids starting creator-): a hero suit on a body of its own. Only the game's creator can wear them: the room server
-// (server/worker.js) says who that is and drops the id for anyone else, so others never see it on a pretender.
-// The body is Rocketbox's Sports_Male_01 (MIT; fair, clean-shaven, short hair) moved onto the hero skeleton by blender/real_hero.py, so
-// every move plays on it; blender/creator_bake.py paints the suit into its textures (armour plates, weave, gloves, boots, belt, collar,
-// a made-up chest emblem, glowing seams) and paints out the beard. assets/real/creator: hero.glb (no clips) and the maps, loaded the
-// first time anyone wears a creator look; the body and head swap their geometry and maps and swap back when the look comes off.
-// A slim visor across the eyes rides the head bone. The cape is cloth: a grid of points pinned along the shoulders, pulled by gravity
-// and the air as you move, kept off the body (torso, arms, legs, head), and solved every frame (blender/real_fit.js, cloth below);
-// a stand-up collar and two clasps sit on the chest.
+// Nearly every outfit is a body pack (blender/bodies_build.py): a whole body on the hero skeleton with its own clothes, head and hair.
+// The basics (blender/basics_build.py) are a pack with its clothes repainted plain: only their body picture is their own.
+// Noir Quilt recolours one pack in the shader: the hoodie's main colour, light panels, dark trim, trousers and shoes each get a colour,
+// keeping the folds and weave; regions come from the picture's layout and colours. Each body material has its own uniforms.
+// Icarus (id creator-icarus; blender/icarus_build.py) is the creator's own: a black robe and dark curls. Only the game's creator can wear
+// it: the room server (server/worker.js) says who that is and drops the id for anyone else.
+// Wings (blender/real_wings.js) are a separate thing to wear, with any outfit.
 const FIT=(()=>{
   // id, name, label, premium, [hoodie, panels, trim, trousers, shoes], pattern (0 none, 1 pinstripe, 2 quilted), pattern on trousers, jacket roughness (0 keeps)
   const L=[
-    ['noirquilt','Noir Quilt','Maison Kaali',1,['#151518','#202024','#a8853c','#141416','#121214'],2,0,.5],
-    // creator only: glow (visor and suit seams), cape [outside, lining, embroidery and clasps], the painted suit (assets/real/creator/*_<look>.webp)
-    ['creator-regent','Night Regent','Creator',2,null,0,0,0,'#ff2418',['#111319','#5c0b10','#9aa0a8'],'regent'],
-    ['creator-ember','Ember Sovereign','Creator',2,null,0,0,0,'#ff3a1a',['#0d0d0f','#6e100b','#c8361f'],'ember'],
-    ['creator-gold','Black Throne','Creator',2,null,0,0,0,'#ffb02a',['#101012','#2a2110','#c9a24a'],'gold']];
-  const list=L.map(([id,name,label,premium,c,pt,pp,ro,visor,cape,hero])=>({id,name,label,premium:premium===1,creator:premium===2,c,pt:pt||0,pp:pp||0,ro:ro||0,suit:pt===3,visor:visor||null,cape:cape||null,hero:hero||null,pack:id==='noirquilt'?'him-hood':null,sc:1})),by=new Map(list.map(f=>[f.id,f]));
+    ['noirquilt','Noir Quilt','Maison Kaali',1,['#151518','#202024','#a8853c','#141416','#121214'],2,0,.5]];
+  const list=L.map(([id,name,label,premium,c,pt,pp,ro])=>({id,name,label,premium:!!premium,creator:false,c,pt:pt||0,pp:pp||0,ro:ro||0,pack:'him-hood',skin:'him-hood',sc:1})),by=new Map(list.map(f=>[f.id,f]));
   // body packs (blender/bodies_build.py -> assets/real/bodies/<id>/): a whole body on the hero skeleton with its own clothes, head and
   // hair (Rocketbox, MIT). One face for her and one for him. The two tees are free, what everyone starts in; the rest are sold.
   // sc: the body's scale (the packs are fitted to the hero's 1.84 m skeleton, she stands about 1.71 m)
-  [['her-tee','Her: Tee',0],['her','Her: Hoodie',1],['her-shirt','Her: Pink Shirt',1],['her-jacket','Her: Jacket',1],['her-dress','Her: Dress',1],['her-sport','Her: Tank',1],['her-suit','Her: Suit',1],
-   ['him-tee','Him: Tee',0],['him-smart','Him: Blazer',1],['him-denim','Him: Denim',1],['him-track','Him: Football Kit',1],['him-suit','Him: Black Suit',1]]
-    .forEach(([id,name,sold])=>{const f={id,name,label:'the store',premium:!!sold,creator:false,c:null,pt:0,pp:0,ro:0,suit:false,visor:null,cape:null,hero:null,pack:id,sc:id.startsWith('her')?.93:1};list.push(f);by.set(id,f)});
+  // the last entry: the pack a basic takes its shape, face and hair from
+  [['her-tee','Her: Black Tee',0],['her-white','Her: White Tee',1,'her-tee'],['her-shorts','Her: Shorts',1,'her'],['her-tracks','Her: Tracks',1,'her-sport'],
+   ['her','Her: Hoodie',1],['her-shirt','Her: Pink Shirt',1],['her-jacket','Her: Jacket',1],['her-dress','Her: Dress',1],['her-sport','Her: Tank',1],['her-suit','Her: Suit',1],
+   ['him-tee','Him: Black Tee',0],['him-white','Him: White Tee',1,'him-tee'],['him-shorts','Him: Shorts',1,'him-track'],['him-tracks','Him: Tracks',1,'him-hood'],
+   ['him-smart','Him: Blazer',1],['him-denim','Him: Denim',1],['him-track','Him: Football Kit',1],['him-suit','Him: Black Suit',1],['creator-icarus','Icarus',0,'icarus']]
+    .forEach(([id,name,sold,from])=>{const cr=id==='creator-icarus',f={id,name,label:cr?'Creator':'the store',premium:!!sold,creator:cr,c:null,pt:0,pp:0,ro:0,pack:from||id,skin:cr?'icarus':id,sc:id.startsWith('her')?.93:1};list.push(f);by.set(id,f)});
   // anything unknown (an outfit that has gone, or none said) is the starter tee
-  const pick=id=>by.get(id)||by.get(String(id||'').startsWith('her')?'her-tee':'him-tee');
+  const pick=id=>by.get(id)||by.get(String(id||'').startsWith('her')?'her-tee':'him-tee'); // the room server has already dropped a creator id from anyone else
   const U=new WeakMap();
   const u=m=>{let x=U.get(m);if(!x){x={uFA:{value:new THREE.Color()},uFB:{value:new THREE.Color()},uFC:{value:new THREE.Color()},uFP:{value:new THREE.Color()},uFS:{value:new THREE.Color()},uFX:{value:new THREE.Vector4()}};U.set(m,x)}return x};
   // put an outfit on one body material (unknown or Original: the texture as it is)
   const set=(m,id)=>{const x=u(m),f=by.get(id);if(!f||!f.c){x.uFX.value.set(0,0,0,0);return}
     ['uFA','uFB','uFC','uFP','uFS'].forEach((k,i)=>x[k].value.set(f.c[i]));x.uFX.value.set(1,f.pt,f.pp,f.ro)};
-  // ---- the visor: built once in the model's bind pose (eyes at 1.735 m, face forward +z), then hung on each skeleton's head bone
-  let GV=null;
-  const grid=(nu,nv,f)=>{const p=[],uv=[],ix=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu,v=j/nv;p.push(...f(u,v));uv.push(u,v)}
-    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;ix.push(a,c,b,b,c,d)}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g};
-  // round the head from temple to temple, clear of the nose bridge; deepest at the front, narrowing and dipping a little towards the ears
-  const visorGeo=()=>grid(48,8,(u,v)=>{const a=(u-.5)*2*1.85,c=Math.cos(a),h=.0068+.0052*Math.max(0,c),bend=(v-.5)*2;
-    const r=1+.01*(1-bend*bend);return[Math.sin(a)*.107*r,1.735-.005*(1-c)+bend*h,.014+c*.139*r]});
-  const visorMat=f=>{const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,color:0x101114,roughness:.22,metalness:.55,emissive:new THREE.Color(f.visor)});
-    m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>
-      {float y=abs(vUv.y-.5)*2.,lens=1.-smoothstep(.5,.62,y),core=1.-smoothstep(0.,.42,y),ends=smoothstep(0.,.06,vUv.x)*smoothstep(1.,.94,vUv.x);
-       float scan=.86+.14*sin(vUv.y*60.);totalEmissiveRadiance*=lens*ends*(.55+1.6*core)*scan;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.3+emissive*.25,lens);}`)};
-    m.defines={USE_UV:''};m.customProgramCacheKey=()=>'fitvisor';return m};
-  // ---- the cape's rest shape in the bind pose: its top row round the back of the neck, the corners wrapping forward over the shoulders,
-  // widening as it falls, gentle folds deepening towards the hem. The cloth starts from it and keeps its seam lengths.
-  const CP=[0,1.52,-.1],NU=17,NV=24,CL=1.24;let GK=null,GQ=null,GI=null;
-  const capeRest=(u,v)=>{const top=1-Math.min(1,v/.1),sp=Math.PI*(.8+.26*top*top),a=(u-.5)*sp,fo=(Math.sin(a*9)*.018+Math.sin(a*4.5+.6)*.01)*Math.pow(v,1.4),
-      rx=.205+v*.21+fo,rz=.178+v*.1+fo;return[Math.sin(a)*rx,1.52-v*CL,-Math.cos(a)*rz-v*.03]};
-  // stand-up collar: a half ring behind the neck, flaring out as it rises
-  const collarGeo=()=>grid(28,6,(u,v)=>{const a=(u-.5)*Math.PI*1.05,w=1-v,r=.178+w*.04;return[Math.sin(a)*r*1.05-CP[0],1.505+w*.1-CP[1],-Math.cos(a)*r-.004-CP[2]]});
-  const capeMat=f=>{const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.62,metalness:0,color:0xffffff}),c=f.cape.map(x=>new THREE.Color(x)),U2={cO:{value:c[0]},cL:{value:c[1]},cE:{value:c[2]},uT:{value:0},uA:{value:0}};
-    m.onBeforeCompile=q=>{Object.assign(q.uniforms,U2);
-      q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nuniform float uT,uA;').replace('#include <begin_vertex>',
-      `#include <begin_vertex>
-      {float v=uv.y*uv.y,w=sin(uT*2.6+uv.x*7.5+uv.y*6.)*.6+sin(uT*4.1-uv.x*13.+uv.y*9.)*.4;transformed+=normal*v*w*(.002+uA*.006);}`);
-      q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 cO,cL,cE;').replace('#include <color_fragment>',
-      `#include <color_fragment>
-      {vec2 p=vUv;float e=min(min(p.x,1.-p.x)*2.2,1.-p.y);
-       // twill weave, a little sheen across the folds, the embroidered border: two fine lines with a run of diamonds between them
-       float tw=.93+.07*sin((p.x*520.+p.y*560.)),bd=1.-smoothstep(.034,.04,e),l1=1.-smoothstep(.0,.0025,abs(e-.006)),l2=1.-smoothstep(.0,.0025,abs(e-.031));
-       float t=fract(((p.x>.12&&p.x<.88)?p.x*56.:p.y*44.)),dm=1.-smoothstep(.0,.004,abs(t-.5)*.05+abs(e-.0185)-.008);
-       vec3 k=gl_FrontFacing?cL:cO;k*=tw;float orn=bd*max(max(l1,l2),dm)*step(.001,p.y);
-       diffuseColor.rgb*=mix(k,cE,orn);}`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      {vec2 p=vUv;float e=min(min(p.x,1.-p.x)*2.2,1.-p.y);roughnessFactor=mix(roughnessFactor,.32,1.-smoothstep(.034,.04,e));}`)};
-    m.defines={USE_UV:''};m.customProgramCacheKey=()=>'fitcape2';m.userData.U=U2;return m};
-  // the clasps: a polished disc with a raised ring, where the cape's corners meet the shoulders
-  const claspMat=f=>new THREE.MeshStandardMaterial({color:new THREE.Color(f.cape[2]).lerp(new THREE.Color(0xffffff),.15),roughness:.22,metalness:.75});
-  const claspGeo=()=>{GK=GK||new THREE.CylinderGeometry(.03,.03,.009,32).rotateX(Math.PI/2);GQ=GQ||new THREE.TorusGeometry(.021,.0032,10,32);return[GK,GQ]};
   const bone=(root,n)=>{let b=null,sm=null;root.traverse(o=>{if(o.name===n&&o.isBone)b=o;if(o.isSkinnedMesh&&!sm)sm=o});return b&&sm?{b,sm,i:sm.skeleton.bones.indexOf(b)}:null};
   // bind-pose point in bone space: boneInverse x bindMatrix (both from the skinned mesh), so the piece moves exactly like the skin under it
   const local=x=>new THREE.Matrix4().multiplyMatrices(x.sm.skeleton.boneInverses[x.i],x.sm.bindMatrix);
-  const gear=(root,f)=>{const old=root.userData.fitGear;if(old){old.forEach(o=>{o.parent&&o.parent.remove(o);capes.delete(o);if(o.userData.cl)o.geometry.dispose();o.traverse(q=>{if(q.material)q.material.dispose()})});root.userData.fitGear=null}
-    if(!f)return;const out=[];
-    if(f.visor){const hd=bone(root,'head');if(hd){GV=GV||visorGeo();const vm=new THREE.Mesh(GV,visorMat(f));vm.matrixAutoUpdate=false;vm.matrix.copy(local(hd));vm.frustumCulled=false;hd.b.add(vm);out.push(vm)}}
-    if(f.cape){const ch=bone(root,'chest');if(ch){const GL=collarGeo(),m=capeMat(f),L=local(ch);
-      const cm=cloth(root,ch,m,L);out.push(cm);
-      // collar and clasps sit still on the chest; the cape is cloth
-      const st=new THREE.Group();st.matrixAutoUpdate=false;st.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(...CP));
-      const cl=new THREE.Mesh(GL,m);cl.frustumCulled=false;st.add(cl);const[gk,gq]=claspGeo(),km=claspMat(f);
-      for(const sx of[-1,1]){const g=new THREE.Group();g.position.set(sx*.168-CP[0],1.497-CP[1],.03-CP[2]);g.rotation.set(-.35,sx*.95,0);
-        const d=new THREE.Mesh(gk,km),r=new THREE.Mesh(gq,km);r.position.z=.006;g.add(d,r);st.add(g)}
-      ch.b.add(st);out.push(st)}}
-    root.userData.fitGear=out.length?out:null};
-  // ---- the cape as cloth (position-based): NU x NV points, the top row pinned to the shoulders through the chest bone, the rest pulled
-  // by gravity and by the air (drag grows with speed, so it streams out behind when you run or fly), held together by its seams (along,
-  // across, diagonal, and every other point for stiffness: a heavy cloth), the hem heavier, a flutter at speed, and pushed off the body:
-  // capsules on the torso, shoulders, neck and head, arms and legs, each riding its own bone. Solved in the world each frame, written into
-  // the chest bone's space so the cape stays on the shoulders exactly as the body moves. A jump of more than 3 m (respawn) starts it afresh.
-  const J0={arm:[.185,1.469,.005],fore:[.249,1.165,-.004],hand:[.291,.893,.042],thigh:[.094,.956,.005],shin:[.107,.511,-.009],foot:[.107,.113,-.059]};
-  const mir=p=>[-p[0],p[1],p[2]];
-  const BODY=[['spine',[0,1.0,-.02],[0,1.3,-.02],.15],['chest',[0,1.28,-.02],[0,1.42,-.03],.155],['chest',[-.16,1.43,-.02],[.16,1.43,-.02],.085],
-    ['head',[0,1.56,-.01],[0,1.74,.01],.105],['hips',[-.1,.95,-.02],[.1,.95,-.02],.14],
-    ['armL',J0.arm,J0.fore,.065],['foreL',J0.fore,J0.hand,.052],['armR',mir(J0.arm),mir(J0.fore),.065],['foreR',mir(J0.fore),mir(J0.hand),.052],
-    ['thighL',J0.thigh,J0.shin,.09],['shinL',J0.shin,J0.foot,.068],['thighR',mir(J0.thigh),mir(J0.shin),.09],['shinR',mir(J0.shin),mir(J0.foot),.068]];
-  const capeIdx=()=>{if(GI)return GI;const ix=[],uv=[];for(let j=0;j<NV;j++)for(let i=0;i<NU;i++)uv.push(i/(NU-1),j/(NV-1));
-    for(let j=0;j<NV-1;j++)for(let i=0;i<NU-1;i++){const a=j*NU+i,b=a+1,c=a+NU,d=c+1;ix.push(a,c,b,b,c,d)}return GI={ix,uv}};
-  const capes=new Set(),tv=new THREE.Vector3(),M4=new THREE.Matrix4(),IV=new THREE.Matrix4();
-  const cloth=(root,ch,mat,L)=>{const n=NU*NV,B=[],C=[],W=new Float32Array(n);
-    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){B.push(new THREE.Vector3(...capeRest(i/(NU-1),j/(NV-1))));W[j*NU+i]=j===0?0:1/(1+1.2*j/(NV-1))}
-    const add=(a,b,k)=>C.push(a,b,B[a].distanceTo(B[b]),k);
-    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const k=j*NU+i;if(i<NU-1)add(k,k+1,1);if(j<NV-1)add(k,k+NU,1);
-      if(i<NU-1&&j<NV-1){add(k,k+NU+1,.5);add(k+1,k+NU,.5)}if(i<NU-2)add(k,k+2,.1);if(j<NV-2)add(k,k+2*NU,.3)}
-    // tethers: no point further from its column's pin than the cloth between them (holds its length at any speed)
-    const T=new Float32Array(n);for(let i=0;i<NU;i++){let d=0;for(let j=1;j<NV;j++){d+=B[j*NU+i].distanceTo(B[(j-1)*NU+i]);T[j*NU+i]=d*1.02}}
-    const g=new THREE.BufferGeometry(),I=capeIdx(),pa=new THREE.Float32BufferAttribute(new Float32Array(n*3),3);pa.setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position',pa);g.setAttribute('uv',new THREE.Float32BufferAttribute(I.uv,2));g.setIndex(I.ix);
-    const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;ch.b.add(mesh);
-    const col=BODY.map(([bn,a,b,r])=>{const x=bone(root,bn);return x?{x,L:local(x),a:new THREE.Vector3(...a),b:new THREE.Vector3(...b),r:r+.014,A:new THREE.Vector3(),B:new THREE.Vector3()}:null}).filter(Boolean);
-    mesh.userData.cl={root,ch,L,X:new Float32Array(n*3),Q:new Float32Array(n*3),PP:new Float32Array(NU*3),PN:new Float32Array(NU*3),W,B,T,C:new Float32Array(C),col,mat,init:false,t:Math.random()*9,sp:0};
-    capes.add(mesh);return mesh};
-  const step=(mesh,dt,gap)=>{const c=mesh.userData.cl,X=c.X,Q=c.Q,W=c.W,PN=c.PN,PP=c.PP,n=NU*NV;
-    M4.multiplyMatrices(c.ch.b.matrixWorld,c.L);
-    for(let i=0;i<NU;i++){tv.copy(c.B[i]).applyMatrix4(M4);PN[i*3]=tv.x;PN[i*3+1]=tv.y;PN[i*3+2]=tv.z}
-    const mx=NU>>1,e0=NU-1,jump=Math.hypot(PN[mx*3]-PP[mx*3],PN[mx*3+1]-PP[mx*3+1],PN[mx*3+2]-PP[mx*3+2]);
-    const ax=PN[e0*3]-PN[0],az=PN[e0*3+2]-PN[2],bx=PP[e0*3]-PP[0],bz=PP[e0*3+2]-PP[2],turn=Math.abs(Math.atan2(ax*bz-az*bx,ax*bx+az*bz));
-    if(!c.init||gap>.5||jump>3||turn>.7){for(let k=0;k<n;k++){tv.copy(c.B[k]).applyMatrix4(M4);X[k*3]=Q[k*3]=tv.x;X[k*3+1]=Q[k*3+1]=tv.y;X[k*3+2]=Q[k*3+2]=tv.z}PP.set(PN);c.init=true}
-    else if(dt>0){const sp=jump/dt;c.sp+=(sp-c.sp)*Math.min(1,dt*4);c.t+=dt;
-      for(const o of c.col){const m=new THREE.Matrix4().multiplyMatrices(o.x.b.matrixWorld,o.L);o.A.copy(o.a).applyMatrix4(m);o.B.copy(o.b).applyMatrix4(m)}
-      const e=M4.elements,rl=Math.hypot(e[0],e[1],e[2])||1,rx=e[0]/rl,ry=e[1]/rl,rz=e[2]/rl,fl=Math.min(c.sp,30)*.9;
-      const fl2=Math.hypot(e[8],e[9],e[10])||1,fx=e[8]/fl2,fy=e[9]/fl2,fz=e[10]/fl2,ox=e[12],oy=e[13],oz=e[14];
-      const ns=Math.min(4,Math.max(1,Math.ceil(dt*90))),h=dt/ns,it=typeof LITE!=='undefined'&&LITE?4:6,C=c.C,nc=C.length;
-      for(let s=0;s<ns;s++){const f=(s+1)/ns;
-        for(let i=0;i<NU;i++)for(let q=0;q<3;q++){X[i*3+q]=PP[i*3+q]+(PN[i*3+q]-PP[i*3+q])*f;Q[i*3+q]=X[i*3+q]}
-        // the air: a little drag along the cloth, strong drag across it (the faster the air hits its face, the harder), so it flies
-        // like a flag; at speed it fans out from the middle and ripples
-        for(let k=NU;k<n;k++){const j=(k/NU)|0,i=k-j*NU,o=k*3,il=i>0?o-3:o,ir=i<NU-1?o+3:o,ju=o-NU*3,jd=j<NV-1?o+NU*3:o;
-          const ux=X[ir]-X[il],uy=X[ir+1]-X[il+1],uz=X[ir+2]-X[il+2],wx=X[jd]-X[ju],wy=X[jd+1]-X[ju+1],wz=X[jd+2]-X[ju+2];
-          let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
-          let vx=(X[o]-Q[o])/h,vy=(X[o+1]-Q[o+1])/h,vz=(X[o+2]-Q[o+2])/h;const v=Math.hypot(vx,vy,vz),vn=vx*nx+vy*ny+vz*nz,dn=Math.sign(vn)*Math.min(Math.abs(vn),.9*vn*vn*h);
-          vx-=nx*dn;vy-=ny*dn;vz-=nz*dn;const dr=Math.min(.5,(.2+.035*v)*h);vx*=1-dr;vy*=1-dr;vz*=1-dr;
-          const jv=j/(NV-1),fw=Math.sin(c.t*14+j*.7+i*.5)*fl*jv*.8,fo=(i/(NU-1)-.5)*2*Math.min(c.sp,40)*1.1*jv,h2=h*h;
-          Q[o]=X[o];Q[o+1]=X[o+1];Q[o+2]=X[o+2];
-          X[o]+=vx*h+(nx*fw+rx*fo)*h2;X[o+1]+=vy*h+(ny*fw+ry*fo-9.8)*h2;X[o+2]+=vz*h+(nz*fw+rz*fo)*h2}
-        for(let r=0;r<it;r++){for(let q=0;q<nc;q+=4){const a=C[q]*3,b=C[q+1]*3,wa=W[C[q]],wb=W[C[q+1]],ws=wa+wb;if(!ws)continue;
-            const dx=X[b]-X[a],dy=X[b+1]-X[a+1],dz=X[b+2]-X[a+2],l=Math.hypot(dx,dy,dz)||1e-6,d=(l-C[q+2])/l*C[q+3]/ws;
-            X[a]+=dx*d*wa;X[a+1]+=dy*d*wa;X[a+2]+=dz*d*wa;X[b]-=dx*d*wb;X[b+1]-=dy*d*wb;X[b+2]-=dz*d*wb}
-          for(const o of c.col){const ax=o.A.x,ay=o.A.y,az=o.A.z,bx=o.B.x-ax,by=o.B.y-ay,bz=o.B.z-az,bb=bx*bx+by*by+bz*bz||1e-9,r2=o.r*o.r;
-            for(let k=NU;k<n;k++){const p=k*3,px=X[p]-ax,py=X[p+1]-ay,pz=X[p+2]-az;let t=(px*bx+py*by+pz*bz)/bb;t=t<0?0:t>1?1:t;
-              const dx=px-bx*t,dy=py-by*t,dz=pz-bz*t,d2=dx*dx+dy*dy+dz*dz;if(d2<r2&&d2>1e-10){const s2=o.r/Math.sqrt(d2);X[p]=ax+bx*t+dx*s2;X[p+1]=ay+by*t+dy*s2;X[p+2]=az+bz*t+dz*s2}}}
-          for(let k=NU;k<n;k++){const i=k%NU,p=k*3,q=i*3,dx=X[p]-X[q],dy=X[p+1]-X[q+1],dz=X[p+2]-X[q+2],l=Math.hypot(dx,dy,dz),m=c.T[k];
-            if(l>m){const f=m/l;X[p]=X[q]+dx*f;X[p+1]=X[q+1]+dy*f;X[p+2]=X[q+2]+dz*f}}
-          // never in front of the chest: z (bind, forward) at most -.05, up to +.07 at the side edges, from the third row down
-          for(let k=NU*3;k<n;k++){const i=k%NU,p=k*3,lim=-.05+.12*Math.abs(i/(NU-1)-.5)*2,z=(X[p]-ox)*fx+(X[p+1]-oy)*fy+(X[p+2]-oz)*fz-lim*fl2;
-            if(z>0){X[p]-=fx*z;X[p+1]-=fy*z;X[p+2]-=fz*z}}}}
-      PP.set(PN)}
-    IV.copy(c.ch.b.matrixWorld).invert();const pa=mesh.geometry.attributes.position,A=pa.array;
-    for(let k=0;k<n;k++){tv.set(X[k*3],X[k*3+1],X[k*3+2]).applyMatrix4(IV);A[k*3]=tv.x;A[k*3+1]=tv.y;A[k*3+2]=tv.z}
-    pa.needsUpdate=true;mesh.geometry.computeVertexNormals();const U2=c.mat.userData.U;if(U2){U2.uT.value=c.t;U2.uA.value=Math.min(1,c.sp/20)}};
-  let lt=0;
-  const tick=t=>{const gap=lt?(t-lt)/1000:0,dt=Math.min(.05,gap);lt=t;for(const m of capes){let o=m;while(o.parent)o=o.parent;if(!o.isScene){capes.delete(m);continue}step(m,dt,gap)}requestAnimationFrame(tick)};requestAnimationFrame(tick);
   // put an outfit on a whole model: yours (col null) or another player's (col: their colour; with Original they keep a touch of it
   // on the suit, as before). root: the skinned model, for the visor; with a suit the cap becomes hair.
-  // ---- the creator's body: loaded once, then each wearer's body and head meshes take its geometry and maps (same skeleton, same bind)
-  const CR={p:null,tx:{}};
-  const crGeo=()=>CR.p||(CR.p=new Promise((ok,no)=>gzBuf('assets/real/creator/hero.glb?v=1').then(b=>new THREE.GLTFLoader().parse(b,'',g=>{const G={};g.scene.traverse(o=>{if(o.isSkinnedMesh)G[o.material.name]=o.geometry});ok(G)},no)).catch(no)));
-  const crTex=n=>CR.tx[n]||(CR.tx[n]=(()=>{const t=new THREE.TextureLoader().load('assets/real/creator/'+n+(typeof LITE!=='undefined'&&LITE?'-phone':'')+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t})());
   const part=m=>m.userData.fitPart||(m.userData.fitPart=m.roughness>.7?'body':'head');
   const keep=m=>m.userData.fit0||(m.userData.fit0={map:m.map,normalMap:m.normalMap,ns:m.normalScale.clone(),r:m.roughness,c:m.color.getHex()});
   // ---- body packs: loaded the first time anyone wears one; the body and head take its geometry and maps, and a hair mesh is added
   const PK={},PT={};
   const pkGeo=id=>PK[id]||(PK[id]=new Promise((ok,no)=>gzBuf('assets/real/bodies/'+id+'/hero.glb?v=2').then(b=>new THREE.GLTFLoader().parse(b,'',g=>{const G={};g.scene.traverse(o=>{if(o.isSkinnedMesh)G[o.material.name]=o.geometry});ok(G)},no)).catch(no)));
   const pkTex=(id,n)=>PT[id+n]||(PT[id+n]=(()=>{const t=new THREE.TextureLoader().load('assets/real/bodies/'+id+'/'+n+(typeof LITE!=='undefined'&&LITE?'-phone':'')+'.webp?v=2');t.flipY=false;t.anisotropy=8;return t})());
-  const hair=(root,ms,G,id)=>{let h=root.userData.fitHair;const bm=ms.find(o=>part(o.material)==='body');
-    if(!G||!G.hair||!bm){if(h)h.visible=false;return}
-    if(!h){const hm=new THREE.MeshStandardMaterial({alphaTest:.4,side:THREE.DoubleSide,roughness:.42,metalness:0,skinning:true});hm.onBeforeCompile=bm.material.onBeforeCompile;h=new THREE.SkinnedMesh(G.hair,hm);h.frustumCulled=false;h.castShadow=true;
-      bm.parent.add(h);h.bind(bm.skeleton,bm.bindMatrix);root.userData.fitHair=h}
-    h.geometry=G.hair;h.material.map=pkTex(id,'hair_c');h.material.needsUpdate=true;h.visible=true};
-  const hero=(root,f)=>{const want=f&&(f.hero||f.pack)||null,ms=[];root.userData.fitHero=want;root.traverse(o=>{if(o.isSkinnedMesh&&!o.material.isMeshBasicMaterial&&o!==root.userData.fitHair)ms.push(o)});
-    root.scale.setScalar(f&&f.sc||1);if(!(f&&f.pack))hair(root,ms,null);
-    if(f&&f.pack){const see=v=>ms.forEach(o=>o.visible=v);if(!root.userData.fitSeen)see(false);pkGeo(f.pack).then(G=>{if(root.userData.fitHero!==want)return;for(const o of ms){const m=o.material,pt=part(m);if(!G[pt])continue;const k=keep(m);if(!o.userData.fitG0)o.userData.fitG0=o.geometry;o.geometry=G[pt];
-        Object.assign(m,{map:pkTex(f.pack,pt+'_c'),normalMap:pkTex(f.pack,pt+'_n'),roughness:k.r,roughnessMap:null,metalness:0,metalnessMap:null,emissiveMap:null});m.normalScale.copy(k.ns);m.emissive.setHex(0);m.color.setHex(0xffffff);m.needsUpdate=true}
-      hair(root,ms,G,f.pack);root.userData.fitSeen=true;see(true)}).catch(e=>{console.warn('body pack',e);see(true)});return}
-    if(!want){for(const o of ms)if(o.userData.fitG0){o.geometry=o.userData.fitG0;o.userData.fitG0=null;const m=o.material,k=keep(m);
-      Object.assign(m,{map:k.map,normalMap:k.normalMap,roughness:k.r,roughnessMap:null,metalness:0,metalnessMap:null,emissiveMap:null});m.normalScale.copy(k.ns);m.emissive.setHex(0);m.color.setHex(k.c);m.needsUpdate=true}return}
-    crGeo().then(G=>{if(root.userData.fitHero!==want)return;for(const o of ms){const m=o.material,pt=part(m);if(!G[pt])continue;keep(m);if(!o.userData.fitG0)o.userData.fitG0=o.geometry;o.geometry=G[pt];
-      Object.assign(m,{map:crTex(pt+'_'+want),normalMap:crTex(pt+'_n'),roughness:1,roughnessMap:crTex(pt+'_r'),metalness:1,metalnessMap:crTex(pt+'_r'),emissiveMap:crTex(pt+'_e'),emissiveIntensity:1.8});
-      m.normalScale.set(1,-1);m.emissive.set(f.visor||'#ff2418');m.color.setHex(0xeeeef0);m.needsUpdate=true}}).catch(e=>console.warn('creator body',e))};
-  const wear=(root,mats,id,col)=>{const f=pick(id);for(const m of mats){if(m.isMeshBasicMaterial)continue;
-      if(part(m)==='body'){if(col&&!(f&&(f.hero||f.pack))){m.color.setHex(0xe6e6ea);if(!f||!f.c)m.color.lerp(col,.35)}set(m,f&&f.c?id:'')}else u(m).uFX.value.set(f&&f.suit?3:0,0,0,0)}
-    if(root){hero(root,f);gear(root,f)}};
-  const dress=(mats,id,col,root)=>wear(root,mats,id,col);
+  // what a pack has beyond a body and a head: hair (cut out of a picture), Icarus's robe and curls (plain cloth and hair, modelled)
+  const plain=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1,THREE.RGBAFormat);plain.needsUpdate=true; // the shared shader wants a picture
+  const EX={hair:{r:.42},curls:{r:.38,c:0x15110f},robe:{r:.82,c:0x1c1712}};
+  const extra=(root,ms,G,id)=>{const X=root.userData.fitX||(root.userData.fitX={}),bm=ms.find(o=>part(o.material)==='body');
+    for(const k in EX){let h=X[k];if(!G||!G[k]||!bm){if(h)h.visible=false;continue}
+      if(!h){const e=EX[k],hm=new THREE.MeshStandardMaterial({alphaTest:e.c?0:.4,side:THREE.DoubleSide,roughness:e.r,metalness:0,skinning:true,color:e.c||0xffffff,map:e.c?plain:null});hm.onBeforeCompile=bm.material.onBeforeCompile;h=new THREE.SkinnedMesh(G[k],hm);h.userData.fitX=1;h.frustumCulled=false;h.castShadow=true;bm.parent.add(h);h.bind(bm.skeleton,bm.bindMatrix);X[k]=h}
+      h.geometry=G[k];if(k==='hair'){h.material.map=pkTex(id,'hair_c');h.material.needsUpdate=true}h.visible=true}};
+  const hero=(root,f)=>{const ms=[];root.userData.fitHero=f.id;root.traverse(o=>{if(o.isSkinnedMesh&&!o.material.isMeshBasicMaterial&&!o.userData.fitX)ms.push(o)});root.scale.setScalar(f.sc);
+    const see=v=>ms.forEach(o=>o.visible=v);if(!root.userData.fitSeen)see(false);
+    pkGeo(f.pack).then(G=>{if(root.userData.fitHero!==f.id)return;for(const o of ms){const m=o.material,pt=part(m);if(!G[pt])continue;o.geometry=G[pt];
+        m.map=pkTex(pt==='body'?f.skin:f.pack,pt+'_c');m.normalMap=pkTex(f.pack,pt+'_n');m.color.setHex(0xffffff);m.needsUpdate=true}
+      extra(root,ms,G,f.pack);root.userData.fitSeen=true;see(true)}).catch(e=>{console.warn('body pack',e);see(true)})};
+  // wings: hung from the chest bone
+  const wing=(root,id)=>{const ch=bone(root,'chest');WINGS.wear(root,id||'',ch&&ch.b,ch&&local(ch))};
+  const wear=(root,mats,id)=>{const f=pick(id);for(const m of mats)if(!m.isMeshBasicMaterial)set(m,part(m)==='body'&&f.c?id:'');if(root)hero(root,f)};
+  const dress=(mats,id,root,w)=>{wear(root,mats,id);if(root)wing(root,w)};
   // the shader: decl goes after #include <common>, body after #include <map_fragment>, rough after #include <roughnessmap_fragment>
-  const decl='uniform vec3 uFA,uFB,uFC,uFP,uFS;uniform vec4 uFX;float fJ=0.,fS=0.,fH=0.,fL=0.;\n#define HAIRY 1.766';
+  const decl='uniform vec3 uFA,uFB,uFC,uFP,uFS;uniform vec4 uFX;float fJ=0.;';
   const body=`
-  if(uFX.x>1.5&&vBp.y>1.79&&vBp.z>.09)discard;
-  if(uFX.x>2.5&&vBp.y>HAIRY-.012*smoothstep(.12,.0,vBp.z)-.05*smoothstep(-.02,-.07,vBp.z)){float st=.78+.22*sin(vBp.x*1100.+vBp.z*420.+sin(vBp.y*300.)*2.);diffuseColor.rgb=diffuse*vec3(.034,.027,.022)*st;fS=.95;fH=1.;}
-  if(uFX.x>.5&&uFX.x<1.5&&uFX.y>2.5){vec3 t=texelColor.rgb,b=vBp;vec2 uv=vUv;float lum=dot(t,vec3(.3,.59,.11)),mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b)),sat=(mx-mn)/(mx+1e-4);
-   float side=min(1.,step(uv.x,.32)+step(.68,uv.x)),pants=side*step(uv.y,.43),skin=step(t.b*1.25,t.r)*step(.36,t.r),
-    shoe=(1.-skin)*side*step(.72,uv.y)*step(abs(uv.x-.5),.26)*step(.35,lum)*step(sat,.3),body=(1.-side)*(1.-skin),fr=body*step(.0,b.z),y=b.y,ax=abs(b.x);
-   // the V of the jacket: shirt and tie inside, peaked lapels round it, the shirt collar at the neck
-   float w=clamp((y-1.19)/.31,0.,1.)*.074,inV=fr*step(ax,w)*step(1.19,y)*step(y,1.54),col=fr*step(1.49,y)*step(ax,.08),
-    tw=y>1.452?.0165:mix(.0105,.0215,clamp((1.452-y)/.25,0.,1.)),tie=fr*step(ax,tw)*step(y,1.488)*step(1.2,y)*(1.-step(y,1.215)*step(.0,tw-ax-(1.215-y)*1.3)),
-    lw=w+.046+.012*smoothstep(1.43,1.46,y)*(1.-smoothstep(1.46,1.49,y)),lap=fr*(1.-inV)*step(ax,lw)*step(1.21,y)*step(y,1.51),
-    le=fr*step(1.21,y)*step(y,1.51)*(1.-smoothstep(.0015,.0035,abs(ax-lw))),
-    bt=fr*(1.-smoothstep(.0075,.0095,length(vec2(b.x,y-1.162))))+fr*(1.-smoothstep(.0075,.0095,length(vec2(b.x,y-1.078)))),
-    pk=fr*step(.082,b.x)*step(b.x,.128)*step(1.338,y)*step(y,1.352+.008*abs(sin(b.x*160.))),pw=fr*step(.078,b.x)*step(b.x,.132)*(1.-smoothstep(.001,.0022,abs(y-1.338)));
-   vec3 jk=uFA*(.94+.12*smoothstep(.05,.6,lum)),o=jk;
-   o=mix(o,uFB*(.92+.1*smoothstep(1.2,1.5,y)),max(inV,col));o=mix(o,uFC,tie);o=mix(o,uFA*1.32+.012,lap);o=mix(o,uFA*.45,max(le,pw));o=mix(o,vec3(.015),bt);o=mix(o,uFC*1.1,pk);
-   o=mix(o,uFP*(.9+.2*smoothstep(.05,.5,lum)),pants);o=mix(o,uFS*clamp(lum/.4,.6,1.4),shoe);o=mix(o,t,skin);diffuseColor.rgb=diffuse*o;fJ=(1.-skin)*(1.-pants*.4)*step(.01,uFX.w);fS=(1.-skin)*mix(.72,.95,max(inV,col));fL=lap*(1.-le);}
-  else if(uFX.x>.5&&uFX.x<1.5){vec3 t=texelColor.rgb;vec2 uv=vUv;float lum=dot(t,vec3(.3,.59,.11)),mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b)),sat=(mx-mn)/(mx+1e-4);
+  if(uFX.x>.5){vec3 t=texelColor.rgb;vec2 uv=vUv;float lum=dot(t,vec3(.3,.59,.11)),mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b)),sat=(mx-mn)/(mx+1e-4);
    float side=min(1.,step(uv.x,.32)+step(.68,uv.x)),pants=side*step(uv.y,.43),skin=step(t.b*1.25,t.r)*step(.36,t.r),
     shoe=(1.-skin)*side*step(.72,uv.y)*step(abs(uv.x-.5),.26)*step(.35,lum)*step(sat,.3),rest=(1.-pants)*(1.-skin)*(1.-shoe),
     blu=rest*smoothstep(1.2,1.8,t.b/(t.r+.03))*smoothstep(.3,.5,sat),dk=rest*(1.-blu)*(1.-smoothstep(.1,.2,mx)),lt=rest*(1.-blu)*(1.-dk)*smoothstep(.3,.45,lum);
@@ -3558,17 +3465,14 @@ const FIT=(()=>{
    if(uFX.y>1.5){vec2 g=vec2(uv.x+uv.y,uv.x-uv.y)*26.;vec2 f=fract(g);float se=min(min(f.x,1.-f.x),min(f.y,1.-f.y)),fw=1.-smoothstep(.15,.45,fwidth(g.x)),
      ln=(1.-smoothstep(0.,.07,se))*fw,pf=mix(1.,(.75+.35*smoothstep(.05,.25,se)),fw)*(1.-.6*ln);a=a*pf+uFC*ln*.35;lc*=pf;}
    vec3 o=t;o=mix(o,pc,pants);o=mix(o,sc,shoe);o=mix(o,a,blu);o=mix(o,dc,dk);o=mix(o,lc,lt);diffuseColor.rgb=diffuse*o;fJ=(blu+lt)*step(.01,uFX.w);}`;
-  const rough='\nroughnessFactor=mix(roughnessFactor,uFX.w,fJ);roughnessFactor=mix(roughnessFactor,.82,fH);roughnessFactor=mix(roughnessFactor,.26,fL);';
-  // the suit and hair smooth away most of the hoodie's and cap's relief (drawstrings, seams), keeping a little of the folds
-  const flat='\nnormal=normalize(mix(normal,geometryNormal,fS));';
-  // creator look, vertex side: the cap's shell is drawn in snug to the scalp and a little lower, so it reads as slicked-back hair, not a hat
-  const vglsl=s=>s.replace('#include <common>','#include <common>\nuniform vec4 uFX;').replace('#include <begin_vertex>',`#include <begin_vertex>
-  if(uFX.x>2.5&&position.y>1.742){float k=smoothstep(1.742,1.79,position.y);vec2 c=vec2(0.,.008);transformed.xz=c+(transformed.xz-c)*(1.-.12*k);transformed.y=1.742+(transformed.y-1.742)*mix(1.,.55,k);}`);
-  const glsl=s=>s.replace('#include <common>','#include <common>\n'+decl).replace('#include <map_fragment>','#include <map_fragment>\n'+body).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>'+rough).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+flat);
-  return{list,get:id=>by.get(id),u,set,dress,wear,glsl,vglsl}})();
+  const rough='\nroughnessFactor=mix(roughnessFactor,uFX.w,fJ);';
+  const glsl=s=>s.replace('#include <common>','#include <common>\n'+decl).replace('#include <map_fragment>','#include <map_fragment>\n'+body).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>'+rough);
+  // a copy of a body material (the arms in the driver's seat) takes the outfit's colours too
+  const look=(m,from)=>{const a=u(m),b=u(from);for(const k in b)a[k].value.copy(b[k].value)};
+  return{look,list,get:id=>by.get(id),u,set,dress,wear,wing,glsl}})();
 self.FIT=FIT;
 const heroSkin=n=>{const tx=f=>{const t=new THREE.TextureLoader().load('assets/real/hero/'+f+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t},m=new THREE.MeshStandardMaterial({map:tx(n+'_c'),normalMap:tx(n+'_n'),normalScale:new THREE.Vector2(.9,-.9),skinning:true,side:THREE.FrontSide,roughness:n==='head'?.62:.86,metalness:0,color:0xe6e6ea});
-  m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);q.vertexShader=FIT.vglsl(q.vertexShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWs,vBp;uniform vec3 uZen;uniform float uNight;'+SHF).replace('#include <map_fragment>','#include <map_fragment>\nfloat hl=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(n==='head'?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hl)*vec3(1.1,1.,.9),smoothstep(.26,.12,hl)*.85);':'')).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+  m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWs,vBp;uniform vec3 uZen;uniform float uNight;'+SHF).replace('#include <map_fragment>','#include <map_fragment>\nfloat hl=dot(diffuseColor.rgb,vec3(.3,.59,.11));').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {float s=shF(vWs+vec3(0.,.05,0.));reflectedLight.directDiffuse*=s;reflectedLight.directSpecular*=s;reflectedLight.indirectDiffuse*=.82+.18*normal.y;vec3 V=normalize(vViewPosition);reflectedLight.indirectDiffuse+=uZen*pow(1.-max(dot(V,normal),0.),4.)*.10;
     float up=dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.66,.38)*smoothstep(.2,.9,uNight)*(.22+.30*max(up,0.)+.10*(1.-abs(up)));}`)};return m};
 const heroLoad=G=>{G.scene.traverse(o=>{if(o.isSkinnedMesh){toDisplay(o.geometry);o.frustumCulled=false;const glow=/Visor/i.test(o.material.name);
@@ -4403,7 +4307,7 @@ const DRIVE=(()=>{
   const crash=v=>{if(v<6)return;noise(.3,Math.min(.4,v*.02),2400);if(me)me.shake=Math.min(1,v/20)};
   const bang=v=>{if(v>0)noise(1.6,.6*v,500)};
   // ---- the speedo, and holding the right side of a phone screen for the handbrake
-  const css=document.createElement('style');css.textContent=`#spd{display:none;position:fixed;z-index:2;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-width:84px;padding:6px 12px 2px;text-align:right;font:600 34px/1 var(--fh,Teko,Mukta,system-ui,sans-serif);letter-spacing:.03em;color:var(--ink,#111014);background:var(--paper,#fff6e0);border:3px solid var(--ink,#111014);box-shadow:3px 3px 0 var(--ink,#111014);pointer-events:none}#spd small{font-size:16px;margin-left:4px}#spd.hb{background:var(--yel,#ffd21f)}#spd.fire{background:#e8452c;color:#fff6e0}body.driving #spd{display:block}body.idle #spd,body.paused #spd{opacity:0}@media(pointer:coarse){#spd{font-size:26px;min-width:64px;padding:4px 8px 1px}}`;document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent=`#spd{display:none;position:fixed;z-index:2;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-width:84px;padding:6px 12px 2px;text-align:right;font:600 34px/1 var(--fh,Teko,Mukta,system-ui,sans-serif);letter-spacing:.03em;color:var(--ink,#111014);background:var(--paper,#fff6e0);border:3px solid var(--ink,#111014);box-shadow:3px 3px 0 var(--ink,#111014);pointer-events:none}#spd small{font-size:16px;margin-left:4px}#spd.hb{background:var(--yel,#ffd21f)}#spd.fire{background:#e8452c;color:#fff6e0}body.driving #spd{display:block}body.driving #ask{left:max(18px,env(safe-area-inset-left));transform:none;bottom:max(18px,env(safe-area-inset-bottom))}body.driving #here{bottom:auto!important;top:max(14px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));right:auto;text-align:left}body.pov #spd{display:none!important}body.pov #mini{visibility:hidden}body.idle #spd,body.paused #spd{opacity:0}@media(pointer:coarse){#spd{font-size:26px;min-width:64px;padding:4px 8px 1px}}`;document.head.appendChild(css);
   const spdEl=document.createElement('div');spdEl.id='spd';document.body.appendChild(spdEl);let spdT='';
   // phones: slide or tap the pad on the left to steer (how far is how hard), hold Go or Brake on the right (Brake backs up once you've
   // stopped), hold Drift to slide. Each finger is tracked on its own; the rest of the screen still turns the camera.
@@ -4427,9 +4331,76 @@ const DRIVE=(()=>{
   // material, so nobody else's car changes), the gauges light up, and in the showroom cars the steering wheel turns with you.
   // The downloaded traffic cars have no cabin of their own, so they get the Blender cockpit (dash, wheel, seats), sized to fit.
   let pov=false;try{pov=localStorage.getItem('mdPov')==='1'}catch(_){}
-  const SEE='uniform float uPov;',seeIn=m=>{if(!m||!m.isShaderMaterial||m.userData.see)return m;let f=m.fragmentShader;
+  // ---- inside the car (blender/real_cabin.js, put into real_drive.js by blender/patch_drive.py): what you see from the driver's seat, for
+  // every car. The cabin's materials get their own colours, grain and light from the windows; the two blank screens become a live
+  // instrument panel and a map; the mirrors show the road going away behind; your own forearms and hands, in what you are wearing, hold
+  // the wheel and turn it. CAB.on(k, eye, steer) builds it, CAB.tick(M, ...) places it, CAB.off() takes it away.
+  const CAB=(()=>{let G=null,A=[],cur=null,dist=0,dt8=0;const V=(x,y,z)=>new THREE.Vector3(x,y,z),K={};
+    // where the screens and mirrors are, read from the model once: the gauge-coloured faces, the glass of the door mirrors, the block under the roof
+    const scan=(k,g,e)=>{if(K[k])return K[k];const P=g.attributes.position.array,U=g.attributes.uv.array,I=g.index&&g.index.array,n=I?I.length:P.length/3,S=[],mk=()=>({a:V(9,9,9),b:V(-9,-9,-9),n:0}),dr=mk(),ps=mk(),mid=mk(),p=[V(),V(),V()],t=V(),q=V(),N=V();
+      const grow=(o,v)=>{for(const x of p){o.a.min(x);o.b.max(x)}o.n++};
+      for(let i=0;i<n;i+=3){const j=[0,1,2].map(q=>I?I[i+q]:i+q),id=Math.floor(U[j[0]*2]*16);p.forEach((v,q)=>v.fromArray(P,j[q]*3));const cx=(p[0].x+p[1].x+p[2].x)/3,cy=(p[0].y+p[1].y+p[2].y)/3,cz=(p[0].z+p[1].z+p[2].z)/3;
+        if(id===14){t.subVectors(p[1],p[0]);q.subVectors(p[2],p[0]);N.crossVectors(t,q).normalize();if(N.z>0)N.negate();let s=S.find(s=>Math.abs(s.x-cx)<.2);if(!s)S.push(s={...mk(),x:cx,N:N.clone()});grow(s)}
+        else if(id===2&&Math.abs(cx)>.84&&cy>e.y-.32&&cy<e.y+.08&&cz>e.z+.3&&cz<e.z+1.0){t.subVectors(p[1],p[0]);q.subVectors(p[2],p[0]);N.crossVectors(t,q);if(Math.abs(N.z)>.8*N.length()&&N.length()>2e-4)grow(cx<0?dr:ps)}
+        else if(Math.abs(cx)<.17&&cy>e.y+.07&&cy<e.y+.42&&cz>e.z+.25&&cz<e.z+.85&&(id===8||id===9||id===3||id===2)&&Math.max(p[0].x,p[1].x,p[2].x)-Math.min(p[0].x,p[1].x,p[2].x)<.3)grow(mid)}
+      S.sort((a,b)=>a.x-b.x);return K[k]={S,dr,ps,mid}};
+    const D=document,cv=(w,h)=>{const c=D.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return{c,g:c.getContext('2d'),t}};
+    let T1=null,T2=null;
+    // the instrument panel: everything that matters above the rim of the wheel. Revs along the top, speed in the middle, gear left, condition right
+    const gauge=(sp,rev,gear,hp)=>{const{g,t}=T1,W=640,H=230;const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0b1120');gr.addColorStop(1,'#1c2947');g.fillStyle=gr;g.fillRect(0,0,W,H);
+      for(let i=0;i<32;i++){const f=i/32;g.fillStyle=f<rev?f>.82?'#ff4b3a':'#ffd21f':'#2b3858';g.fillRect(18+i*19,12,14,i%4?16:24)}
+      g.textBaseline='alphabetic';g.textAlign='center';g.fillStyle='#ffffff';g.font='600 176px Teko,sans-serif';g.fillText(sp,W/2,170);g.fillStyle='#a9bbdf';g.font='600 36px Teko,sans-serif';g.fillText('km/h',W/2,208);
+      g.fillStyle='#ffd21f';g.font='600 130px Teko,sans-serif';g.fillText(gear,84,152);
+      g.fillStyle='#a9bbdf';g.font='600 38px Teko,sans-serif';g.fillText('CAR',W-84,86);g.fillStyle='#2b3858';g.fillRect(W-144,100,120,30);g.fillStyle=hp<.35?'#ff4b3a':'#5fe08a';g.fillRect(W-144,100,120*hp,30);t.needsUpdate=true};
+    // the centre screen: the game's own map, the time and where you are
+    const nav=()=>{const{g,t}=T2,W=640,H=350,m=D.querySelector('#mini canvas'),h=D.querySelector('#here b');g.fillStyle='#10131b';g.fillRect(0,0,W,H);
+      if(m&&m.width>10){const s=Math.min(m.width,m.height);g.imageSmoothingQuality='high';g.drawImage(m,0,(m.height-s*.72)/2,s,s*.72,0,0,W*.72,H)}
+      g.fillStyle='#141927';g.fillRect(W*.72,0,W*.28,H);g.textAlign='center';g.fillStyle='#fff6e0';g.font='600 92px Teko,sans-serif';const x=W*.86,hr=hourNow(),hh=Math.floor(hr)%24,mm=Math.floor(hr%1*60);g.fillText((hh%12||12)+':'+String(mm).padStart(2,'0'),x,84);g.font='600 38px Teko,sans-serif';g.fillStyle='#a9bbdf';g.fillText(hh<12?'AM':'PM',x,122);
+      g.fillStyle='#ffd21f';g.font='600 44px Teko,sans-serif';const w=(h&&h.textContent||'Mumbai').split(' ');w.slice(0,3).forEach((q,i)=>g.fillText(q,x,200+i*44));g.fillStyle='#4c5a7a';g.fillRect(W*.75,146,W*.22,3);t.needsUpdate=true};
+    // a mirror: sky, a skyline, and the road with its lines running away from you, all from the hour's own colours
+    const mm=new THREE.ShaderMaterial({uniforms:{...U,uD:{value:0},uA2:{value:0}},side:THREE.DoubleSide,vertexShader:`varying vec2 vQ;varying float vO;attribute float aO;void main(){vQ=uv;vO=aO;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`uniform vec3 uZen,uHor,uAmb,uSunCol;uniform float uD,uNight,uA2;varying vec2 vQ;varying float vO;${NOISE}
+       void main(){vec2 q=vec2((vQ.x-.5)*2.+vO+uA2,vQ.y-.52);float n=smoothstep(.2,.9,uNight);vec3 c=mix(uHor,uZen,smoothstep(0.,.7,q.y)),L=uAmb*1.1+uSunCol*.4*(1.-n);
+        float b=.05+.16*floor(fract(sin(floor(q.x*9.)*41.7)*437.5)*4.)/4.+.10*smoothstep(.15,1.2,abs(q.x-vO*.3));if(q.y>0.&&q.y<b){vec2 w=vec2(q.x*54.,q.y*62.);c=vec3(.50,.42,.34)*L*(.65+.35*step(.45,fract(w.x))*step(.4,fract(w.y)));c+=vec3(1.,.66,.3)*n*step(.62,fract(sin(dot(floor(w),vec2(12.9,78.2)))*43758.5))*step(.45,fract(w.x))*step(.4,fract(w.y))*.9;}
+        if(q.y<=0.){float z=.16/max(-q.y,.004),x=q.x*z*2.2;vec3 r=vec3(.17,.165,.17)*(.9+.2*vn(vec2(x*3.,z*3.-uD*.4)));float f=fract((z*3.1-uD)/9.);r=mix(r,vec3(.80),step(abs(x-.55),.035)*step(.5,f)*exp(-z*.05));r=mix(r,vec3(.80),step(abs(x+1.6),.04)+0.);r=mix(r,vec3(.17,.27,.10)*(.7+.5*vn(vec2(x*6.,z*4.-uD))),step(1.9,abs(x-.1)));c=r*L+vec3(1.,.6,.25)*n*.05;c=mix(c,uHor,smoothstep(3.,40.,z)*.6);}
+        vec2 e=abs(vQ-.5)*2.;c*=.86*(1.-.5*pow(max(e.x,e.y),14.));gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(1.6)),1.);}`});
+    const plane=(w,h,p,N,m,o)=>{const g=new THREE.PlaneGeometry(w,h);if(o!=null)g.setAttribute('aO',new THREE.BufferAttribute(new Float32Array(4).fill(o),1));const q=new THREE.Mesh(g,m),z=N.clone().normalize(),x=V(0,1,0).cross(z).normalize(),y=z.clone().cross(x);q.matrixAutoUpdate=false;q.matrix.makeBasis(x,y,z).setPosition(p);q.frustumCulled=false;q.userData.noCast=true;return q};
+    // ---- the arms: cut from the body you are wearing, straight from its rest pose, the fingers rolled round the rim. In that pose the arm hangs down,
+    // fingers down, palm to the thigh. f: elbow to fingers, n: out of the palm, a: across the knuckles
+    const arm=(sd,src)=>{const g=src.geometry,P=g.attributes.position,Q=g.attributes.normal,T=g.attributes.uv,J=g.attributes.skinIndex,W=g.attributes.skinWeight,B=src.skeleton.bones.map(b=>b.name),I=g.index,ok=new Set(['L','R'].filter(s=>s===sd).flatMap(s=>[B.indexOf('fore'+s),B.indexOf('hand'+s)])),s=sd==='L'?1:-1;
+      const E=V(.249*s,1.165,-.004),H=V(.291*s,.893,.042),f=H.clone().sub(E).normalize(),n=V(-s,0,0);n.addScaledVector(f,-n.dot(f)).normalize();const a=f.clone().cross(n),wt=i=>{let w=0;for(const c of['getX','getY','getZ','getW'])if(ok.has(J[c](i)))w+=W[c](i);return w},Ps=[],Ns=[],Uv=[],p=V(),nn=V(),d0=.062,r=.0285;
+      const put=i=>{p.fromBufferAttribute(P,i).sub(H);nn.fromBufferAttribute(Q,i);const d=p.dot(f),h=p.dot(n),b=p.dot(a),nf=nn.dot(f),nh=nn.dot(n),nb=nn.dot(a);let F=d,N=h,mf=nf,mn=nh;if(d>d0){const ph=Math.min(2.75,(d-d0)/(r+.004)),R=r-h;F=d0+Math.sin(ph)*R;N=r-Math.cos(ph)*R;mf=nf*Math.cos(ph)-nh*Math.sin(ph);mn=nf*Math.sin(ph)+nh*Math.cos(ph)}Ps.push(b,N,F);Ns.push(nb,mn,mf);Uv.push(T.getX(i),T.getY(i))};
+      const c=I?I.count:P.count;for(let i=0;i<c;i+=3){const j=[0,1,2].map(q=>I?I.getX(i+q):i+q);if(j.every(x=>wt(x)>.5))j.forEach(put)}
+      if(!Ps.length)return null;const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(Ps,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(Ns,3));o.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));
+      const m0=src.material,m=new THREE.MeshStandardMaterial({map:m0.map,normalMap:m0.normalMap,normalScale:m0.normalScale.clone(),roughness:m0.roughness,metalness:0,side:THREE.DoubleSide,color:0xffffff});const ob=m0.onBeforeCompile;m.onBeforeCompile=function(q){ob.call(this,q)};if(FIT.look)FIT.look(m,m0);
+      const q=new THREE.Mesh(o,m);q.matrixAutoUpdate=false;q.frustumCulled=false;q.userData={noCast:true,s,d0,r};return q};
+    const on=(k,g,e,st,base)=>{off();if(!T1){T1=cv(640,230);T2=cv(640,350)}const I=scan(k,g,e);G=new THREE.Group();G.matrixAutoUpdate=false;cur={k,e,st,base};
+      const sc=[];I.S.slice(0,2).forEach((s,i)=>{const w=s.b.x-s.a.x,h=Math.hypot(s.b.y-s.a.y,i?s.b.z-s.a.z:0),p=s.a.clone().add(s.b).multiplyScalar(.5).addScaledVector(s.N,.014),m=new THREE.MeshBasicMaterial({map:(i?T2:T1).t});G.add(plane(w*.97,h*.95,p,s.N,m));sc.push(m)});cur.sc=sc;
+      const fc=(b,o,yaw)=>{if(b.n<2)return;const w=b.b.x-b.a.x,h=b.b.y-b.a.y;if(w<.05||h<.03||w>.45)return;const p=b.a.clone().add(b.b).multiplyScalar(.5);p.z=b.a.z-.006;const m=plane(w*.93,h*.90,p,V(yaw,0,-1),mm,o);G.add(m)};fc(I.dr,-.55,.10);fc(I.ps,.55,-.10);if(I.mid.n>1){const b=I.mid,x=(b.a.x+b.b.x)/2,hw=Math.min(.115,(b.b.x-b.a.x)*.42);b.a.x=x-hw;b.b.x=x+hw}fc(I.mid,0,-.04);
+      const bm=HA.meshes.find(o=>o.material.map&&o.material.roughness>.7&&!o.material.isMeshBasicMaterial);if(bm&&st)for(const sd of['L','R']){const m=arm(sd,bm);if(m){A.push(m);G.add(m)}}
+      scene.add(G);dt8=0};
+    const off=()=>{if(!G)return;scene.remove(G);G.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==mm)o.material.dispose()});G=null;A=[];cur=null};
+    const g1=V(),t1=V(),f1=V(),n1=V(),el=V(),ct=V(),m1=new THREE.Matrix4(),q1=new THREE.Quaternion(),zz=V(0,0,1);
+    const tick=(M,c,dt,sp)=>{if(!G)return;G.matrix.copy(M);if(cur.base)G.matrix.multiply(cur.base);G.matrixWorldNeedsUpdate=true;dist+=(c.vf||0)*dt;mm.uniforms.uD.value=dist*.9%900;mm.uniforms.uA2.value+=((c.yr||0)*.5-mm.uniforms.uA2.value)*Math.min(1,dt*4);
+      const nt=U.uNight.value;for(const m of cur.sc)m.color.setScalar(.95-.35*nt);
+      if((dt8-=dt)<0){dt8=.1;const v=Math.round(sp*3.6),gr=Math.abs(c.vf||0)<.3?'P':c.vf<0?'R':'D',step=11,rv=Math.min(1,.14+(sp%step)/step*.62+Math.min(.2,sp/200));gauge(v,sp<.3?.12:rv,gr,Math.max(0,c.hp/1000));if((cur.n=(cur.n||0)+1)%3===1)nav()}
+      // hands at ten to three; they go round with the wheel as far as arms do, then let it slide through
+      const s=cur.st,turn=cur.base?0:-(c.st||0)*2.2,T=Math.max(-.95,Math.min(.95,turn));for(const m of A){const u=m.userData,th=(u.s>0?.52:Math.PI-.52)+T,R=s.R;ct.set(Math.cos(th)*R,Math.sin(th)*R,0).applyQuaternion(s.quat).add(s.pos);t1.set(-Math.sin(th),Math.cos(th),0).applyQuaternion(s.quat);
+        el.set(cur.e.x+u.s*.34,cur.e.y-.66,cur.e.z+.10);f1.subVectors(ct,el).normalize();f1.addScaledVector(t1,-f1.dot(t1)).normalize();n1.crossVectors(t1,f1);g1.subVectors(s.pos,ct);if(n1.dot(g1)<0){t1.negate();n1.negate()}
+        // (a, n, f) are the hand's own axes; the middle of the curl sits on the rim
+        m1.makeBasis(t1,n1,f1);if(m1.determinant()<0)m1.makeBasis(t1.negate(),n1,f1);g1.set(0,u.r,u.d0).applyMatrix4(m1);m.matrix.copy(m1).setPosition(ct.sub(g1));m.matrixWorldNeedsUpdate=true}};
+    // the cabin's own look, added to the car's shader while you sit in it: colours by part, grain, light from the windows, the panel's glow at night
+    const SKIN=`if(uPov>.5&&pt<.5&&gs<.5){float id=floor(vT.x*16.);vec3 b=d0;float gr=0.,ro2=ro;
+      if(id==12.){b=vec3(.46,.26,.15);gr=.30;ro2=.5;}else if(id==13.||id==3.){b=vec3(.135,.135,.15);gr=.22;ro2=.7;}else if(id==15.){b=vec3(.42,.40,.37);gr=.35;ro2=.95;}else if(id==8.||id==9.){b=vec3(.105,.105,.118);gr=.12;ro2=.45;}
+      if(id==12.||id==13.||id==15.||id==3.||id==8.||id==9.){float q=vn(vCb.xz*430.+vCb.y*310.)*.6+vn(vCb.yx*210.+vCb.z*190.)*.4;b*=1.+gr*(q-.5)*1.6;vec3 e=envR(R,S,uNight);float up=.62+.38*N.y,fw=max(dot(N,vF1),0.);
+       c=LIN(b*(uAmb*(up+.45*fw)*1.05+vec3(.05)+uSunCol*(max(dot(N,S),0.)*1.35*sh+.10)));c+=e*(1.-ro2)*(.03+.22*pow(1.-nv,5.));c+=LIN(uSunCol)*pow(max(dot(R,S),0.),mix(8.,60.,1.-ro2))*(1.-ro2)*.35*sh;
+       float gd=distance(vCb,uGl);c+=LIN(b)*vec3(.55,.75,1.)*smoothstep(.2,.9,uNight)*.9/(1.+gd*gd*16.);c+=LIN(b)*vec3(1.,.62,.3)*smoothstep(.2,.9,uNight)*.10;}
+      else if(id==2.||id==10.)c*=.72;}`;
+    return{on,off,tick,SKIN,get in(){return!!G}}})();
+  const SEE='uniform float uPov;uniform vec3 uGl;varying vec3 vCb,vF1;',seeIn=m=>{if(!m||!m.isShaderMaterial||m.userData.see)return m;let f=m.fragmentShader;
     if(f.indexOf('nv=max(dot(N,V),0.);')<0||f.indexOf('gl_FragColor=vec4(c,1.);')<0)return m;
-    f=SEE+f.replace('nv=max(dot(N,V),0.);','nv=max(dot(N,V),0.);if(uPov>.5&&gs>.5)discard;').replace('gl_FragColor=vec4(c,1.);','c+=LIN(d0)*uPov*(1.-step(.016,abs(vT.x-.90625)))*.3;gl_FragColor=vec4(c,1.);');
+    f=SEE+f.replace('nv=max(dot(N,V),0.);','nv=max(dot(N,V),0.);if(uPov>.5&&gs>.5)discard;').replace('gl_FragColor=vec4(c,1.);',CAB.SKIN+'gl_FragColor=vec4(c,1.);');
+    m.vertexShader=m.vertexShader.replace('varying vec3 vW,','varying vec3 vCb,vF1;varying vec3 vW,').replace('vH=position.y;','vH=position.y;vCb=position;vF1=normalize(mat3(modelMatrix)*'+(m.vertexShader.indexOf('USE_INSTANCING')>0?'\n#ifdef USE_INSTANCING\nmat3(instanceMatrix)*\n#endif\n':'')+'vec3(0.,0.,1.));');m.uniforms.uGl={value:new THREE.Vector3(-.4,1.,.5)};
     m.fragmentShader=f;m.uniforms.uPov={value:0};m.userData.see=1;m.needsUpdate=true;return m};
   let ST=null,CK=null;const cm4=new THREE.Matrix4(),e4=new THREE.Vector3(),q4=new THREE.Quaternion(),zq=new THREE.Quaternion(),Z1=new THREE.Vector3(0,0,1),s4=new THREE.Vector3(1,1,1);
   const eyeOf=M=>{if(M.eye)return M.eye;const L=LK(M)&&LUX.eye&&LUX.eye(LK(M));if(L)return M.eye=L;const E=ext(M);return new THREE.Vector3(-E.hw*.42,E.top*.80,E.cz+E.hl*.06)};
@@ -4438,14 +4409,20 @@ const DRIVE=(()=>{
     const had=!!c.own,O=own(c);if(!had&&!fresh)dent(c);if(!O.base)seeIn(O.mat);if(O.mat.uniforms&&O.mat.uniforms.uPov)O.mat.uniforms.uPov.value=1;
     const sm=LK(c.M)&&LUX.steer&&LUX.steer(LK(c.M));if(sm){ST=new THREE.Mesh(sm.geo,seeIn(LUX.mat(vehMat('Car')).clone()));ST.userData.s=sm;ST.matrixAutoUpdate=false;ST.frustumCulled=false;scene.add(ST)}
     else if(!LK(c.M)&&LUX.cockpit&&LUX.cockpit()){const k=LUX.cockpit(),E=ext(c.M),s=Math.min(1.15,Math.max(.75,(E.hw*2-.1)/k.w));CK=new THREE.Mesh(k.geo,seeIn(LUX.mat(vehMat('Car')).clone()));CK.userData={s,o:eyeOf(c.M).clone().sub(k.eye.clone().multiplyScalar(s))};CK.matrixAutoUpdate=false;CK.frustumCulled=false;scene.add(CK)}
-    for(const x of[ST,CK])if(x&&x.material.uniforms.uPov)x.material.uniforms.uPov.value=1;look.pitch=.2};
-  const outside=c=>{if(c&&c.own&&c.own.mat&&c.own.mat.uniforms&&c.own.mat.uniforms.uPov)c.own.mat.uniforms.uPov.value=0;for(const x of[ST,CK])if(x){scene.remove(x);x.material.dispose()}ST=CK=null};
+    for(const x of[ST,CK])if(x&&x.material.uniforms.uPov)x.material.uniforms.uPov.value=1;look.pitch=.2;
+    // screens, mirrors and hands: from the car's own cabin, or the shared cockpit fitted into it
+    {const k=LK(c.M),h=k&&LUX.hi(k);if(h&&sm)CAB.on(k,h,LUX.eye(k),{pos:sm.pos,quat:sm.quat,R:.192});else if(CK){const u=CK.userData,kc=LUX.cockpit();CAB.on('cockpit',kc.geo,kc.eye,{pos:new THREE.Vector3(-.41,.91,.73),quat:new THREE.Quaternion(.19,0,0,.98).normalize(),R:.208},new THREE.Matrix4().makeScale(u.s,u.s,u.s).setPosition(u.o))}
+      document.body.classList.add('pov')}};
+  const outside=c=>{CAB.off();document.body.classList.remove('pov');if(c&&c.own&&c.own.mat&&c.own.mat.uniforms&&c.own.mat.uniforms.uPov)c.own.mat.uniforms.uPov.value=0;for(const x of[ST,CK])if(x){scene.remove(x);x.material.dispose()}ST=CK=null};
+  const HD2={x:0,z:0,t:0,p:0};
   const seat=(c,dt,sp,str)=>{const M=carM(c),e=e4.copy(eyeOf(c.M)).applyMatrix4(M);
     // head: look.yaw behind the car means straight ahead; look.pitch .2 means level
-    const hy=Math.atan2(Math.sin(look.yaw-c.a-Math.PI),Math.cos(look.yaw-c.a-Math.PI)),hp=Math.max(-.6,Math.min(.5,(look.pitch-.2)*.8))+.06;
+    const hy=Math.atan2(Math.sin(look.yaw-c.a-Math.PI),Math.cos(look.yaw-c.a-Math.PI))-HD2.t,hp=Math.max(-.6,Math.min(.5,(look.pitch-.2)*.8))+.035;
+    // the head: thrown a little outwards in a corner, forward under the brakes, eyes into the turn, a hum from the road
+    {const f=Math.min(1,dt*5),cl2=(v,m)=>Math.max(-m,Math.min(m,v)),q=Math.min(1,sp/12);HD2.x+=(cl2(-(c.yr||0)*(c.vf||0)*.0042,.055)-HD2.x)*f;HD2.z+=(cl2(-(c.ac||0)*.0035,.05)-HD2.z)*f;HD2.t+=((c.st||0)*.13*q-HD2.t)*f;HD2.p+=dt*(6+sp*1.7);e4.copy(eyeOf(c.M));e4.x+=HD2.x;e4.z+=HD2.z+.03;e4.y+=.025+Math.sin(HD2.p)*Math.sin(HD2.p*.37)*Math.min(.0028,sp*.00011);e4.applyMatrix4(M)}
     dv2.set(Math.sin(hy)*Math.cos(hp),-Math.sin(hp),Math.cos(hy)*Math.cos(hp)).transformDirection(M);cam.position.copy(e);aim2.copy(e).add(dv2);
     if(c.shake>0){c.shake=Math.max(0,c.shake-dt*2.5);const s=c.shake*.06;aim2.x+=(Math.random()-.5)*s;aim2.y+=(Math.random()-.5)*s}cam.lookAt(aim2);
-    cam.fov+=(66+Math.min(10,sp*.2)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
+    CAB.tick(M,c,dt,sp);cam.fov+=(68+Math.min(9,sp*.2)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
     if(ST){const s=ST.userData.s;zq.setFromAxisAngle(Z1,-(c.st||0)*2.2);q4.copy(s.quat).multiply(zq);ST.matrix.compose(s.pos,q4,s4).premultiply(M);ST.matrixWorldNeedsUpdate=true}
     if(CK){const u=CK.userData;CK.matrix.makeScale(u.s,u.s,u.s).setPosition(u.o).premultiply(M);CK.matrixWorldNeedsUpdate=true}};
   const povTog=()=>{pov=!pov;try{localStorage.setItem('mdPov',pov?'1':'0')}catch(_){}if(me){outside(me);if(pov)inside(me);else{look.dist=Math.max(6.5,Math.min(20,ext(me.M).hl*2.7+1.6));me.cd=null}}toast(pov?'Driver\'s seat. V for the chase camera.':'Chase camera. V for the driver\'s seat.')};
@@ -4595,7 +4572,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};self.NETTX=tx;
   const url=()=>{const u=new URL(base,location.href);if(!/\/ws$/.test(u.pathname))u.pathname=u.pathname.replace(/\/$/,'')+'/ws';if(room)u.searchParams.set('room',room);if(SOCIAL.me.tag)u.searchParams.set('name',SOCIAL.me.tag);return u.href};
   // tell the room who you are: your tag (checked with Supabase when signed in) and, if you chose to, your socials
-  const intro=async()=>{{const ck=self.STORE&&STORE.key();if(ck)tx({t:'creator',key:ck})}tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{},o:FIT.mine?FIT.mine():''});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
+  const intro=async()=>{{const ck=self.STORE&&STORE.key();if(ck)tx({t:'creator',key:ck})}tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{},o:FIT.mine?FIT.mine():'',w:FIT.wings?FIT.wings():''});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
   // ---- canvas sprites: the gamer tag, and a speech bubble
   // with the comic look on (body.comic) the tag is a yellow caption box and the bubble an inked speech balloon (blender/patch_comicui.py)
   const CO=()=>true,INK='#17131f';
@@ -4639,7 +4616,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     const mixer=new THREE.AnimationMixer(sc),acts={};HA.G.animations.forEach(c=>{const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Idle'?1:0);acts[c.name]=a});
     const t=sprite(),bb=sprite();
     const r=new THREE.Mesh(rope.geometry,rope.material);r.visible=false;G.add(root,r);
-    FIT.dress(mats,p.o,col,sc);const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;tag(p);if(p.said&&performance.now()/1000<p.said.until)bubble(bb,p.said.text);return av};
+    sc.userData.acts=acts;FIT.dress(mats,p.o,sc,p.w);const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;tag(p);if(p.said&&performance.now()/1000<p.said.until)bubble(bb,p.said.text);return av};
   const drop=id=>{const p=P.get(id);if(!p)return;if(p.av){const a=p.av;G.remove(a.root,a.rope);OV.remove(a.tag,a.bub);a.mats.forEach(m=>m.dispose());[a.tag,a.bub].forEach(s=>{s.material.map&&s.material.map.dispose();s.material.dispose()});a.mixer.stopAllAction()}P.delete(id)};
   const add=(id,nm,v,s)=>{let p=P.get(id);if(!p){p={id,name:nm||'Player '+id,v:!!v,s:s&&typeof s==='object'?s:{},col:COL[id%COL.length],snaps:[],last:0,av:null,cur:null,d2:0,said:null};P.set(id,p)}
     else if(nm&&(nm!==p.name||!!v!==p.v)){p.name=nm;p.v=!!v;if(p.av)tag(p)}return p};
@@ -4667,15 +4644,15 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     if(!Number.isFinite(s.x+s.y+s.z+s.ax+s.ay+s.az)||Math.abs(s.x)+Math.abs(s.z)>1e5||Math.abs(s.y)>1e4)return;const p=add(id,'');p.snaps.push(s);if(p.snaps.length>10)p.snaps.shift();p.last=s.t;MOVES.got(p,s)};
   // ---- connection: opens once you start roaming, closes while the page is hidden, comes back with growing waits
   const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
-  const dress=(p,o)=>{if(!p)return;p.o=str(o,20);if(p.av)FIT.dress(p.av.mats,p.o,new THREE.Color(p.col),p.av.sc)};
+  const dress=(p,o,w)=>{if(!p)return;p.o=str(o,20);p.w=str(w,20);if(p.av)FIT.dress(p.av.mats,p.o,p.av.sc,p.w)};
   const connect=()=>{let w;try{w=new WebSocket(url())}catch(_){retryAt=performance.now()+3e4;return}ws=w;w.binaryType='arraybuffer';
     w.onopen=()=>{wait=1};
     w.onmessage=e=>{if(ws!==w)return;if(typeof e.data!=='string'){recv(e.data);return}let m;try{m=JSON.parse(e.data)}catch(_){return}if(!m||typeof m!=='object')return;
-      if(m.t==='hi'){me=m.id;clear();(Array.isArray(m.peers)?m.peers:[]).forEach(q=>dress(add(q.id,str(q.name,16),q.v,q.s),q.o));intro();SOCIAL.connected();VOICE.hi(m.peers)}
-      else if(m.t==='join')dress(add(m.id,str(m.name,16),m.v,m.s),m.o);
+      if(m.t==='hi'){me=m.id;clear();(Array.isArray(m.peers)?m.peers:[]).forEach(q=>dress(add(q.id,str(q.name,16),q.v,q.s),q.o,q.w));intro();SOCIAL.connected();VOICE.hi(m.peers)}
+      else if(m.t==='join')dress(add(m.id,str(m.name,16),m.v,m.s),m.o,m.w);
       else if(m.t==='leave'){drop(m.id);SOCIAL.left(m.id);VOICE.left(m.id)}
       else if(m.t==='name')add(m.id,str(m.name,16),m.v);
-      else if(m.t==='profile'){const p=P.get(m.id);if(p){p.s=m.s&&typeof m.s==='object'?m.s:{};dress(p,m.o)}}
+      else if(m.t==='profile'){const p=P.get(m.id);if(p){p.s=m.s&&typeof m.s==='object'?m.s:{};dress(p,m.o,m.w)}}
       else if(m.t==='rtc'||m.t==='voice')VOICE.msg(m);
       else if(m.t==='fire'&&P.has(m.id)&&[m.x,m.y,m.z,m.a].every(Number.isFinite)&&Math.hypot(m.x-hero.position.x,m.z-hero.position.z)<2500)FW.play(m.k,m,m.a);
       else if(m.t==='chat'&&typeof m.text==='string')say(m.id,m.text.slice(0,120));
@@ -5364,7 +5341,7 @@ ren.setAnimationLoop(()=>{if(fSkip())return;const dt=Math.min(clk.getDelta(),.05
   if(!walk.on)ctl.update();
   const fd=.4*FOGD/(1+Math.max(0,cam.position.y)/600);U.uFogD.value=fd;scene.fog.density=fd;
   if(!walk.on){sunL.position.copy(ctl.target).addScaledVector(U.uSun.value,100);sunL.target.position.copy(ctl.target)}
-  if(treeLOD)treeLOD();if(streetLOD)streetLOD();RAG.step(dt);if(crowd)crowd(dt);if(mdPeople)mdPeople(dt);if(birds)birds(Math.min(dt,.05),performance.now()/1e3);phys(dt);FW.tick(dt);
+  if(treeLOD)treeLOD();if(streetLOD)streetLOD();RAG.step(dt);if(crowd)crowd(dt);if(mdPeople)mdPeople(dt);if(birds)birds(Math.min(dt,.05),performance.now()/1e3);phys(dt);FW.tick(dt);WINGS.tick(dt);
   {const nr=walk.on||cam.position.y<600;for(const m of details)m.visible=nr}
   sky.position.copy(cam.position);post();drawLabels()});
 
@@ -5629,12 +5606,12 @@ const tick=()=>{if(!mk){looping=false;pinEl.hidden=true;return}requestAnimationF
 {
 // the game's main script is one block, so its parts come through self (set by blender/patch_style.py)
 const FIT=self.FIT,{HA,walk,look,cam,cv}=self.MDX;
-const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars'],['fire','Fireworks']],items=[],subs={},CARS=self.MD_CARS;
-const KEEP={'him-tee':'Plain dark tee','him-smart':'Grey blazer, open shirt','him-denim':'Easy everyday denim','him-track':'Full kit, boots and all','him-suit':'Black suit, red tie',noirquilt:'Quilted black, gold trim',
-  'her-tee':'Grey tee and jeans',her:'Zip hoodie and shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt',
-  'creator-regent':'Only you can wear it','creator-ember':'Only you can wear it','creator-gold':'Only you can wear it'};
+const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars'],['wings','Wings'],['fire','Fireworks']],items=[],subs={},CARS=self.MD_CARS;
+const KEEP={'him-tee':'Plain black tee and jeans','him-white':'Plain white tee and jeans','him-shorts':'Olive tee, dark shorts','him-tracks':'Grey tracksuit, white stripe','him-smart':'Grey blazer, open shirt','him-denim':'Easy everyday denim','him-track':'Full kit, boots and all','him-suit':'Black suit, red tie',noirquilt:'Quilted black, gold trim',
+  'her-tee':'Plain black tee and jeans','her-white':'Plain white tee and jeans','her-shorts':'Cream hoodie, black shorts','her-tracks':'White tank, dark track pants',her:'Zip hoodie and denim shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt',
+  'creator-icarus':'Only you can wear it'};
 // prices to show until the room server answers with its own (server/worker.js PRICES, which is what it charges)
-const LIST={her:4900,'her-shirt':4900,'her-jacket':4900,'her-dress':4900,'her-sport':4900,'her-suit':4900,'him-smart':4900,'him-denim':4900,'him-track':4900,'him-suit':4900,noirquilt:9900,vayu:14900,sahyadri:14900,shahi:19900,'fw-rocket':4900,'fw-golden':7900,'fw-newyear':14900};
+const LIST={'him-white':2900,'him-shorts':2900,'him-tracks':2900,'her-white':2900,'her-shorts':2900,'her-tracks':2900,'wing-dawn':14900,'wing-raven':14900,'wing-ember':14900,her:4900,'her-shirt':4900,'her-jacket':4900,'her-dress':4900,'her-sport':4900,'her-suit':4900,'him-smart':4900,'him-denim':4900,'him-track':4900,'him-suit':4900,noirquilt:9900,vayu:14900,sahyadri:14900,shahi:19900,'fw-rocket':4900,'fw-golden':7900,'fw-newyear':14900};
 const ORDER=Object.keys(KEEP),who=id=>id.startsWith('creator-')?'creator':id.startsWith('her')?'her':'him';
 let worn={};try{worn=JSON.parse(localStorage.getItem('mdLook')||'{}')||{}}catch(_){}
 let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42,side='him',car=null,col=0;
@@ -5645,13 +5622,14 @@ ST.on=(cat,f)=>{(subs[cat]=subs[cat]||[]).push(f)};
 const PQ=new URLSearchParams(location.search),API=(PQ.get('net')||'wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev').replace(/^ws/,'http').replace(/\/ws\/?$/,'')+'/pay/';
 const PAY=ST.pay={on:false,prices:{},own:new Set(),busy:false,msg:''};
 const can=it=>it&&own(it)&&(!it.creator||ST.creator);
-ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:cat==='outfits'?String(id||'').startsWith('her')?'her-tee':'him-tee':''};
+ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:cat==='wings'?'none':cat==='outfits'?String(id||'').startsWith('her')?'her-tee':'him-tee':''};
 // may this player drive a car of this kind (blender/real_drive.js asks for the store's cars met in the street)
 ST.drives=k=>{const it=items.find(i=>i.car&&i.car.k===k);return!it||own(it)};
 const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
 // ---- outfits on your own hero, and to the room
 FIT.list.slice().sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99).forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name.replace(/^(Her|Him): /,''),label:f.label,line:KEEP[f.id]||'',off:!KEEP[f.id],premium:f.premium,creator:f.creator}));
 CARS.catalog.forEach(c=>ST.add({cat:'cars',id:c.id,name:CARS.name(c),label:'the store',line:c.line,premium:true,car:c}));
+[['','No wings','Just you'],['wing-dawn','Dawn','Cream and gold feathers'],['wing-raven','Raven','Black, with a blue sheen'],['wing-ember','Ember','Deep red, burning at the tips']].forEach(([id,name,line])=>ST.add({cat:'wings',id:id||'none',name,line,label:'the store',premium:!!id}));
 [['fw-rocket','Rocket','One big colour burst'],['fw-golden','Golden Rain','Three gold willows'],['fw-newyear','New Year Show','20 seconds over the bay']].forEach(([id,name,line])=>ST.add({cat:'fire',id,name,line,label:'the store',premium:true}));
 // the fireworks you light with Q or the button: the last pack you chose, while you own it
 const arm=()=>{const it=items.find(i=>i.cat==='fire'&&i.id===worn.fire);self.FW.own(it&&own(it)?it.id:'')};
@@ -5661,19 +5639,21 @@ const arm=()=>{const it=items.find(i=>i.cat==='fire'&&i.id===worn.fire);self.FW.
 {const m=/(?:^#|&)creator=([^&]*)/.exec(location.hash);if(m){let k='';try{k=decodeURIComponent(m[1])}catch(_){}try{k?localStorage.setItem('mdCreator',k.slice(0,128)):localStorage.removeItem('mdCreator')}catch(_){}
   const h=location.hash.replace(/(^#|&)creator=[^&]*/,'$1').replace(/^#&/,'#');history.replaceState(null,'',location.pathname+location.search+(h==='#'?'':h))}}
 ST.key=()=>{try{return localStorage.getItem('mdCreator')||''}catch(_){return''}};ST.creator=false;
-ST.crown=()=>{if(ST.creator)return;ST.creator=true;const id=worn.outfits;if(id)fire('outfits',id,false);arm();if(open)draw()};
+ST.crown=()=>{if(ST.creator)return;ST.creator=true;wear(false);arm();if(open)draw()};
 const body=()=>HA.meshes.map(o=>o.material);
 let sendT=0;
 const tell=()=>{clearTimeout(sendT);sendT=setTimeout(()=>{const h=self.SOCIAL&&SOCIAL.hooks;if(h&&h.changed)h.changed()},2100)}; // the room takes a profile every 2 s
-ST.on('outfits',(id,trying)=>{if(HA.G)FIT.wear(HA.G.scene,body(),id,null);if(!trying)tell()});
-FIT.mine=()=>ST.worn('outfits');
+ST.on('outfits',(id,trying)=>{if(HA.G)FIT.wear(HA.G.scene,body(),id);if(!trying)tell()});
+ST.on('wings',(id,trying)=>{if(HA.G){HA.G.scene.userData.acts=HA.a;FIT.wing(HA.G.scene,id)}if(!trying)tell()});
+const wear=t=>{fire('outfits',ST.worn('outfits'),t);fire('wings',ST.worn('wings'),t)};
+FIT.mine=()=>ST.worn('outfits');FIT.wings=()=>{const w=ST.worn('wings');return w==='none'?'':w};
 const rupees=p=>'\u20b9'+(p/100).toLocaleString('en-IN',{maximumFractionDigits:2});
 const signedIn=()=>!!(self.SOCIAL&&SOCIAL.me&&SOCIAL.me.v);
 const api=async(path,body)=>{const t=signedIn()&&SOCIAL.token?await SOCIAL.token():'';
   const r=await fetch(API+path,{method:body?'POST':'GET',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
   let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw Object.assign(new Error(j.err||'Something went wrong. Try again in a moment.'),{status:r.status,j});return j};
 // what this signed-in player owns; asked on start and whenever the store opens
-const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);arm();if(open)draw();const id=worn.outfits;if(id&&PAY.own.has(id))fire('outfits',id,false)}catch(_){}};
+const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);arm();if(open)draw();if([worn.outfits,worn.wings].some(id=>PAY.own.has(id)))wear(false)}catch(_){}};
 fetch(API+'prices').then(r=>r.json()).then(j=>{PAY.on=!!j.on;PAY.prices=j.prices||{};if(open)draw();return self.SOCIAL&&SOCIAL.ready}).then(()=>setTimeout(refresh,1500)).catch(()=>{});
 let rzpJs=null;const rzpLoad=()=>rzpJs||(rzpJs=new Promise((ok,no)=>{const e=D.createElement('script');e.src='https://checkout.razorpay.com/v1/checkout.js';e.onload=ok;
   e.onerror=()=>{rzpJs=null;no(new Error('Could not open the payment page. Check your connection.'))};D.head.append(e)}));
@@ -5690,7 +5670,7 @@ const buy=async it=>{if(PAY.busy)return;PAY.busy=true;PAY.msg='';draw();
   catch(e){if(e.status===409&&e.j&&e.j.owned)await refresh();PAY.msg=e.quiet?'':e.message}
   finally{PAY.busy=false;if(open)draw()}};
 // the hero loads after this script: dress it once it is there
-{const t=setInterval(()=>{if(HA.G){clearInterval(t);arm();fire('outfits',ST.worn('outfits'),true)}},300)}
+{const t=setInterval(()=>{if(HA.G){clearInterval(t);arm();wear(true)}},300)}
 // ---- page parts, in the comic style of the other cards (Teko titles, Nunito text, ink outlines, no tilts)
 const css=`
 #shop{position:fixed;inset:0;z-index:5;pointer-events:none;color:var(--ink);font:700 15px/1.35 var(--ft);--e:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));--cw:116px;--ch:158px}
@@ -5749,41 +5729,42 @@ const draw=()=>{const cars=tab==='cars',fw=tab==='fire';el.classList.toggle('car
     if(!own(it))act.append(sale(it));else{const b=mk('button','do',riding()?'Get out first':'Drive it');b.disabled=riding();b.addEventListener('click',()=>{const k=it.car,c=col;try{localStorage.setItem('mdCar',JSON.stringify({id:it.id,col:c}))}catch(_){}ST.close(()=>CARS.drive(k,c))});act.append(b)}}
   else if(fw){const w=mk('button','do','Watch');w.addEventListener('click',()=>demo(it.id));act.append(w);
     if(!own(it))act.append(sale(it));else{const b=mk('button','do','Light it');b.addEventListener('click',()=>ST.close(()=>setTimeout(self.FW.light,300)));act.append(b)}}
+  else if(tab==='wings'){if(!own(it))act.append(sale(it))}
   else{const L=[['her','Her'],['him','Him']];if(ST.creator)L.push(['creator','Creator']);act.append(seg(L,side,'Who',k=>{side=k;strip.scrollLeft=0;draw()}));if(!own(it))act.append(sale(it))}
   const sl=strip.scrollLeft;strip.textContent='';
   for(const i of items){if(i.cat!==tab||i.off&&!(i.premium&&PAY.own.has(i.id))||tab==='outfits'&&who(i.id)!==side)continue;
-    const b=mk('button','it'),im=mk('img');im.alt='';im.draggable=false;im.src='assets/real/shop/'+i.id+(cars?'-'+hex(i.id===car?col:i.car.cols[0]):'')+'.webp';b.setAttribute('aria-pressed',i.id===on);b.append(im,mk('b','',i.name));
+    const b=mk('button','it'),im=mk('img');im.alt='';im.draggable=false;im.src='assets/real/shop/'+(i.id==='none'?'wing-none':i.id)+(cars?'-'+hex(i.id===car?col:i.car.cols[0]):'')+'.webp';b.setAttribute('aria-pressed',i.id===on);b.append(im,mk('b','',i.name));
     if(i.premium)b.append(mk('em','',own(i)?'Yours':tagP(i)));
     b.addEventListener('click',()=>pick(i));strip.append(b)}
   strip.scrollLeft=sl;const p=strip.querySelector('[aria-pressed=true]');if(p){const l=p.offsetLeft-strip.offsetLeft;if(l<strip.scrollLeft||l+p.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=l-12}};
 const pick=it=>{PAY.msg='';if(it.car){if(car!==it.id){car=it.id;col=it.car.cols[0]}showCar()}
   else if(it.cat==='fire'){fwOn=it.id;if(own(it)){worn.fire=it.id;keep();arm()}demo(it.id)}
   else if(!own(it)){trying=it.id;fire(it.cat,it.id,true)}else{trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}draw()};
-const page=t=>{if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}tab=t;PAY.msg='';strip.scrollLeft=0;self.FW.night('shop',t==='fire');if(t!=='fire')self.FW.clear();
+const page=t=>{if(HA.G)HA.G.scene.userData.wingShow=t==='wings';if(trying){wear(true);trying=null}tab=t;PAY.msg='';strip.scrollLeft=0;self.FW.night('shop',t==='fire');if(t!=='fire')self.FW.clear();
   if(t==='cars'){if(!car){let k={};try{k=JSON.parse(localStorage.getItem('mdCar')||'{}')||{}}catch(_){}const c=CARS.catalog.find(c=>c.id===k.id)||CARS.catalog[0];car=c.id;col=c.cols.includes(k.col)?k.col:c.cols[0]}showCar()}
   else if(t==='fire'){CARS.hide();spot=null;off=0;const o=items.find(i=>i.cat==='fire'&&i.id===worn.fire);if(o)fwOn=o.id;demo(fwOn)}
-  else{CARS.hide();spot=null;off=clear(hp.x,hp.y+.95,hp.z,4.6,1);to(hp)}draw();frame()};
+  else{CARS.hide();spot=null;off=clear(hp.x,hp.y+.95,hp.z,4.6,1)+(t==='wings'?.25:0);to(hp)}draw();frame()};
 el.querySelectorAll('.ct button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.c)));
 // ---- camera: round to the front of you or the car, from a side with nothing in the way, and the picture shifted clear of the name and the cards
-let spot=null,hp=null,fwOn='fw-newyear';const fwA=()=>Math.atan2(140-hp.x,2960-hp.z),base=()=>tab==='fire'?fwA()+Math.PI:spot?spot.a:walk.yaw,to=v=>{if(ST.at.distanceTo(v)>25)ST.at.copy(v)};const portrait=()=>innerWidth<=700,demo=id=>{self.FW.clear();self.FW.play(id,hp,fwA()+(portrait()||id==='fw-newyear'?0:.12))},want=()=>tab==='fire'?(portrait()?8:7):tab==='cars'&&spot?(portrait()?10.5:7.6):portrait()?5.4:4.6;
+let spot=null,hp=null,fwOn='fw-newyear';const fwA=()=>Math.atan2(140-hp.x,2960-hp.z),base=()=>tab==='fire'?fwA()+Math.PI:spot?spot.a:walk.yaw,to=v=>{if(ST.at.distanceTo(v)>25)ST.at.copy(v)};const portrait=()=>innerWidth<=700,demo=id=>{self.FW.clear();self.FW.play(id,hp,fwA()+(portrait()||id==='fw-newyear'?0:.12))},want=()=>tab==='fire'?(portrait()?8:7):tab==='cars'&&spot?(portrait()?10.5:7.6):tab==='wings'?(portrait()?9.2:7.2):portrait()?5.4:4.6;
 const clear=(x,y,z,d,s)=>{const W=self.MDX.world();for(const o of[.45,-.45,.85,-.85,1.3,-1.3,.1]){let ok=true;for(let r=1.6;r<=d&&ok;r+=.5){const a=base()+o*s,X=x+Math.sin(a)*(r+(tab==='cars'?1:0)),Z=z+Math.cos(a)*(r+(tab==='cars'?1:0));ok=!W.blocked(X,Z)&&W.topAt(X,Z)<y}if(ok)return o*s}return .45*s};
 const showCar=()=>{if(riding()){spot=null;return}const it=items.find(i=>i.cat==='cars'&&i.id===car),was=spot;spot=CARS.show(it.car,col);if(spot&&!was){off=clear(spot.x,spot.y+.8,spot.z,7.6,spot.r<0?-1:1);to(ST.at.clone().set(spot.x,spot.y+.7,spot.z))}};
 const frame=()=>{if(!open)return;const W=innerWidth,H=innerHeight,s=strip.offsetHeight;cam.setViewOffset(W,H,portrait()?0:W*.13,portrait()?s*.5+70:s*.42,W,H);cam.updateProjectionMatrix()};
 const turn=()=>{if(!open)return;const A=ST.at,g=spot,k=.14;if(look.drag)off=Math.atan2(Math.sin(look.yaw-base()),Math.cos(look.yaw-base()));else{const t=base()+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
   // fireworks: you stand low and to the left, the sky in the middle
   const fw=tab==='fire',sd=fw?portrait()?.7:1.9:0,fa=fw?fwA():0;A.x+=((g?g.x:hp.x-Math.cos(fa)*sd)-A.x)*k;A.y+=((g?g.y+.7:hp.y+(fw?portrait()?2.6:2.2:.95))-A.y)*k;A.z+=((g?g.z:hp.z+Math.sin(fa)*sd)-A.z)*k;
-  look.pitch+=((g?.16:tab==='fire'?-.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;{const v=g||hp;self.MDX.hide.set(v.x,v.z,g?13:tab==='outfits'?9:0)}raf=requestAnimationFrame(turn)};
+  look.pitch+=((g?.16:tab==='fire'?-.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;{const v=g||hp;self.MDX.hide.set(v.x,v.z,g?13:tab==='fire'?0:9)}raf=requestAnimationFrame(turn)};
 // with the sun behind you, or at night, you'd be a dark shape: your skin and clothes take more light while the store is open
 let lit=null;const glow=on=>{if(lit){for(const[m,c]of lit)m.color.copy(c);lit=null}if(!on)return;const s=self.MDX.sun(),k=s.y<.03?2:1+1.1*Math.min(1,Math.max(0,.75-(s.x*Math.sin(walk.yaw)+s.z*Math.cos(walk.yaw))));
-  const hr=HA.G&&HA.G.scene.userData.fitHair;lit=[...new Set(body().concat(hr?[hr.material]:[]))].map(m=>[m,m.color.clone()]);for(const[m]of lit)m.color.multiplyScalar(k)};
+  const hx=HA.G&&HA.G.scene.userData.fitX||{};lit=[...new Set(body().concat(Object.values(hx).map(h=>h.material)))].map(m=>[m,m.color.clone()]);for(const[m]of lit)m.color.multiplyScalar(k)};
 ST.open=cat=>{if(!walk.on)return;const r=D.getElementById('resume');if(B.classList.contains('paused')&&r)r.click();
   if(document.pointerLockElement)try{document.exitPointerLock()}catch(_){}
   hp=self.MDX.hero.position;ST.at=hp.clone();ST.at.y+=1.6;side=who(ST.worn('outfits'));if(side==='creator'&&!ST.creator)side='him';
   saved={pitch:look.pitch,dist:look.dist};open=true;refresh();walk.pause=true;walk.keys={};B.classList.add('shop');el.hidden=false;glow(true);page(cat||tab);
   cancelAnimationFrame(raf);raf=requestAnimationFrame(turn)};
 // then: what to do once it is closed (drive off), while the shown car's spot is still known
-ST.close=then=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}PAY.msg='';
-  glow(false);self.MDX.hide.set(0,0,0);self.FW.night('shop',false);self.FW.clear();el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();ST.at=null;spot=null;
+ST.close=then=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){wear(true);trying=null}PAY.msg='';
+  glow(false);self.MDX.hide.set(0,0,0);self.FW.night('shop',false);self.FW.clear();el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();ST.at=null;spot=null;if(HA.G)HA.G.scene.userData.wingShow=false;
   look.yaw=walk.yaw+Math.PI;if(saved){look.pitch=saved.pitch;look.dist=saved.dist}walk.pause=false;walk.keys={};if(D.activeElement)D.activeElement.blur();if(typeof then==='function')then();CARS.hide()};
 q('.sx').addEventListener('click',()=>ST.close());
 addEventListener('resize',()=>requestAnimationFrame(()=>{if(open){draw();frame()}}));
