@@ -20,20 +20,20 @@ const LUX=(()=>{
   const se=(c,n)=>Math.sign(c)*Math.pow(Math.abs(c),2/n);
   // the designs. z runs rear (-L/2) to nose (+L/2); t is 0 at the tail, 1 at the nose
   const D={
-   Vayu:{name:'Vayu GT',L:4.52,W:.94,n:3.6,pn:4,sill:.24,R:.335,tw:.80,ax:[1.24,-1.28],
+   Vayu:{name:'X1',L:4.52,W:.94,n:3.6,pn:4,sill:.24,R:.335,tw:.80,ax:[1.24,-1.28],
      belt:[[0,.70],[.06,.86],[.22,.90],[.40,.86],[.62,.82],[.80,.70],[.94,.62],[1,.52]],bot:[[0,.36],[.05,.26],[.94,.26],[1,.30]],
      wid:[[0,.86],[.18,.95],[.32,.95],[.52,.90],[.72,.91],[.86,.92],[1,.84]],
      cab:[.07,.67],roof:[[.07,.90],[.18,1.05],[.34,1.20],[.47,1.29],[.52,1.28],[.67,.80]],taper:.72,rc:.12,ws:.525,rg:.30,pil:[],rearSide:'paint',
      lamps:[['f',.60,.62,.12,.085,C.lamp,.05,'lens'],['f',-.60,.62,.12,.085,C.lamp,.05,'lens'],['r',.58,.80,.24,.05,C.tail,.02],['r',-.58,.80,.24,.05,C.tail,.02],['f',0,.40,.44,.07,C.grille,.03],['r',0,.42,.30,.06,C.grille,.03]],
      extra:'wing'},
-   Shahi:{name:'Shahi Grand',L:5.60,W:.99,n:6.5,pn:9,sill:.30,R:.40,tw:.84,ax:[1.78,-1.58],
+   Shahi:{name:'X2',L:5.60,W:.99,n:6.5,pn:9,sill:.30,R:.40,tw:.84,ax:[1.78,-1.58],
      belt:[[0,.98],[.08,1.03],[.30,1.06],[.62,1.06],[.85,1.04],[1,1.00]],bot:[[0,.42],[.04,.32],[.96,.32],[1,.42]],
      wid:[[0,.95],[.2,.99],[.8,.99],[1,.97]],
      cab:[.14,.60],roof:[[.14,1.06],[.20,1.44],[.26,1.58],[.50,1.60],[.55,1.56],[.60,1.06]],taper:.88,rc:.10,ws:.535,rg:.215,pil:[[.40,.012]],rearSide:'paint',roofCol:C.gloss,pilCol:C.gloss,
      lamps:[['f',0,.78,.30,.23,C.chrome,.07,'box'],['f',0,.78,.25,.19,C.grille,.075,'box'],['f',.70,.90,.20,.055,C.lamp,.03,'box'],['f',-.70,.90,.20,.055,C.lamp,.03,'box'],
        ['r',.80,.86,.09,.16,C.tail,.03,'box'],['r',-.80,.86,.09,.16,C.tail,.03,'box'],['f',0,.40,.86,.04,C.chrome,.03,'box'],['r',0,.45,.80,.03,C.chrome,.03,'box']],
      extra:'chromebelt'},
-   Sahyadri:{name:'Sahyadri X4',L:4.62,W:.97,n:16,pn:16,sill:.50,R:.42,tw:.86,ax:[1.44,-1.40],
+   Sahyadri:{name:'X3',L:4.62,W:.97,n:16,pn:16,sill:.50,R:.42,tw:.86,ax:[1.44,-1.40],
      belt:[[0,1.22],[.5,1.22],[.78,1.20],[1,1.16]],bot:[[0,.56],[.04,.50],[.96,.50],[1,.58]],
      wid:[[0,.96],[1,.96]],
      cab:[.02,.74],roof:[[.02,1.22],[.035,1.92],[.66,1.95],[.70,1.86],[.74,1.22]],taper:.95,rc:.05,ws:.672,rg:.03,pil:[[.45,.012],[.20,.014]],rearSide:'glass',
@@ -158,7 +158,7 @@ const LUX=(()=>{
   // the steering wheel: its geometry and its place in the car (turn it about its own z)
   const steer=k=>{const o=GL[k+'_steer'];return o?{geo:o.geometry,pos:o.position.clone(),quat:o.quaternion.clone()}:null};
   const cockpit=()=>GL.Cockpit?{geo:GL.Cockpit.geometry,eye:eye('Shahi'),w:D.Shahi.W*2}:null;
-  const load=()=>{if(asked)return;asked=true;const U='assets/real/cars/cars.glb?v=2',got=g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.name)GL[o.name]=o});
+  const load=()=>{if(asked)return;asked=true;const U='assets/real/cars/cars.glb?v=3',got=g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.name)GL[o.name]=o});
     for(const k of Object.keys(D)){const m=GL[k+'_mid'];if(!m)continue;const n=withWheels(k,m.geometry);
       // geo(k) and geo(k,false) are cached under different keys; both near versions take the new shape
       for(const c of new Set([cache[k+undefined],cache[k+false]]))if(c){['position','normal','uv'].forEach(a=>c.setAttribute(a,n.attributes[a]));c.computeBoundingSphere();c.computeBoundingBox()}}

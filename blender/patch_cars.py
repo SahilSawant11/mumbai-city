@@ -2,7 +2,7 @@
 # - The cars come from Blender (blender/cars_build.py -> assets/real/cars/cars.glb: bodies with real wheel wells, lamps, wheels with
 #   brakes, and a full cabin for the driver's-seat view), fetched once the city is up; until then the code-made ones are used.
 # - blender/real_lux.js makes three cars in code, our own designs with made-up names and no real badges or logos:
-#   Vayu GT (low sports coupe), Shahi Grand (tall luxury saloon), Sahyadri X4 (boxy 4x4). Near and far versions, about
+#   X1 (low sports coupe), X2 (tall luxury saloon), X3 (boxy 4x4). Near and far versions, about
 #   8,500 and 670 triangles, drawn with the same paint-and-glass shader as the downloaded cars, from a 16-pixel palette.
 # - They join the traffic as about 1 car in 16 (the everyday Mumbai cars stay), and take some of the parking spots in
 #   front of the Marine Drive buildings and at Nariman Point.

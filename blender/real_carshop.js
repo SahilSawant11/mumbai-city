@@ -6,8 +6,8 @@ const CARSHOP=[
   {id:'vayu',k:'Vayu',line:'Low, quick sports coupe',free:true,cols:[0xc8141e,0xf2c200,0xe9e8e4,0x15161a,0x2a63b8,0xe0662a]},
   {id:'sahyadri',k:'Sahyadri',line:'Boxy go-anywhere 4x4',free:true,cols:[0x4a5a48,0xe9e8e4,0x15161a,0x8a6a42,0x7d8a94]},
   {id:'shahi',k:'Shahi',line:'Tall, quiet luxury saloon',free:false,cols:[0x1b2436,0x15161a,0xe9e8e4,0x5a1a24]},
-  {id:'vayu-gold',k:'Vayu',name:'Vayu GT Kala Sona',line:'Black, with gold wheels',free:false,cols:[0x0c0c0e],v:'gold'},
-  {id:'sahyadri-raat',k:'Sahyadri',name:'Sahyadri X4 Raat',line:'Night edition, all black',free:false,cols:[0x111214],v:'night'}];
+  {id:'vayu-gold',k:'Vayu',name:'X1 Gold',line:'Black, with gold wheels',free:false,cols:[0x0c0c0e],v:'gold'},
+  {id:'sahyadri-raat',k:'Sahyadri',name:'X3 Black',line:'Night edition, all black',free:false,cols:[0x111214],v:'night'}];
 const MD_CARS=(()=>{let mine=null,ob=[],pick={};
   const unsolid=()=>{for(const e of ob)for(const A of world.OB.values()){const i=A.indexOf(e);if(i>=0)A.splice(i,1)}ob=[]};
   // a box the hero can't walk through but can climb onto, like the parked cars

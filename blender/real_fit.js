@@ -38,8 +38,13 @@ const FIT=(()=>{
   // sw: the store card's colours; sc: the body's scale (the packs are fitted to the hero's 1.84 m skeleton, she stands about 1.71 m)
   [['her','Her: Hoodie','Her',['#17171b','#3a3a40','#7a2bd0','#24324a','#e8e8e8']],['her-shirt','Her: Pink Shirt','Her',['#e07aa0','#f3c4d4','#2a2a30','#3a5a8a','#2a2a2a']],
    ['her-jacket','Her: Jacket','Her',['#4a2c22','#2a1c18','#7c8aa0','#5a3a2a','#202020']],['her-dress','Her: Dress','Her',['#4a2e22','#2a1c16','#6a4a3a','#3a2418','#1a1a1a']],
-   ['her-sport','Her: Tank','Her',['#a8aab0','#1c1e26','#e6e6e6','#40444e','#202020']],['her-suit','Her: Suit','Her',['#1a1c24','#f0f0f0','#2a2c36','#0e0e12','#3a3a40']]]
-    .forEach(([id,name,label,sw])=>{const f={id,name,label,premium:false,creator:false,c:null,pt:0,pp:0,ro:0,suit:false,visor:null,cape:null,hero:null,pack:id,sc:.93,sw};list.push(f);by.set(id,f)});
+   ['her-sport','Her: Tank','Her',['#a8aab0','#1c1e26','#e6e6e6','#40444e','#202020']],['her-suit','Her: Suit','Her',['#1a1c24','#f0f0f0','#2a2c36','#0e0e12','#3a3a40']],
+   // him-*: the hero himself (his own face) in other clothes, full height
+   ['him-suit','Him: Black Suit','Him',['#15161a','#f0f0f0','#c8202a','#15161a','#202020'],1],['him-blazer','Him: Grey Suit','Him',['#3a3c38','#e8e8e8','#9cc8c0','#3a3c38','#202020'],1],
+   ['him-track','Him: Football Kit','Him',['#f0f0f0','#15161a','#e0662a','#15161a','#f0f0f0'],1],['him-a01','Him: Polo','Him',['#f0f0ea','#3a3a40','#c8a868','#c8a868','#5a4a3a'],1],
+   ['him-a05','Him: Field Jacket','Him',['#d8a468','#4a6a3a','#5a3424','#5a3424','#2a2a2a'],1],['him-a08','Him: Oxford Shirt','Him',['#b8cce0','#e8eef4','#24304a','#24304a','#202020'],1],
+   ['him-a11','Him: Work Shirt','Him',['#3a3024','#2a2418','#8aa0b8','#8aa0b8','#202020'],1]]
+    .forEach(([id,name,label,sw,sc])=>{const f={id,name,label,premium:false,creator:false,c:null,pt:0,pp:0,ro:0,suit:false,visor:null,cape:null,hero:null,pack:id,sc:sc||.93,sw};list.push(f);by.set(id,f)});
   const U=new WeakMap();
   const u=m=>{let x=U.get(m);if(!x){x={uFA:{value:new THREE.Color()},uFB:{value:new THREE.Color()},uFC:{value:new THREE.Color()},uFP:{value:new THREE.Color()},uFS:{value:new THREE.Color()},uFX:{value:new THREE.Vector4()}};U.set(m,x)}return x};
   // put an outfit on one body material (unknown or Original: the texture as it is)

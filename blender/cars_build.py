@@ -1,5 +1,5 @@
 # The three showroom cars, from free models by vinish.dev (CC BY 4.0, credited in the game's credits): original designs with no
-# real makes, badges or logos. Vayu GT is their Rear-Engine Sports Coupe, Shahi Grand their Luxury Limousine, Sahyadri X4 their
+# real makes, badges or logos. X1 (key Vayu) is their Rear-Engine Sports Coupe, X2 (Shahi) their Luxury Limousine, X3 (Sahyadri) their
 # Boxy Off-Roader. Each comes with a full cabin (seats, dash, screens, steering wheel) for the inside view.
 #   blender -b --factory-startup -P blender/cars_build.py -- <folder with the three .glb> <out folder> [preview]
 #   downloads: https://models.vinish.dev/realistic-cars/{rear-engine-sports-coupe,luxury-limousine,boxy-off-roader}.glb
@@ -45,6 +45,17 @@ def drop_faces(o,keep):
 def decimate(o,target):
     if tris(o)<=target:return
     ctx(o);m=o.modifiers.new('d','DECIMATE');m.ratio=target/tris(o);m.use_collapse_triangulate=True;bpy.ops.object.modifier_apply(modifier='d')
+def smooth(o,deg=32):
+    # fresh normals after cutting: the model's own custom normals don't survive the decimation, and stale ones ripple the paint
+    ctx(o)
+    try:bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    except Exception:pass
+    if hasattr(bpy.ops.object,'shade_smooth_by_angle'):bpy.ops.object.shade_smooth_by_angle(angle=math.radians(deg))
+    else:bpy.ops.object.shade_smooth()
+def split_decimate(o,outer,inner):
+    # the outside keeps most of the detail (the paint is what you look at); the cabin, seen only from the driver's seat, less
+    c=dup(o,o.name+'_cab');drop_faces(c,lambda v,f:v in CABIN);drop_faces(o,lambda v,f:v not in CABIN)
+    decimate(o,outer);decimate(c,inner);return join([o,c],o.name)
 def palette_uv(o):
     me=o.data
     while me.uv_layers:me.uv_layers.remove(me.uv_layers[0])
@@ -93,7 +104,7 @@ def build(k,fn,L):
     fl,rl,sw=ctr(by['Wheel_FL']),ctr(by['Wheel_RL']),ctr(by['Steering_Wheel'])
     out={}
     # ---- the wheel: front-left, centred; the game puts on four
-    w=dup(by['Wheel_FL'],k+'_wheel');w.data.transform(Matrix.Translation(-fl));decimate(w,2600);palette_uv(w);out['wheel']=w
+    w=dup(by['Wheel_FL'],k+'_wheel');w.data.transform(Matrix.Translation(-fl));decimate(w,3200);smooth(w,40);palette_uv(w);out['wheel']=w
     for n,p in(('wf',fl),('wr',rl)):
         e=bpy.data.objects.new(k+'_'+n,None);e.location=p;bpy.context.collection.objects.link(e);out[n]=e
     # ---- the steering wheel: about its own axis (the column), turned by the game as you steer. Its local Blender -y is the
@@ -102,7 +113,7 @@ def build(k,fn,L):
     if ax.y>0:ax=-ax
     yl=-ax;xl=Vector((1,0,0));xl=(xl-yl*xl.dot(yl)).normalized();zl=xl.cross(yl)
     Rm=Matrix((xl,yl,zl)).transposed().to_4x4();Rm.translation=Vector(c)
-    st.data.transform(Rm.inverted());st.matrix_world=Rm;decimate(st,1500)
+    st.data.transform(Rm.inverted());st.matrix_world=Rm;decimate(st,2000);smooth(st,40)
     # ---- the eyes: behind and above the wheel, under the roof
     B=by['Body'].data.vertices;near=[v.co.z for v in B if abs(v.co.x-sw.x)<.15 and abs(v.co.y-(sw.y+.55))<.2]
     eye=Vector((sw.x,sw.y+.55,min(sw.z+.36,(max(near) if near else sw.z+.7)-.12)))
@@ -115,11 +126,11 @@ def build(k,fn,L):
         # the cabin alone, for the traffic cars: inside the body's sides, none of the paint or the glass, with its steering wheel
         ck=dup(b,'Cockpit');hw=max(abs(v.co.x) for v in b.data.vertices)
         def inn(c,f):m=f.calc_center_median();return c not in(0,1,9) and abs(m.x)<hw*.86 and m.z>.25 and abs(m.y-eye.y)<1.3
-        drop_faces(ck,inn);decimate(ck,9000)
+        drop_faces(ck,inn);decimate(ck,9000);smooth(ck)
         sc=dup(st,'ck_s');sc.data.transform(st.matrix_world);sc.matrix_world=Matrix();ck=join([ck,sc],'Cockpit');palette_uv(ck);out['cockpit']=ck
     palette_uv(st);out['steer']=st
-    m=dup(b,k+'_mid');drop_faces(m,lambda c,f:c not in CABIN);decimate(m,7000);palette_uv(m);out['mid']=m
-    decimate(b,{'Vayu':52000,'Shahi':52000,'Sahyadri':48000}[k]);b.name=k+'_hi';palette_uv(b);out['hi']=b
+    m=dup(b,k+'_mid');drop_faces(m,lambda c,f:c not in CABIN);decimate(m,8000);smooth(m);palette_uv(m);out['mid']=m
+    b.name=k+'_hi';b=split_decimate(b,{'Vayu':52000,'Shahi':50000,'Sahyadri':46000}[k],12000);b.name=k+'_hi';smooth(b);palette_uv(b);out['hi']=b
     for o in list(bpy.data.objects):
         if o not in out.values() and not o.name.startswith(('Vayu_','Shahi_','Sahyadri_','Cockpit')):bpy.data.objects.remove(o)
     print('CAR',k,'lhd' if lhd else 'rhd',{n:tris(o) for n,o in out.items() if o.type=='MESH'},'eye',[round(v,2) for v in eye],'wf',[round(v,2) for v in fl],'wr',[round(v,2) for v in rl])
