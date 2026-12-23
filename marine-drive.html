@@ -2744,7 +2744,9 @@ uniform vec4 uRa[8],uRb[8];
   const PLT=new Map(),plate=(q,h)=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<q.length;i+=2){x0=Math.min(x0,q[i]);x1=Math.max(x1,q[i]);z0=Math.min(z0,q[i+1]);z1=Math.max(z1,q[i+1])}for(let i=Math.floor(x0/8);i<=Math.floor(x1/8);i++)for(let j=Math.floor(z0/8);j<=Math.floor(z1/8);j++){const k=i+','+j;let A=PLT.get(k);if(!A)PLT.set(k,A=[]);A.push([q,h])}};
   // underside of whatever roof is above height y
   const ceilAt=(x,z,y)=>{let b=1e9;for(const[ox,oz,c,s,hx,hz,,bt]of OB.get(Math.floor(x/8)+','+Math.floor(z/8))||[]){if(bt==null||bt<=y||bt>=b)continue;const dx=x-ox,dz=z-oz;if(Math.abs(dx*c-dz*s)<hx&&Math.abs(dx*s+dz*c)<hz)b=bt}return b};
-  const objTop=(x,z,m=0)=>{let t=-9;const ck=Math.floor(x/8)+','+Math.floor(z/8),PA=PLT.get(ck);if(PA)for(const[q,h]of PA)if(h>t&&ptIn(q,x,z))t=h;for(const[ox,oz,c,s,hx,hz,h,bt]of OB.get(ck)||[]){const dx=x-ox,dz=z-oz;if(h>t&&!(bt!=null&&bodyY<bt)&&Math.abs(dx*c-dz*s)<hx+m&&Math.abs(dx*s+dz*c)<hz+m)t=h}return t};
+  const roofY=LM3.Wankhede?hgt(611,3439)+.5:0,ROOFW=(x,z)=>{const dx=x-611,dz=3439-z,r=Math.hypot(dx,dz);if(r<80||r>108.6)return -9;const a=(Math.atan2(dz,dx)*180/Math.PI+360)%360,a0=a>=55&&a<=151?55:a>=221&&a<=347?221:-1;if(a0<0)return -9;
+    return roofY+34.7-(r-79)*.055+2.1*Math.sin(Math.PI*((a-a0)/6%1))*(.55+.45*(r-80)/28)};
+  const objTop=(x,z,m=0)=>{let t=-9;if(roofY&&x>500&&x<722&&z>3328&&z<3550){const h=ROOFW(x,z);if(bodyY>h-1.2)t=h}const ck=Math.floor(x/8)+','+Math.floor(z/8),PA=PLT.get(ck);if(PA)for(const[q,h]of PA)if(h>t&&ptIn(q,x,z))t=h;for(const[ox,oz,c,s,hx,hz,h,bt]of OB.get(ck)||[]){const dx=x-ox,dz=z-oz;if(h>t&&!(bt!=null&&bodyY<bt)&&Math.abs(dx*c-dz*s)<hx+m&&Math.abs(dx*s+dz*c)<hz+m)t=h}return t};
   // 2 = building, 1 = something small enough to vault
   const hitAt=(x,z,y)=>{for(const[ox,oz]of[[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]])if(topAt(x+ox,z+oz)>y+.45)return 2;return objTop(x,z,.3)>y+.45?1:0};
   lmSolid.forEach(([x,z,r,t])=>solid(x,z,0,r*.85,r*.85,t));
@@ -4737,8 +4739,9 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const over=()=>{if(!walk.on)return;const ac=ren.autoClear;ren.autoClear=false;ren.render(OV,cam);ren.autoClear=ac};
   return{step,shadow,over,pow,get players(){return P},get id(){return me}}})();
 const walkBtn=$('#walk');
+const SPAWN={x:524.4,z:3385.2,yaw:-2.45};
 const enterWalk=()=>{if(!world)return;walk.on=true;tw=null;
-  if(!walk.started){walk.started=true;const p={x:353.5,z:2930},f={x:60,z:4700};bodyY=1e9;hero.position.set(p.x,gAt(p.x,p.z),p.z);walk.yaw=Math.atan2(f.x-p.x,f.z-p.z)}
+  if(!walk.started){walk.started=true;const p=SPAWN;bodyY=1e9;hero.position.set(p.x,gAt(p.x,p.z),p.z);walk.yaw=p.yaw}
   hero.visible=shadow.visible=true;hero.rotation.y=walk.yaw;showKeys();
   ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.16;look.dist=5.2;
   const p=hero.position;ctl.target.set(p.x,p.y+1.4,p.z);cam.position.set(p.x-Math.sin(walk.yaw)*7,p.y+3.4,p.z-Math.cos(walk.yaw)*7);
@@ -4863,9 +4866,11 @@ const CARSHOP=[
 const MD_CARS=(()=>{let mine=null,shown=null,at=null;
   // a spot with room beside you, else in front, clear of walls and of cars already parked; it keeps the same spot while the store is open
   const place=k=>{if(at)return at;const d=LUX.D[k],W=d.W*2+.4,Ln=5.4,h=hero.position,y0=walk.yaw,s=Math.sin(y0),c=Math.cos(y0),P=self.DRIVE&&DRIVE.parked||[];
+    const ok=q=>!world.blocked(q.x,q.z)&&!P.some(e=>Math.hypot(e.x-q.x,e.z-q.z)<4)&&[[-.5,-1],[.5,-1],[-.5,1],[.5,1],[-.5,0],[.5,0]].every(e=>{const S=Math.sin(q.a),C=Math.cos(q.a),x=q.x+C*e[0]*W+S*e[1]*Ln/2,z=q.z-S*e[0]*W+C*e[1]*Ln/2;return!world.blocked(x,z)&&(!q.st||world.objTop(x,z)<hgt(x,z)+.9)});
+    // up on a roof, or no room here: the nearest clear bit of street, on the left side of the road
+    const street=()=>{const A=[];for(const l of world.roads)for(let i=0;i<l.length-2;i+=2){const dx=l[i+2]-l[i],dz=l[i+3]-l[i+1],L=Math.hypot(dx,dz);if(L<1)continue;for(let t=4;t<L;t+=8){const x=l[i]+dx*t/L+dz/L*2.6,z=l[i+1]+dz*t/L-dx/L*2.6,d=Math.hypot(x-h.x,z-h.z);if(d<500)A.push({x,z,a:Math.atan2(dx,dz),r:1,st:1,d})}}return A.sort((p,q)=>p.d-q.d).find(ok)};
     const Q=[[1.2,3.4],[1.2,-3.4],[5.5,0],[-5,0],[5,4],[5,-4],[1.2,6.5],[1.2,-6.5]].map(([f,r])=>({x:h.x+s*f+c*r,z:h.z+c*f-s*r,a:y0,r}));
-    const ok=q=>!world.blocked(q.x,q.z)&&!P.some(e=>Math.hypot(e.x-q.x,e.z-q.z)<4)&&[[-.5,-1],[.5,-1],[-.5,1],[.5,1],[-.5,0],[.5,0]].every(e=>!world.blocked(q.x+c*e[0]*W+s*e[1]*Ln/2,q.z-s*e[0]*W+c*e[1]*Ln/2));
-    at=Q.find(ok)||Q[0];at.y=Math.max(world.isLand(at.x,at.z)?hgt(at.x,at.z)+.58:-3,world.topAt(at.x,at.z),Math.min(h.y,world.objTop(at.x,at.z)));return at};
+    at=(h.y-hgt(h.x,h.z)<3.5&&Q.find(ok))||street()||Q[0];at.y=(world.isLand(at.x,at.z)?hgt(at.x,at.z):-3.5)+.58;return at};
   const hide=()=>{if(shown)scene.remove(shown);shown=null;at=null};
   const show=(it,col)=>{if(!world||typeof LUX==='undefined')return null;const q=place(it.k);if(shown)scene.remove(shown);
     const g=shown=LUX.car(it.k,col,vehMat('Car'));g.position.set(q.x,q.y,q.z);g.rotation.y=q.a;g.traverse(o=>{o.frustumCulled=false});scene.add(g);return q};
@@ -5071,7 +5076,7 @@ const HOLE={on:false,k:0,x:-330,y:250,z:3640,rs:24,GM:2.6e6},phys=(()=>{
     const low=cam.position.y<130;lm.visible=bm.visible=low;dm.visible=low;{const q=dm.material.uniforms.uO.value;dragX+=dt*1.1;dragZ-=dt*.5;q.copy(cam.position);const a=dg.attributes.position;if((acc+=1)%2===0){for(let i=0;i<DN;i++){a.array[3*i]+=dt*2*(1.1+.5*Math.sin(i+T*.6));a.array[3*i+1]+=dt*2*.22*Math.sin(i*1.7+T*.8);a.array[3*i+2]+=dt*2*(-.5+.4*Math.cos(i*2.3+T*.5))}a.needsUpdate=true}}
     if(low){const n=dt>.022?2:1;for(let i=0;i<n;i++)step(dt/n);L.forEach((l,i)=>{o.position.copy(l.p);o.rotation.set(l.a,l.b,l.a*.7);if(l.p.y-.02<=gAt(l.p.x,l.p.z))o.rotation.set(0,l.b,0);o.scale.setScalar(l.s);o.updateMatrix();lm.setMatrixAt(i,o.matrix)});lm.instanceMatrix.needsUpdate=true;B.forEach((b,i)=>{o.position.copy(b.p);o.quaternion.copy(b.q);o.scale.setScalar(1);o.updateMatrix();bm.setMatrixAt(i,o.matrix)});bm.instanceMatrix.needsUpdate=true}
     // the hole pulls the hero too: in the air always, on foot only once it beats the ground
-    if(walk.on&&HOLE.k>.02&&!walk.ride&&!walk.boat){const r=pull(hero.position,d),A=d.length();if(r<HOLE.rs*1.25){const s=world.spawn;hero.position.set(s[0],gAt(s[0],s[1])+1,s[1]);walk.v.set(0,0,0);HOLE.on=false;HOLE.k=0;if(walk.fly)setFly(false);toast('Past the event horizon. Nothing comes back, except you.')}
+    if(walk.on&&HOLE.k>.02&&!walk.ride&&!walk.boat){const r=pull(hero.position,d),A=d.length();if(r<HOLE.rs*1.25){bodyY=1e9;hero.position.set(SPAWN.x,gAt(SPAWN.x,SPAWN.z)+1,SPAWN.z);walk.v.set(0,0,0);HOLE.on=false;HOLE.k=0;if(walk.fly)setFly(false);toast('Past the event horizon. Nothing comes back, except you.')}
       else if(walk.fly||!walk.onG||d.y>G9*1.15){if(walk.onG){walk.onG=false;walk.v.y=2}walk.v.addScaledVector(d,dt*(walk.fly?2.2:1))}}}})();
 // Clocks run slower deep in the hole's gravity: sqrt(1 - rs/r)
 const slow=()=>{if(HOLE.k<.02||!walk.on)return 1;const p=hero.position,r=Math.hypot(HOLE.x-p.x,HOLE.y-p.y,HOLE.z-p.z);return Math.sqrt(Math.max(.05,1-HOLE.rs*HOLE.k/r))};
@@ -5752,14 +5757,14 @@ const pick=it=>{PAY.msg='';if(it.car){if(car!==it.id){car=it.id;col=it.car.cols[
   else if(!own(it)){trying=it.id;fire(it.cat,it.id,true)}else{trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}draw()};
 const page=t=>{if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}tab=t;PAY.msg='';strip.scrollLeft=0;
   if(t==='cars'){if(!car){let k={};try{k=JSON.parse(localStorage.getItem('mdCar')||'{}')||{}}catch(_){}const c=CARS.catalog.find(c=>c.id===k.id)||CARS.catalog[0];car=c.id;col=c.cols.includes(k.col)?k.col:c.cols[0]}showCar()}
-  else{CARS.hide();spot=null;off=clear(hp.x,hp.y+.95,hp.z,4.6,1)}draw();frame()};
+  else{CARS.hide();spot=null;off=clear(hp.x,hp.y+.95,hp.z,4.6,1);to(hp)}draw();frame()};
 el.querySelectorAll('.ct button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.c)));
 // ---- camera: round to the front of you or the car, from a side with nothing in the way, and the picture shifted clear of the name and the cards
-let spot=null,hp=null;const portrait=()=>innerWidth<=700,want=()=>tab==='cars'&&spot?(portrait()?10.5:7.6):portrait()?5.4:4.6;
-const clear=(x,y,z,d,s)=>{const W=self.MDX.world();for(const o of[.45,-.45,.85,-.85,1.3,-1.3,.1]){let ok=true;for(let r=1.6;r<=d&&ok;r+=.5){const a=walk.yaw+o*s,X=x+Math.sin(a)*(r+(tab==='cars'?1:0)),Z=z+Math.cos(a)*(r+(tab==='cars'?1:0));ok=!W.blocked(X,Z)&&W.topAt(X,Z)<y}if(ok)return o*s}return .45*s};
-const showCar=()=>{if(riding()){spot=null;return}const it=items.find(i=>i.cat==='cars'&&i.id===car),was=spot;spot=CARS.show(it.car,col);if(spot&&!was)off=clear(spot.x,spot.y+.8,spot.z,7.6,spot.r<0?-1:1)};
+let spot=null,hp=null;const base=()=>spot?spot.a:walk.yaw,to=v=>{if(ST.at.distanceTo(v)>25)ST.at.copy(v)};const portrait=()=>innerWidth<=700,want=()=>tab==='cars'&&spot?(portrait()?10.5:7.6):portrait()?5.4:4.6;
+const clear=(x,y,z,d,s)=>{const W=self.MDX.world();for(const o of[.45,-.45,.85,-.85,1.3,-1.3,.1]){let ok=true;for(let r=1.6;r<=d&&ok;r+=.5){const a=base()+o*s,X=x+Math.sin(a)*(r+(tab==='cars'?1:0)),Z=z+Math.cos(a)*(r+(tab==='cars'?1:0));ok=!W.blocked(X,Z)&&W.topAt(X,Z)<y}if(ok)return o*s}return .45*s};
+const showCar=()=>{if(riding()){spot=null;return}const it=items.find(i=>i.cat==='cars'&&i.id===car),was=spot;spot=CARS.show(it.car,col);if(spot&&!was){off=clear(spot.x,spot.y+.8,spot.z,7.6,spot.r<0?-1:1);to(ST.at.clone().set(spot.x,spot.y+.7,spot.z))}};
 const frame=()=>{if(!open)return;const W=innerWidth,H=innerHeight,s=strip.offsetHeight;cam.setViewOffset(W,H,portrait()?0:W*.13,portrait()?s*.5+70:s*.42,W,H);cam.updateProjectionMatrix()};
-const turn=()=>{if(!open)return;const A=ST.at,g=spot,k=.14;if(look.drag)off=Math.atan2(Math.sin(look.yaw-walk.yaw),Math.cos(look.yaw-walk.yaw));else{const t=walk.yaw+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
+const turn=()=>{if(!open)return;const A=ST.at,g=spot,k=.14;if(look.drag)off=Math.atan2(Math.sin(look.yaw-base()),Math.cos(look.yaw-base()));else{const t=base()+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
   A.x+=((g?g.x:hp.x)-A.x)*k;A.y+=((g?g.y+.7:hp.y+.95)-A.y)*k;A.z+=((g?g.z:hp.z)-A.z)*k;
   look.pitch+=((g?.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;raf=requestAnimationFrame(turn)};
 // with the sun behind you, or at night, you'd be a dark shape: your skin and clothes take more light while the store is open
