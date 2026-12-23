@@ -71,3 +71,6 @@ People and their motion: [Microsoft Rocketbox](https://github.com/microsoft/Micr
 
 ### Flying feel
 `blender/patch_flyfeel.py` (run last by `md.sh`) adds small touches on top of the Fly and Hover clips: you bank into turns at slow flying speeds too, lean forward a little while drifting, and bob and sway gently while hovering. The camera rolls slightly with your bank. Other players see the sway and bob too (the bob is redone in `blender/real_net.js`). No new assets.
+
+### Drawing only what you see
+`blender/patch_opt.py` (run last by `md.sh`) cuts the big repeated batches (hedges, tree tops, lamps, wall boxes) and the ground into map squares so the ones out of view are skipped, gives far hedges, lamps and tree tops a lighter shape, and filters trees and parked things to what is in view. `?whole` in the link turns the squares off, to compare. `blender/glb_lean.py split` cuts `cars.glb` into `base.glb` (loaded for everyone) and one detailed file per car (loaded when you get in); run it after `cars_build.py`. `md_dist.sh` also uses it to round the vehicle and prop files so they gzip smaller. Measure with `blender/bench.mjs` (usage at the top); check a built page's scripts with `node blender/check_js.mjs marine-drive.html`.

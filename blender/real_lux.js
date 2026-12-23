@@ -126,7 +126,7 @@ const LUX=(()=>{
   // a car of its own, for the shop and for driving: separate wheels, nose to +z
   const car=(k,col,base,v)=>{const M=mat(base,v),G=new THREE.Group(),b=new THREE.InstancedMesh(hiBody(k)||geoNoWheels(k),M,1);b.setMatrixAt(0,new THREE.Matrix4());b.setColorAt(0,new THREE.Color(col));G.add(b);const W=[],wg=glbWheel(k)||wheelGeo(k,false).g.geo();
     for(let i=0;i<4;i++){const P=wheelAt(k,i),w=new THREE.InstancedMesh(P[0]<0&&GL[k+'_wheel']?glbWheel(k,1):wg,M,1);w.setMatrixAt(0,new THREE.Matrix4());w.setColorAt(0,new THREE.Color(col));w.position.set(...P);G.add(w);W.push(w)}
-    const d=D[k];G.userData={kind:k,name:d.name,wheels:W,radius:d.R,size:[d.W*2,Math.max(...d.roof.map(q=>q[1])),d.L],wheelbase:d.ax[0]-d.ax[1]};G.traverse(o=>{o.castShadow=true});return G};
+    const d=D[k];G.userData={kind:k,name:d.name,wheels:W,radius:d.R,size:[d.W*2,Math.max(...d.roof.map(q=>q[1])),d.L],wheelbase:d.ax[0]-d.ax[1]};G.traverse(o=>{o.castShadow=true});if(!hiBody(k))want(k,()=>{const g=hiBody(k);if(g)b.geometry=g});return G};
   const nw={};const geoNoWheels=k=>nw[k]||(nw[k]=(()=>{const full=geo(k,false),wn=wheelGeo(k,false).g.geo().attributes.position.count*4,g=new THREE.BufferGeometry(),n=full.attributes.position.count-wn;
     ['position','normal','uv'].forEach(a=>{const A=full.attributes[a];g.setAttribute(a,new THREE.Float32BufferAttribute(A.array.slice(0,n*A.itemSize),A.itemSize))});g.computeBoundingSphere();return g})());
   // a flat side view for the shop: body, glass and wheels as SVG paths (x along the car, nose right)
@@ -158,12 +158,18 @@ const LUX=(()=>{
   // the steering wheel: its geometry and its place in the car (turn it about its own z)
   const steer=k=>{const o=GL[k+'_steer'];return o?{geo:o.geometry,pos:o.position.clone(),quat:o.quaternion.clone()}:null};
   const cockpit=()=>GL.Cockpit?{geo:GL.Cockpit.geometry,eye:eye('Shahi'),w:D.Shahi.W*2}:null;
-  const load=()=>{if(asked)return;asked=true;const U='assets/real/cars/cars.glb?v=3',got=g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.name)GL[o.name]=o});
+  // cars.glb is split by blender/glb_lean.py: base.glb (all three traffic bodies, wheels, eye points) comes once the city is up; a car's detailed
+  // body and steering wheel (<k>.glb), or the cockpit for ordinary cars, only when want(k) asks, which is when you get into one.
+  const got={};const fetchGL=(f,done,bad)=>{const U='assets/real/cars/'+f+'.glb?v=4',ok=g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.name)GL[o.name]=o});done()};
+    // the gzipped copy when the page can unpack it (blender/patch_speed.py), else the plain file
+    if(typeof gzBuf==='function')gzBuf(U).then(b=>new THREE.GLTFLoader().parse(b,'',ok,bad)).catch(bad);else new THREE.GLTFLoader().load(U,ok,undefined,bad)};
+  const want=(k,cb)=>{const f=D[k]?k:'cockpit',q=got[f]||(got[f]={on:0,L:[]});if(q.on===2){if(cb)cb();return}if(cb)q.L.push(cb);if(q.on)return;q.on=1;
+    fetchGL(f,()=>{q.on=2;for(const c of q.L.splice(0))try{c()}catch(e){console.warn(e)}},()=>{q.on=0;q.L.length=0})};
+  const load=()=>{if(asked)return;asked=true;fetchGL('base',()=>{
     for(const k of Object.keys(D)){const m=GL[k+'_mid'];if(!m)continue;const n=withWheels(k,m.geometry);
       // geo(k) and geo(k,false) are cached under different keys; both near versions take the new shape
       for(const c of new Set([cache[k+undefined],cache[k+false]]))if(c){['position','normal','uv'].forEach(a=>c.setAttribute(a,n.attributes[a]));c.computeBoundingSphere();c.computeBoundingBox()}}
-    for(const f of ON.splice(0))try{f()}catch(_){}};
-    // the gzipped copy when the page can unpack it (blender/patch_speed.py), else the plain file
-    if(typeof gzBuf==='function')gzBuf(U).then(b=>new THREE.GLTFLoader().parse(b,'',got,()=>{})).catch(()=>{});else new THREE.GLTFLoader().load(U,got,undefined,()=>{})};
-  const ready=()=>!!GL.Vayu_hi,onload=f=>{if(ready())f();else ON.push(f)};
-  return{D,geo,car,mat,textures,side,keys:Object.keys(D),load,ready,onload,hi,eye,steer,cockpit}})();
+    for(const f of ON.splice(0))try{f()}catch(_){}
+    },()=>{})};
+  const ready=()=>!!GL.Vayu_mid,onload=f=>{if(ready())f();else ON.push(f)};
+  return{D,geo,car,mat,textures,side,keys:Object.keys(D),load,ready,onload,want,hi,eye,steer,cockpit}})();

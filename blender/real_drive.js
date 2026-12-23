@@ -46,7 +46,7 @@ const DRIVE=(()=>{
     return new THREE.ShaderMaterial({uniforms:{...b.uniforms,uZ:{value:new THREE.Vector4()},uB:{value:0},uHL:{value:new THREE.Vector3(E.hw,E.hl,E.cz)}},side:b.side,
       vertexShader:b.vertexShader.replace('varying vec3 vW,vN,vC;','varying vec3 vW,vN,vC,vL;').replace('vH=position.y;','vH=position.y;vL=position;'),
       fragmentShader:b.fragmentShader.replace('varying vec3 vW,vN,vC;','varying vec3 vW,vN,vC,vL;uniform vec4 uZ;uniform float uB;uniform vec3 uHL;').replace('gl_FragColor=vec4(c,1.);',DMG+'gl_FragColor=vec4(c,1.);')})};
-  const own=c=>{if(c.own)return c.own;const M=c.M,g=(LK(M)&&LUX.hi&&LUX.hi(LK(M))||M.geo).clone(),mat=dmgMat(M),m=new THREE.InstancedMesh(g,mat,1);m.count=1;m.frustumCulled=false;m.setColorAt(0,cl.set(0xffffff));m.visible=false;scene.add(m);
+  const own=c=>{if(c.own)return c.own;const M=c.M,g=(c===me&&LK(M)&&LUX.hi&&LUX.hi(LK(M))||M.geo).clone(),mat=dmgMat(M),m=new THREE.InstancedMesh(g,mat,1);m.count=1;m.frustumCulled=false;m.setColorAt(0,cl.set(0xffffff));m.visible=false;scene.add(m);
     const sh=contact(m,M.size[0]*1.42,M.size[2]*1.14,.8,.05);c.own={m,g,o:g.attributes.position.array.slice(),mat,sh,base:mat===M.mat,on:false};OWNED.add(c.own);return c.own};
   const unown=c=>{const O=c&&c.own;if(!O)return;scene.remove(O.m);if(O.sh)scene.remove(O.sh);O.g.dispose();if(!O.base&&O.mat.dispose)O.mat.dispose();OWNED.delete(O);c.own=null};
   const fr=v=>v-Math.floor(v);
@@ -209,8 +209,8 @@ const DRIVE=(()=>{
   let ST=null,CK=null;const cm4=new THREE.Matrix4(),e4=new THREE.Vector3(),q4=new THREE.Quaternion(),zq=new THREE.Quaternion(),Z1=new THREE.Vector3(0,0,1),s4=new THREE.Vector3(1,1,1);
   const eyeOf=M=>{if(M.eye)return M.eye;const L=LK(M)&&LUX.eye&&LUX.eye(LK(M));if(L)return M.eye=L;const E=ext(M);return new THREE.Vector3(-E.hw*.42,E.top*.80,E.cz+E.hl*.06)};
   const carM=c=>cm4.copy(pose(c));
-  const inside=c=>{if(!pov)return;const fresh=!c.zl.some(v=>v)&&!c.burn;if(c.own&&c.own.base!==undefined&&fresh&&LK(c.M)&&LUX.hi&&LUX.hi(LK(c.M))&&c.own.g.attributes.position.count!==LUX.hi(LK(c.M)).attributes.position.count)unown(c);
-    const O=own(c);if(!O.base)seeIn(O.mat);if(O.mat.uniforms&&O.mat.uniforms.uPov)O.mat.uniforms.uPov.value=1;
+  const inside=c=>{const lk=LK(c.M);if(typeof LUX!=='undefined'&&LUX.want&&(lk?!LUX.hi(lk):pov&&!LUX.cockpit())){const again=()=>{if(me===c&&pov){outside(c);const p=look.pitch;inside(c);look.pitch=p}};LUX.want(lk||'cockpit',again)}if(!pov)return;const fresh=!c.zl.some(v=>v)&&!c.burn;if(c.own&&c.own.base!==undefined&&LK(c.M)&&LUX.hi&&LUX.hi(LK(c.M))&&c.own.g.attributes.position.count!==LUX.hi(LK(c.M)).attributes.position.count)unown(c);
+    const had=!!c.own,O=own(c);if(!had&&!fresh)dent(c);if(!O.base)seeIn(O.mat);if(O.mat.uniforms&&O.mat.uniforms.uPov)O.mat.uniforms.uPov.value=1;
     const sm=LK(c.M)&&LUX.steer&&LUX.steer(LK(c.M));if(sm){ST=new THREE.Mesh(sm.geo,seeIn(LUX.mat(vehMat('Car')).clone()));ST.userData.s=sm;ST.matrixAutoUpdate=false;ST.frustumCulled=false;scene.add(ST)}
     else if(!LK(c.M)&&LUX.cockpit&&LUX.cockpit()){const k=LUX.cockpit(),E=ext(c.M),s=Math.min(1.15,Math.max(.75,(E.hw*2-.1)/k.w));CK=new THREE.Mesh(k.geo,seeIn(LUX.mat(vehMat('Car')).clone()));CK.userData={s,o:eyeOf(c.M).clone().sub(k.eye.clone().multiplyScalar(s))};CK.matrixAutoUpdate=false;CK.frustumCulled=false;scene.add(CK)}
     for(const x of[ST,CK])if(x&&x.material.uniforms.uPov)x.material.uniforms.uPov.value=1;look.pitch=.2};
