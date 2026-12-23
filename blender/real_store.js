@@ -1,36 +1,44 @@
-// ---- the store (blender/real_store.js, added by blender/patch_style.py): outfits now, cars next, free and premium side by side.
-// "Store" in the pause menu opens it. The camera swings round to your front so you see what you have on, and stays where you can
-// drag it. Free items: tap to wear, kept on this device (localStorage mdLook) and sent to other players with your profile.
-// Premium items (made-up labels, no real brands): tap to try on while the store is open. Signed-in players can buy them (Razorpay,
-// through the room server's /pay/ endpoints, server/worker.js); prices come from the server. Bought items stay with the account.
-// Other parts of the game add their own items and react to what is picked:
-//   STORE.add({cat:'cars',id,name,label,premium,colors:['#hex',...]})   one card (colors draw its swatch; draw(ctx,w,h) draws its own)
-//   STORE.on('cars',(id,trying)=>{...})                                   called on wear and on try-on (trying true), and with the worn id on close
-//   STORE.worn('cars')                                                     what is worn now
+// ---- the store (added by blender/patch_style.py): outfits, cars and fireworks, a few of each, every one different.
+// "Store" in the pause menu opens it. You (or the car, parked beside you) fill the screen in the real city and the picks run along the
+// bottom; drag to look round. Free outfits: tap to wear, kept on this device (localStorage mdLook) and sent to other players with your
+// profile. Premium ones: tap to try on while the store is open; signed-in players can buy them (Razorpay, through the room server's
+// /pay/ endpoints, server/worker.js, at the server's prices). Bought items stay with the account.
+// Card pictures: assets/real/shop, photographed from the game's own models by blender/shop_pics.sh. KEEP is what is on sale; other
+// outfits still work for anyone who already wears or owns them. Cars come from blender/real_carshop.js (MD_CARS).
 {
 // the game's main script is one block, so its parts come through self (set by blender/patch_style.py)
 const FIT=self.FIT,{HA,walk,look,cam,cv}=self.MDX;
-const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars']],items=[],subs={};
+const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars'],['fire','Fireworks']],items=[],subs={},CARS=self.MD_CARS;
+const KEEP={orig:'Track hoodie and jeans','him-a01':'Striped polo and shorts','him-track':'Full kit, boots and all','him-a05':'Field jacket and boots','him-suit':'Black suit, red tie',noirquilt:'Quilted black, gold trim',
+  her:'Zip hoodie and shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt',
+  'creator-regent':'Only you can wear it','creator-ember':'Only you can wear it','creator-gold':'Only you can wear it'};
+// prices to show until the room server answers with its own (server/worker.js PRICES, which is what it charges)
+const LIST={noirquilt:9900,shahi:19900,'fw-rocket':4900,'fw-golden':7900,'fw-newyear':14900};
+const ORDER=Object.keys(KEEP),who=id=>id.startsWith('creator-')?'creator':id.startsWith('her')?'her':'him';
 let worn={};try{worn=JSON.parse(localStorage.getItem('mdLook')||'{}')||{}}catch(_){}
-let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42;
+let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42,side='him',car=null,col=0;
 const keep=()=>{try{localStorage.setItem('mdLook',JSON.stringify(worn))}catch(_){}};
 ST.add=it=>{if(!it||!it.id||items.some(q=>q.cat===it.cat&&q.id===it.id))return;items.push(it);if(open&&tab===it.cat)draw()};
 ST.on=(cat,f)=>{(subs[cat]=subs[cat]||[]).push(f)};
 // ---- payments: the room server makes the order and checks the payment; the page only opens Razorpay's own checkout
 const PQ=new URLSearchParams(location.search),API=(PQ.get('net')||'wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev').replace(/^ws/,'http').replace(/\/ws\/?$/,'')+'/pay/';
 const PAY=ST.pay={on:false,prices:{},own:new Set(),busy:false,msg:''};
-const can=it=>it&&(!it.premium||PAY.own.has(it.id))&&(!it.creator||ST.creator);
+const can=it=>it&&own(it)&&(!it.creator||ST.creator);
 ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:(items.find(q=>q.cat===cat&&!q.premium&&!q.creator)||{}).id||''};
 const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
 // ---- outfits on your own hero, and to the room
-FIT.list.forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name,label:f.label,premium:f.premium,creator:f.creator,colors:f.sw||f.c||['#1f55c8','#d9d9d4','#121214','#2b3a45','#f1f1ee'],pt:f.pt,suit:f.suit,visor:f.visor,cape:f.cape,hero:f.hero}));
+FIT.list.slice().sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99).forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name.replace(/^(Her|Him): /,''),label:f.label,line:KEEP[f.id]||'',off:!KEEP[f.id],premium:f.premium,creator:f.creator}));
+CARS.catalog.forEach(c=>ST.add({cat:'cars',id:c.id,name:CARS.name(c),label:'the store',line:c.line,premium:!c.free,car:c}));
+[['fw-rocket','Rocket','One big colour burst'],['fw-golden','Golden Rain','Three gold willows'],['fw-newyear','New Year Show','20 seconds over the bay']].forEach(([id,name,line])=>ST.add({cat:'fire',id,name,line,label:'the store',premium:true}));
+// the fireworks you light with Q or the button: the last pack you chose, while you own it
+const arm=()=>{const it=items.find(i=>i.cat==='fire'&&i.id===worn.fire);self.FW.own(it&&own(it)?it.id:'')};
 // ---- the creator: their key lives in this browser only (open the game once with #creator=THE-KEY at the end of the address: after #,
 // so it never goes to the web server or its logs; it leaves the address bar at once; #creator= with nothing after it forgets it).
 // The room server checks it, or their sign-in, and answers; only then do the creator outfits show here and reach other players.
 {const m=/(?:^#|&)creator=([^&]*)/.exec(location.hash);if(m){let k='';try{k=decodeURIComponent(m[1])}catch(_){}try{k?localStorage.setItem('mdCreator',k.slice(0,128)):localStorage.removeItem('mdCreator')}catch(_){}
   const h=location.hash.replace(/(^#|&)creator=[^&]*/,'$1').replace(/^#&/,'#');history.replaceState(null,'',location.pathname+location.search+(h==='#'?'':h))}}
 ST.key=()=>{try{return localStorage.getItem('mdCreator')||''}catch(_){return''}};ST.creator=false;
-ST.crown=()=>{if(ST.creator)return;ST.creator=true;const id=worn.outfits;if(id&&id.startsWith('creator-'))fire('outfits',id,false);if(open)draw()};
+ST.crown=()=>{if(ST.creator)return;ST.creator=true;const id=worn.outfits;if(id&&id.startsWith('creator-'))fire('outfits',id,false);arm();if(open)draw()};
 const body=()=>HA.meshes.map(o=>o.material);
 let sendT=0;
 const tell=()=>{clearTimeout(sendT);sendT=setTimeout(()=>{const h=self.SOCIAL&&SOCIAL.hooks;if(h&&h.changed)h.changed()},2100)}; // the room takes a profile every 2 s
@@ -42,7 +50,7 @@ const api=async(path,body)=>{const t=signedIn()&&SOCIAL.token?await SOCIAL.token
   const r=await fetch(API+path,{method:body?'POST':'GET',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
   let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw Object.assign(new Error(j.err||'Something went wrong. Try again in a moment.'),{status:r.status,j});return j};
 // what this signed-in player owns; asked on start and whenever the store opens
-const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);if(open)draw();const id=worn.outfits;if(id&&PAY.own.has(id))fire('outfits',id,false)}catch(_){}};
+const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);arm();if(open)draw();const id=worn.outfits;if(id&&PAY.own.has(id))fire('outfits',id,false)}catch(_){}};
 fetch(API+'prices').then(r=>r.json()).then(j=>{PAY.on=!!j.on;PAY.prices=j.prices||{};if(open)draw();return self.SOCIAL&&SOCIAL.ready}).then(()=>setTimeout(refresh,1500)).catch(()=>{});
 let rzpJs=null;const rzpLoad=()=>rzpJs||(rzpJs=new Promise((ok,no)=>{const e=D.createElement('script');e.src='https://checkout.razorpay.com/v1/checkout.js';e.onload=ok;
   e.onerror=()=>{rzpJs=null;no(new Error('Could not open the payment page. Check your connection.'))};D.head.append(e)}));
@@ -54,104 +62,108 @@ const buy=async it=>{if(PAY.busy)return;PAY.busy=true;PAY.msg='';draw();
       r.on('payment.failed',e=>{PAY.msg='That payment didn\'t go through'+(e&&e.error&&e.error.description?': '+e.error.description:'.')+' You can try again.';draw()});
       r.open()});
     // bought: wear it now, and tell the room so other players see it
-    trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false);PAY.msg='Yours now: '+it.name+'. It stays with your account on any device.';
+    if(!it.car){trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false);arm()}PAY.msg='Yours now: '+it.name+'. It stays with your account on any device.';
     if(self.NETTX)NETTX({t:'owned'})}
   catch(e){if(e.status===409&&e.j&&e.j.owned)await refresh();PAY.msg=e.quiet?'':e.message}
   finally{PAY.busy=false;if(open)draw()}};
 // the hero loads after this script: dress it once it is there
-{const t=setInterval(()=>{if(HA.G){clearInterval(t);fire('outfits',ST.worn('outfits'),true)}},300)}
+{const t=setInterval(()=>{if(HA.G){clearInterval(t);arm();fire('outfits',ST.worn('outfits'),true)}},300)}
 // ---- page parts, in the comic style of the other cards (Teko titles, Nunito text, ink outlines, no tilts)
 const css=`
-#shop{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:min(400px,calc(100% - 28px));
- display:flex;flex-direction:column;color:var(--ink);background:var(--dots),var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);font:700 15px/1.35 var(--ft)}
+#shop{position:fixed;inset:0;z-index:5;pointer-events:none;color:var(--ink);font:700 15px/1.35 var(--ft);--e:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));--cw:116px;--ch:158px}
 #shop[hidden]{display:none}
-#shop header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;border-bottom:3px solid var(--ink);background:var(--dots),var(--yel)}
-#shop h3{margin:0;font:600 34px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase}
-#shop .sx{min-height:40px;padding:3px 16px 0;font:600 22px/1 var(--fh);letter-spacing:.05em;color:var(--paper);background:var(--ink);border:3px solid var(--ink);border-radius:0}
-#shop nav{display:flex;gap:8px;padding:10px 14px 0}
-#shop nav button{flex:1;min-height:38px;padding:3px 0 0;font:600 21px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0}
-#shop nav button[aria-selected=true]{background:var(--ink);color:var(--paper)}
-#shop .sg{flex:1;overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;gap:10px;align-content:start} /* max-content: every card as tall as what is in it, the list scrolls */
-#shop .sg h4{grid-column:1/-1;margin:4px 0 -2px;font:600 20px/1 var(--fh);letter-spacing:.06em;text-transform:uppercase}
-#shop .sg h4 small{font:700 12px/1 var(--ft);letter-spacing:0;text-transform:none;opacity:.7;margin-left:6px}
-#shop .it{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;text-align:left;padding:8px;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
-#shop .it:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
-#shop .it.on{background:var(--dots),var(--yel)}
-#shop .it canvas{position:static;inset:auto;display:block;width:44px;height:58px;touch-action:auto} /* the page styles every canvas as full screen */
-#shop .it b{display:block;font:600 20px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
-#shop .it i{display:block;margin-top:5px;font:700 12px/1.25 var(--ft);font-style:normal;opacity:.75}
-#shop .it em{position:absolute;right:-3px;top:-11px;padding:3px 6px 1px;font:600 14px/1 var(--fh);font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--paper)}
-#shop .it em.p{background:var(--yel);color:var(--ink);border:2px solid var(--ink)}
-#shop .sn{grid-column:1/-1;margin:6px 0;font:700 14px/1.4 var(--ft);opacity:.8}
-#shop footer{padding:10px 14px 12px;border-top:3px solid var(--ink);font:700 13px/1.35 var(--ft);min-height:44px}
-#shop footer b{font-weight:900}
-#shop footer .buy{display:block;width:100%;margin-top:8px;min-height:44px;padding:4px 0 0;font:600 24px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--dots),var(--yel);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
-#shop footer .buy:disabled{opacity:.6}
-#shop footer .pm{margin:6px 0 0;font-weight:800}
-@media(pointer:coarse),(max-width:700px){#shop{top:auto;left:0;right:0;bottom:0;width:auto;height:min(46vh,400px);border-width:3px 0 0;box-shadow:none;padding-bottom:env(safe-area-inset-bottom)}
- #shop h3{font-size:28px}#shop header{padding:8px 12px 6px}#shop .sg{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px}#shop .it{grid-template-columns:1fr;justify-items:center;text-align:center;gap:4px;padding:6px 4px}#shop .it i{display:none}#shop footer{min-height:0;padding:6px 12px 8px}}
-body.shop #tut,body.shop #menu,body.shop #joy,body.shop #hint,body.shop #ask,body.shop .nt-bar,body.shop .nt-feed,body.shop #here{visibility:hidden}`;
+#shop button{pointer-events:auto;border-radius:0;color:var(--ink);cursor:pointer}
+#shop .tb{position:absolute;left:var(--e);right:var(--e);top:max(16px,env(safe-area-inset-top));display:flex;justify-content:space-between}
+#shop .seg{display:flex;border:3px solid var(--ink);background:var(--paper);box-shadow:3px 3px 0 var(--ink)}
+#shop .seg button{min-height:44px;padding:4px 18px 0;font:600 23px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;background:none;border:0}
+#shop .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#shop .sx,#shop .do{min-height:50px;padding:5px 22px 0;font:600 25px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+#shop .sx{background:var(--ink);color:var(--paper)}#shop .do{background:var(--yel)}#shop .do:disabled{background:#ddd3bb;color:#4d483f;box-shadow:none;cursor:default}
+#shop .sx:active,#shop .do:not(:disabled):active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+#shop .nm{position:absolute;left:62%;right:var(--e);top:50%;transform:translateY(-62%);display:grid;gap:12px;justify-items:start}
+#shop h3{margin:0;font:600 clamp(56px,7.4vw,104px)/.82 var(--fh);letter-spacing:.02em;text-transform:uppercase;color:var(--paper);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:none}
+#shop .ln,#shop .pm{margin:0;padding:6px 12px;font:800 16px/1.3 var(--ft);background:var(--paper);border:3px solid var(--ink)}
+#shop .ln em{font-style:normal;padding:1px 7px;margin-left:8px;background:var(--ink);color:var(--yel)}
+#shop .pm{background:var(--yel)}#shop .pm:empty{display:none}
+#shop .ac{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#shop .co{display:flex;gap:8px}#shop .co button{width:44px;height:44px;min-height:44px;padding:0;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--paper)}
+#shop .co button[aria-pressed=true]{outline:4px solid var(--yel);outline-offset:0;box-shadow:inset 0 0 0 2px var(--paper),0 0 0 7px var(--ink)}
+#shop .st{position:absolute;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:flex-end;overflow-x:auto;scrollbar-width:none;padding:12px var(--e) max(20px,env(safe-area-inset-bottom));pointer-events:auto;touch-action:pan-x}
+#shop .st::-webkit-scrollbar{display:none}#shop .st:before,#shop .st:after{content:"";margin:auto}
+#shop .it{position:relative;flex:none;width:var(--cw);height:var(--ch);padding:0;display:flex;flex-direction:column;background:#f1e4c3;border:3px solid var(--ink);transition:height .12s}
+#shop.cars{--cw:220px;--ch:134px}#shop.fw{--cw:150px}#shop.fw .it img{object-fit:cover;padding:0}
+#shop .it img{flex:1;min-height:0;width:100%;object-fit:contain;padding:6px 4px 0;pointer-events:none}
+#shop .it b{flex:none;padding:7px 4px 3px;font:600 20px/1 var(--fh);letter-spacing:.03em;text-transform:uppercase;text-align:center;background:var(--paper);border-top:3px solid var(--ink);white-space:nowrap}
+#shop .it[aria-pressed=true]{height:calc(var(--ch) + 18px);background:var(--yel);box-shadow:4px 4px 0 var(--ink)}#shop .it[aria-pressed=true] b{background:var(--ink);color:var(--paper)}
+#shop .it em{position:absolute;left:-3px;top:-3px;padding:4px 7px 1px;font:600 16px/1 var(--fh);font-style:normal;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--yel)}
+@media(max-width:700px){#shop.fw{--cw:calc((100vw - 40px)/3)}#shop .seg button{padding:4px 10px 0;font-size:20px}#shop .sx{min-height:50px;padding:5px 14px 0;font-size:21px}#shop{--e:12px;--cw:100px;--ch:136px}#shop.cars{--cw:calc((100vw - 40px)/3);--ch:98px}#shop .st{gap:8px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#shop .it b{font-size:16px;letter-spacing:.01em}#shop .it em{font-size:14px;padding:3px 5px 0}
+ #shop .nm{left:var(--e);top:auto;bottom:calc(var(--ch) + 46px + env(safe-area-inset-bottom));transform:none;gap:8px}#shop h3{font-size:56px;-webkit-text-stroke-width:7px}#shop .ln{font-size:14px;padding:4px 9px}#shop .ac{gap:14px}}
+@media(max-height:480px){#shop{--cw:88px;--ch:100px}#shop.cars{--cw:140px;--ch:88px}#shop .st{padding-bottom:max(8px,env(safe-area-inset-bottom));padding-top:4px}#shop .it b{font-size:14.5px;letter-spacing:.01em;padding:5px 2px 2px}#shop .it[aria-pressed=true]{height:calc(var(--ch) + 8px)}#shop h3{font-size:46px;-webkit-text-stroke-width:6px}
+ #shop .nm{gap:7px;top:42%;bottom:auto;transform:translateY(-50%)}#shop .ln{font-size:13px;padding:3px 8px}#shop .tb{top:max(8px,env(safe-area-inset-top))}}
+body.shop #tut,body.shop #menu,body.shop #mini,body.shop #joy,body.shop #hint,body.shop #ask,body.shop .nt-bar,body.shop .nt-feed,body.shop #here{visibility:hidden}`;
 const st=D.createElement('style');st.textContent=css;D.head.append(st);
-const el=D.createElement('div');el.id='shop';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Store');
-el.innerHTML='<header><h3>Store</h3><button type="button" class="sx">Done</button></header><nav role="tablist">'+CATS.map(([k,n])=>'<button type="button" role="tab" data-c="'+k+'">'+n+'</button>').join('')+'</nav><div class="sg"></div><footer></footer>';
+const mk=(t,c,x)=>{const e=D.createElement(t);if(t==='button')e.type='button';if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const el=mk('div');el.id='shop';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Store');
+el.innerHTML='<div class="tb"><div class="seg ct" role="group" aria-label="Store page">'+CATS.map(([k,n])=>'<button type="button" data-c="'+k+'">'+n+'</button>').join('')+'</div><button type="button" class="sx">Done</button></div><div class="nm"><h3></h3><p class="ln"></p><div class="ac"></div><p class="pm" role="status"></p></div><div class="st"></div>';
 B.append(el);
 ['pointerdown','pointerup','touchstart','touchend','wheel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
-const q=s=>el.querySelector(s),grid=q('.sg'),foot=q('footer');
-// the little picture on a card: a hoodie with its panel and trim over the trousers, or the item's own drawing
-const sw=it=>{const c=D.createElement('canvas'),w=88,h=116;c.width=w;c.height=h;const g=c.getContext('2d');
-  if(it.draw){it.draw(g,w,h);return c}const k=it.colors||[];g.lineWidth=5;g.strokeStyle='#111014';g.lineJoin='round';
-  if(it.cat==='outfits'&&it.hero){// the hero suit: cape behind, armoured chest with the kite emblem, belt, gloves and boots, the visor's glow
-    const gl=it.visor||'#ff2418',cp=it.cape||['#111','#5c0b10','#999'];
-    g.fillStyle=cp[1];g.beginPath();g.moveTo(14,14);g.lineTo(74,14);g.lineTo(86,114);g.lineTo(2,114);g.closePath();g.fill();g.stroke();g.fillStyle=cp[2];g.fillRect(4,106,80,4);
-    g.fillStyle='#1b1e26';g.beginPath();g.moveTo(22,14);g.lineTo(66,14);g.lineTo(74,40);g.lineTo(64,44);g.lineTo(62,64);g.lineTo(26,64);g.lineTo(24,44);g.lineTo(14,40);g.closePath();g.fill();g.stroke();
-    g.fillRect(28,64,14,44);g.fillRect(46,64,14,44);g.strokeRect(28,64,14,44);g.strokeRect(46,64,14,44);
-    g.fillStyle='#0b0c10';g.fillRect(28,96,14,12);g.fillRect(46,96,14,12);g.fillRect(26,60,36,6);
-    g.lineWidth=1.5;g.strokeStyle=gl;g.beginPath();g.moveTo(26,22);g.quadraticCurveTo(44,44,62,22);g.stroke();
-    g.beginPath();g.moveTo(44,26);g.lineTo(50,35);g.lineTo(44,48);g.lineTo(38,35);g.closePath();g.fillStyle=cp[2];g.fill();g.fillStyle=gl;g.beginPath();g.moveTo(44,31);g.lineTo(46.5,35);g.lineTo(44,41);g.lineTo(41.5,35);g.closePath();g.fill();
-    g.fillStyle=gl;g.fillRect(40,61,8,3);g.fillStyle='#111014';g.fillRect(30,0,28,10);g.fillStyle=gl;g.fillRect(31,4,26,2.5)}
-  else if(it.cat==='outfits'){const sh=()=>{g.beginPath();g.moveTo(16,10);g.lineTo(72,10);g.lineTo(84,62);g.lineTo(70,62);g.lineTo(68,58);g.lineTo(20,58);g.lineTo(18,62);g.lineTo(4,62);g.closePath()};
-    g.fillStyle=k[3]||'#333';g.fillRect(22,56,20,56);g.fillRect(46,56,20,56);g.strokeRect(22,56,20,56);g.strokeRect(46,56,20,56);
-    g.fillStyle=k[0];sh();g.fill();g.save();sh();g.clip();g.fillStyle=k[2];g.fillRect(0,24,w,8);g.fillStyle=k[1];g.fillRect(20,32,48,26);
-    if(it.pt===2){g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5;for(let i=-120;i<120;i+=10){g.beginPath();g.moveTo(i,0);g.lineTo(i+70,70);g.stroke();g.beginPath();g.moveTo(i+70,0);g.lineTo(i,70);g.stroke()}}
-    if(it.pt===1){g.strokeStyle=k[2];g.lineWidth=1;for(let x=6;x<w;x+=6){g.beginPath();g.moveTo(x,0);g.lineTo(x,70);g.stroke()}}g.restore();g.lineWidth=5;g.strokeStyle='#111014';sh();g.stroke();
-    g.fillStyle=k[4];g.fillRect(20,106,24,8);g.fillRect(44,106,24,8)}
-  else{g.fillStyle=k[0]||'#888';g.fillRect(4,40,80,36);g.strokeRect(4,40,80,36);g.fillStyle='#111014';g.beginPath();g.arc(24,80,10,0,7);g.arc(64,80,10,0,7);g.fill()}
-  return c};
-const say=()=>{const it=trying&&items.find(q=>q.cat===tab&&q.id===trying);foot.textContent='';
-  if(it&&it.premium){const b=D.createElement('b');b.textContent='Trying on '+it.name+' by '+it.label+'. ';foot.append(b);const pr=PAY.prices[it.id];
-    if(!PAY.on||!pr)foot.append('Premium items go on sale soon. Close the store and you go back to what you wear.');
-    else{const bt=D.createElement('button');bt.type='button';bt.className='buy';
-      if(!signedIn()){bt.textContent='Sign in to buy';bt.addEventListener('click',()=>{ST.close();if(SOCIAL.profile)SOCIAL.profile('Sign in to buy premium outfits. What you buy stays with your account on any device.')})}
-      else{bt.textContent=PAY.busy?'Opening\u2026':'Buy for '+rupees(pr);bt.disabled=PAY.busy;bt.addEventListener('click',()=>buy(it))}
-      foot.append(bt)}}
-  else foot.append(tab==='outfits'?'Free outfits are yours to wear. Other players see what you have on.':PAY.on?'Free items are yours. Premium ones are yours to keep once bought.':'Free items are yours. Premium ones go on sale soon.');
-  if(PAY.msg){const m=D.createElement('p');m.className='pm';m.textContent=PAY.msg;foot.append(m)}};
-const draw=()=>{grid.textContent='';el.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.c===tab));
-  const mine=items.filter(it=>it.cat===tab),on=trying||ST.worn(tab);
-  if(!mine.length){const p=D.createElement('p');p.className='sn';p.textContent=tab==='cars'?'Cars are on the way: free rides and premium ones, right here.':'Nothing here yet.';grid.append(p);say();return}
-  for(const pr of[2,0,1]){const set=mine.filter(it=>pr===2?it.creator&&ST.creator:!it.creator&&!!it.premium===!!pr);if(!set.length)continue;const h=D.createElement('h4');h.textContent=['Free','Premium','Creator'][pr];
-    const sm=D.createElement('small');sm.textContent=['Tap to wear',PAY.on?'Try on, then buy':'Try on now, buy soon','Only you can wear these'][pr];h.append(sm);grid.append(h);
-    for(const it of set){const b=D.createElement('button');b.type='button';b.className='it'+(it.id===on?' on':'');const t=D.createElement('span'),n=D.createElement('b'),l=D.createElement('i');
-      n.textContent=it.name;l.textContent=it.label||'';t.append(n);if(it.label&&!it.name.startsWith(it.label+':'))t.append(l);b.append(sw(it),t);
-      const tag=it.id===ST.worn(tab)?'Wearing':it.premium?(PAY.own.has(it.id)?'Owned':PAY.on&&PAY.prices[it.id]?rupees(PAY.prices[it.id]):'Soon'):'';if(tag){const e=D.createElement('em');e.textContent=tag;if(it.premium)e.className='p';b.append(e)}
-      b.addEventListener('click',()=>{b.blur();pick(it)});grid.append(b)}}
-  say()};
-const pick=it=>{PAY.msg='';if(it.premium&&!PAY.own.has(it.id)){trying=it.id;fire(it.cat,it.id,true)}else{trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}draw()};
-el.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{if(trying){fire(tab,ST.worn(tab),true);trying=null}tab=b.dataset.c;b.blur();draw()}));
-// ---- camera: round to your front, and the picture shifted so you stand beside the panel, not under it
-const frame=()=>{if(!open)return;const W=innerWidth,H=innerHeight,r=el.getBoundingClientRect();
-  if(r.top>H*.3)cam.setViewOffset(W,H,0,(H-r.top)/2,W,H);else cam.setViewOffset(W,H,(W-r.left)/2,0,W,H);cam.updateProjectionMatrix()};
-const turn=()=>{if(!open)return;if(look.drag)off=Math.atan2(Math.sin(look.yaw-walk.yaw),Math.cos(look.yaw-walk.yaw));else{const t=walk.yaw+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
-  look.pitch+=(.06-look.pitch)*.12;look.dist+=(4.3-look.dist)*.12;raf=requestAnimationFrame(turn)};
-ST.open=(cat)=>{if(!walk.on)return;const r=D.getElementById('resume');if(B.classList.contains('paused')&&r)r.click();
-  if(cat)tab=cat;if(document.pointerLockElement)try{document.exitPointerLock()}catch(_){}
-  saved={pitch:look.pitch,dist:look.dist};off=.42;open=true;refresh();walk.pause=true;walk.keys={};B.classList.add('shop');el.hidden=false;draw();
-  requestAnimationFrame(frame);cancelAnimationFrame(raf);raf=requestAnimationFrame(turn)};
-ST.close=()=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){fire(tab,ST.worn(tab),true);trying=null}
-  el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();
-  look.yaw=walk.yaw+Math.PI;if(saved){look.pitch=saved.pitch;look.dist=saved.dist}walk.pause=false;walk.keys={};if(D.activeElement)D.activeElement.blur()};
-q('.sx').addEventListener('click',ST.close);
-addEventListener('resize',()=>requestAnimationFrame(frame));
+const q=s=>el.querySelector(s),strip=q('.st'),act=q('.ac');
+strip.addEventListener('wheel',e=>{if(!e.deltaX)strip.scrollLeft+=e.deltaY},{passive:true});
+const hex=c=>c.toString(16).padStart(6,'0'),riding=()=>!!(walk.drive||walk.ride||walk.boat||walk.fly);
+const seg=(L,on,label,f)=>{const s=mk('div','seg');s.setAttribute('role','group');s.setAttribute('aria-label',label);for(const[k,n]of L){const b=mk('button','',n);b.setAttribute('aria-pressed',k===on);b.addEventListener('click',()=>f(k));s.append(b)}return s};
+const price=it=>PAY.on&&PAY.prices[it.id],tagP=it=>rupees(PAY.prices[it.id]||LIST[it.id]);
+// the creator can light any fireworks
+function own(it){return!it.premium||PAY.own.has(it.id)||it.cat==='fire'&&ST.creator}
+// the one button for something premium that isn't yours yet
+const sale=it=>{const b=mk('button','do');if(!price(it)){b.textContent=tagP(it)+', on sale soon';b.disabled=true}
+  else if(!signedIn()){b.textContent='Sign in to buy, '+tagP(it);b.addEventListener('click',()=>{ST.close();if(SOCIAL.profile)SOCIAL.profile('Sign in to buy premium items. What you buy stays with your account on any device.')})}
+  else{b.textContent=PAY.busy?'One moment':'Buy '+rupees(price(it));b.disabled=PAY.busy;b.addEventListener('click',()=>buy(it))}return b};
+const draw=()=>{const cars=tab==='cars',fw=tab==='fire';el.classList.toggle('cars',cars);el.classList.toggle('fw',fw);el.querySelectorAll('.ct button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===tab));
+  const on=cars?car:fw?fwOn:trying||ST.worn(tab),it=items.find(i=>i.cat===tab&&i.id===on)||items[0];
+  q('h3').textContent=it.name;const ln=q('.ln');ln.textContent=it.line||it.label;ln.append(mk('em','',!it.premium?it.creator?'Yours':'Free':own(it)?'Yours':tagP(it)));
+  act.textContent='';q('.pm').textContent=PAY.msg;
+  if(cars){const c=mk('div','co');c.setAttribute('role','group');c.setAttribute('aria-label','Colour');it.car.cols.forEach((k,i)=>{const b=mk('button');b.style.background='#'+hex(k);b.setAttribute('aria-label','Colour '+(i+1)+' of '+it.car.cols.length);b.setAttribute('aria-pressed',k===col);b.addEventListener('click',()=>{col=k;showCar();draw()});c.append(b)});act.append(c);
+    if(!own(it))act.append(sale(it));else{const b=mk('button','do',riding()?'Get out first':'Drive it');b.disabled=riding();b.addEventListener('click',()=>{const k=it.car,c=col;try{localStorage.setItem('mdCar',JSON.stringify({id:it.id,col:c}))}catch(_){}ST.close(()=>CARS.drive(k,c))});act.append(b)}}
+  else if(fw){const w=mk('button','do','Watch');w.addEventListener('click',()=>demo(it.id));act.append(w);
+    if(!own(it))act.append(sale(it));else{const b=mk('button','do','Light it');b.addEventListener('click',()=>ST.close(()=>setTimeout(self.FW.light,300)));act.append(b)}}
+  else{const L=[['her','Her'],['him','Him']];if(ST.creator)L.push(['creator','Creator']);act.append(seg(L,side,'Who',k=>{side=k;strip.scrollLeft=0;draw()}));if(!own(it))act.append(sale(it))}
+  const sl=strip.scrollLeft;strip.textContent='';
+  for(const i of items){if(i.cat!==tab||i.off&&!(i.premium&&PAY.own.has(i.id))||tab==='outfits'&&who(i.id)!==side)continue;
+    const b=mk('button','it'),im=mk('img');im.alt='';im.draggable=false;im.src='assets/real/shop/'+i.id+(cars?'-'+hex(i.id===car?col:i.car.cols[0]):'')+'.webp';b.setAttribute('aria-pressed',i.id===on);b.append(im,mk('b','',i.name));
+    if(i.premium)b.append(mk('em','',own(i)?'Yours':tagP(i)));
+    b.addEventListener('click',()=>pick(i));strip.append(b)}
+  strip.scrollLeft=sl;const p=strip.querySelector('[aria-pressed=true]');if(p){const l=p.offsetLeft-strip.offsetLeft;if(l<strip.scrollLeft||l+p.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=l-12}};
+const pick=it=>{PAY.msg='';if(it.car){if(car!==it.id){car=it.id;col=it.car.cols[0]}showCar()}
+  else if(it.cat==='fire'){fwOn=it.id;if(own(it)){worn.fire=it.id;keep();arm()}demo(it.id)}
+  else if(!own(it)){trying=it.id;fire(it.cat,it.id,true)}else{trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}draw()};
+const page=t=>{if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}tab=t;PAY.msg='';strip.scrollLeft=0;self.FW.night('shop',t==='fire');if(t!=='fire')self.FW.clear();
+  if(t==='cars'){if(!car){let k={};try{k=JSON.parse(localStorage.getItem('mdCar')||'{}')||{}}catch(_){}const c=CARS.catalog.find(c=>c.id===k.id)||CARS.catalog[0];car=c.id;col=c.cols.includes(k.col)?k.col:c.cols[0]}showCar()}
+  else if(t==='fire'){CARS.hide();spot=null;off=0;const o=items.find(i=>i.cat==='fire'&&i.id===worn.fire);if(o)fwOn=o.id;demo(fwOn)}
+  else{CARS.hide();spot=null;off=clear(hp.x,hp.y+.95,hp.z,4.6,1);to(hp)}draw();frame()};
+el.querySelectorAll('.ct button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.c)));
+// ---- camera: round to the front of you or the car, from a side with nothing in the way, and the picture shifted clear of the name and the cards
+let spot=null,hp=null,fwOn='fw-newyear';const fwA=()=>Math.atan2(140-hp.x,2960-hp.z),base=()=>tab==='fire'?fwA()+Math.PI:spot?spot.a:walk.yaw,to=v=>{if(ST.at.distanceTo(v)>25)ST.at.copy(v)};const portrait=()=>innerWidth<=700,demo=id=>{self.FW.clear();self.FW.play(id,hp,fwA()+(portrait()||id==='fw-newyear'?0:.12))},want=()=>tab==='fire'?(portrait()?8:7):tab==='cars'&&spot?(portrait()?10.5:7.6):portrait()?5.4:4.6;
+const clear=(x,y,z,d,s)=>{const W=self.MDX.world();for(const o of[.45,-.45,.85,-.85,1.3,-1.3,.1]){let ok=true;for(let r=1.6;r<=d&&ok;r+=.5){const a=base()+o*s,X=x+Math.sin(a)*(r+(tab==='cars'?1:0)),Z=z+Math.cos(a)*(r+(tab==='cars'?1:0));ok=!W.blocked(X,Z)&&W.topAt(X,Z)<y}if(ok)return o*s}return .45*s};
+const showCar=()=>{if(riding()){spot=null;return}const it=items.find(i=>i.cat==='cars'&&i.id===car),was=spot;spot=CARS.show(it.car,col);if(spot&&!was){off=clear(spot.x,spot.y+.8,spot.z,7.6,spot.r<0?-1:1);to(ST.at.clone().set(spot.x,spot.y+.7,spot.z))}};
+const frame=()=>{if(!open)return;const W=innerWidth,H=innerHeight,s=strip.offsetHeight;cam.setViewOffset(W,H,portrait()?0:W*.13,portrait()?s*.5+70:s*.42,W,H);cam.updateProjectionMatrix()};
+const turn=()=>{if(!open)return;const A=ST.at,g=spot,k=.14;if(look.drag)off=Math.atan2(Math.sin(look.yaw-base()),Math.cos(look.yaw-base()));else{const t=base()+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
+  // fireworks: you stand low and to the left, the sky in the middle
+  const fw=tab==='fire',sd=fw?portrait()?.7:1.9:0,fa=fw?fwA():0;A.x+=((g?g.x:hp.x-Math.cos(fa)*sd)-A.x)*k;A.y+=((g?g.y+.7:hp.y+(fw?portrait()?2.6:2.2:.95))-A.y)*k;A.z+=((g?g.z:hp.z+Math.sin(fa)*sd)-A.z)*k;
+  look.pitch+=((g?.16:tab==='fire'?-.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;raf=requestAnimationFrame(turn)};
+// with the sun behind you, or at night, you'd be a dark shape: your skin and clothes take more light while the store is open
+let lit=null;const glow=on=>{if(lit){for(const[m,c]of lit)m.color.copy(c);lit=null}if(!on)return;const s=self.MDX.sun(),k=s.y<.03?2:1+1.1*Math.min(1,Math.max(0,.75-(s.x*Math.sin(walk.yaw)+s.z*Math.cos(walk.yaw))));
+  lit=[...new Set(body())].map(m=>[m,m.color.clone()]);for(const[m]of lit)m.color.multiplyScalar(k)};
+ST.open=cat=>{if(!walk.on)return;const r=D.getElementById('resume');if(B.classList.contains('paused')&&r)r.click();
+  if(document.pointerLockElement)try{document.exitPointerLock()}catch(_){}
+  hp=self.MDX.hero.position;ST.at=hp.clone();ST.at.y+=1.6;side=who(ST.worn('outfits'));if(side==='creator'&&!ST.creator)side='him';
+  saved={pitch:look.pitch,dist:look.dist};open=true;refresh();walk.pause=true;walk.keys={};B.classList.add('shop');el.hidden=false;glow(true);page(cat||tab);
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(turn)};
+// then: what to do once it is closed (drive off), while the shown car's spot is still known
+ST.close=then=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}PAY.msg='';
+  glow(false);self.FW.night('shop',false);self.FW.clear();el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();ST.at=null;spot=null;
+  look.yaw=walk.yaw+Math.PI;if(saved){look.pitch=saved.pitch;look.dist=saved.dist}walk.pause=false;walk.keys={};if(D.activeElement)D.activeElement.blur();if(typeof then==='function')then();CARS.hide()};
+q('.sx').addEventListener('click',()=>ST.close());
+addEventListener('resize',()=>requestAnimationFrame(()=>{if(open){draw();frame()}}));
 // Escape closes the store (and not the pause menu); a click on the city doesn't grab the mouse while it is open
 addEventListener('keydown',e=>{if(open&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();ST.close()}},true);
 addEventListener('click',e=>{if(open&&e.target===cv)e.stopImmediatePropagation()},true);
