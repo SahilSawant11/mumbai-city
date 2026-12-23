@@ -188,7 +188,7 @@ if(uCo>.5){float l=lu3(c),w=uLt>.5?1.:1.5;vec3 hu=c/max(l,.002);
  if(uLt<.5){float m=ink(uw+vec2(2.,1.)*uPx,w),y=ink(uw-vec2(2.,1.)*uPx,w);c=mix(c,vec3(.98,.22,.58),m*.5);c=mix(c,vec3(.10,.78,.92),y*.5);}
  c=mix(c,vec3(.05,.03,.08),ink(uw,w));c=clamp(c,0.,1.);}
 c+=(hh(""")
-R("uNight:U.uNight,uDay:U.uDay,uT:U.uT},\n`uniform vec4 uBH;","uNight:U.uNight,uDay:U.uDay,uT:U.uT,uCo:{value:0},uLt:{value:LITE?1:0}},\n`uniform vec4 uBH;")
+R("uNight:U.uNight,uDay:U.uDay,uT:U.uT},\n`","uNight:U.uNight,uDay:U.uDay,uT:U.uT,uCo:{value:0},uLt:{value:LITE?1:0}},\n`")
 R("HA.m.update(dt);","if(COMIC){HA.tw=(HA.tw||0)+dt;if(HA.tw>=1/12){HA.m.update(HA.tw);HA.tw=0}}else HA.m.update(dt);")
 R("let bw=1,bh=1,rs=1,ftA=16,","""let COMIC=false;{const cb=$('#comic'),set=on=>{COMIC=on;cb.checked=on;mFinal.uniforms.uCo.value=on?1:0;document.body.classList.toggle('comic',on);try{localStorage.setItem('mdComic',on?'1':'0')}catch(_){}};
  let st='';try{st=localStorage.getItem('mdComic')||''}catch(_){}set(true);cb.addEventListener('change',()=>set(cb.checked))}
