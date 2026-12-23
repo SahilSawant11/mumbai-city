@@ -1,6 +1,7 @@
 // Numbers for the optimisation work: load time, download, memory, triangles and time per part of a frame.
 // PG=marine-drive.html QS=lite node --experimental-websocket blender/bench.mjs   (QS: lite, low or empty; ROOT: folder to serve, default the repo; SHOT=file.png)
 // VIEWS=folder: screenshots and counts from six fixed spots instead.
+// TOUCH=1: act as a touch screen.
 // PART=count (load, download, memory, triangles; safe to run several at once) or PART=time (frame times; run it alone). Default both.
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import http from 'node:http';
 const ROOT = path.resolve(process.env.ROOT || '.'), PG = process.env.PG || 'marine-drive.html', QS = process.env.QS || '', zz = t => new Promise(r => setTimeout(r, t));
@@ -13,7 +14,7 @@ try {
   let t; for (let i = 0; i < 60 && !t; i++) { await zz(250); try { t = (await (await fetch(`http://127.0.0.1:${dbg}/json`)).json()).find(q => q.type === 'page'); } catch { } }
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; }); let id = 0, bad = 0; const w = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { w.get(m.id)?.(m.result || m); w.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') bad++, console.log('ERR', JSON.stringify(m.params.exceptionDetails).slice(0, 500)); };
   const S = (method, params = {}) => new Promise(r => { w.set(++id, r); ws.send(JSON.stringify({ id, method, params })); }), I = async x => { const r = await S('Runtime.evaluate', { expression: `window.__T(${JSON.stringify(x)})`, returnByValue: true, awaitPromise: true }); return r.exceptionDetails ? 'EXC ' + r.exceptionDetails.exception?.description?.slice(0, 400) : r.result?.value; };
-  await S('Runtime.enable'); await S('Page.enable'); await S('Page.addScriptToEvaluateOnNewDocument', { source: 'let __s=7;Math.random=()=>{__s=(__s*16807)%2147483647;return __s/2147483647}' }); await S('Emulation.setDeviceMetricsOverride', { width: +(process.env.W || 1280), height: +(process.env.H || 760), deviceScaleFactor: +(process.env.DPR || 2), mobile: false });
+  await S('Runtime.enable'); await S('Page.enable'); await S('Page.addScriptToEvaluateOnNewDocument', { source: 'let __s=7;Math.random=()=>{__s=(__s*16807)%2147483647;return __s/2147483647}' }); await S('Emulation.setDeviceMetricsOverride', { width: +(process.env.W || 1280), height: +(process.env.H || 760), deviceScaleFactor: +(process.env.DPR || 2), mobile: !!process.env.TOUCH }); if (process.env.TOUCH) await S('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const t0 = Date.now(); await S('Page.navigate', { url: `http://127.0.0.1:${port}/${PG}?${QS}&solo#walk` }); let ok; for (let i = 0; i < 400 && !ok && !bad; i++) { await zz(50); ok = await I('!!world') === true; }
   if (!ok) throw 'page did not load';
   console.log('load ms', Date.now() - t0, ok); const mb = L => (L.reduce((a, b) => a + b[1], 0) / 1e6).toFixed(2); console.log('download before play MB', mb(log), log.length, 'files'); const n0 = log.length;

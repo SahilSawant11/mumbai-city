@@ -1,5 +1,5 @@
-// ---- Loose things with real forces, the wind that moves them, and the black hole over Back Bay (B). Bodies: gravity 9.81, air drag against the wind, bounce, rolling.
-const HOLE={on:false,k:0,x:-330,y:250,z:3640,rs:24,GM:2.6e6},phys=(()=>{
+// ---- Loose things with real forces, the wind that moves them. Bodies: gravity 9.81, air drag against the wind, bounce, rolling.
+const phys=(()=>{
   const G9=9.81,NL=340,NB=26,o=new THREE.Object3D(),R=()=>Math.random(),L=[],B=[];
   const wind=(x,z,t,q)=>{const g=.55+.45*Math.sin(t*.23+x*.011)+.5*Math.max(0,Math.sin(t*.71+z*.017+x*.006))**3,s=Math.sin(x*.07+t*.9)*Math.cos(z*.06-t*.7);q.set(2.6*g+s*1.3,.25*s,-1.1*g+Math.sin(z*.09+t*1.1)*1.1);return q};   // sea breeze from the west, in gusts
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute([-.5,0,0, 0,.10,-.22, .5,0,0, 0,.10,.22, 0,0,0],3));lg.setIndex([0,1,4,1,2,4,2,3,4,3,0,4]);lg.computeVertexNormals();
@@ -12,32 +12,23 @@ const HOLE={on:false,k:0,x:-330,y:250,z:3640,rs:24,GM:2.6e6},phys=(()=>{
   const DN=420,dp=new Float32Array(DN*3),dg=new THREE.BufferGeometry();for(let i=0;i<DN*3;i++)dp[i]=(R()-.5)*(i%3===1?14:44);dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
   const dm=new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:{...U,uO:{value:new THREE.Vector3()}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`uniform vec3 uO,uSun;uniform float uPR;varying float vA;void main(){vec3 b=vec3(44.,14.,44.),w=mod(position-uO+b*.5,b)-b*.5+uO;vec4 p=viewMatrix*vec4(w,1.);float d=-p.z;vA=smoothstep(1.2,4.,d)*(1.-smoothstep(13.,22.,d))*(.25+1.6*pow(max(dot(normalize(w-cameraPosition),normalize(uSun)),0.),5.));gl_Position=projectionMatrix*p;gl_PointSize=uPR*clamp(26./max(d,1.),1.2,7.);}`,
     fragmentShader:`uniform float uNight;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.86,.62)*vA*pow(max(0.,1.-r),2.)*.34*(1.-uNight*.85),1.);}`}));dm.frustumCulled=false;
-  scene.add(lm,bm,dm);const w=new THREE.Vector3(),d=new THREE.Vector3(),ax=new THREE.Vector3(),dq=new THREE.Quaternion(),ch=new THREE.Vector3(),cp=new THREE.Vector3(),old=new THREE.Vector3(1e9,0,0);let T=0,dragX=0,dragZ=0,acc=0;
-  // pull of the hole: Newton's inverse square far out, the Paczynski-Wiita form (r - rs) close in, capped so nothing jumps
-  const pull=(p,q)=>{if(HOLE.k<.02){q.set(0,0,0);return 1e9}q.set(HOLE.x-p.x,HOLE.y-p.y,HOLE.z-p.z);const r=q.length(),s=Math.max(6,r-HOLE.rs);q.multiplyScalar(Math.min(160,HOLE.GM*HOLE.k/(s*s))/r);return r};
+  scene.add(lm,bm,dm);const w=new THREE.Vector3(),ax=new THREE.Vector3(),dq=new THREE.Quaternion(),ch=new THREE.Vector3(),cp=new THREE.Vector3(),old=new THREE.Vector3(1e9,0,0);let T=0,dragX=0,dragZ=0,acc=0;
   const put=(p,r0,r1)=>{for(let k=0;k<8;k++){const a=R()*6.283,r=r0+(r1-r0)*Math.sqrt(R()),x=cp.x+Math.cos(a)*r,z=cp.z+Math.sin(a)*r;if(!world.isLand(x,z))continue;p.set(x,gAt(x,z),z);if(p.y>cp.y+9)continue;return true}return false};
   const step=dt=>{T+=dt;
     for(const l of L){const p=l.p,v=l.v;if((p.x-cp.x)**2+(p.z-cp.z)**2>48*48||p.y>cp.y+90||p.y<-2){if(put(p,6,46)){v.set(0,0,0);if(R()<.45)p.y+=2+R()*9}else p.set(1e6,0,0);continue}if(p.x>9e5)continue;
       wind(p.x,p.z,T,w);const g=gAt(p.x,p.z),h=p.y-g;w.multiplyScalar(Math.min(1,.12+h*.5));                              // the wind is slower near the ground
       const hx=p.x-cp.x,hz=p.z-cp.z,hd=hx*hx+hz*hz+(p.y-cp.y-.6)**2,sp=ch.length();if(hd<9&&sp>2.5){const k=sp*.55*(1-hd/9);w.x+=ch.x*.5+hx*k*.3;w.z+=ch.z*.5+hz*k*.3;w.y+=k*.7}                                                  // wake behind whoever runs past
-      const r=pull(p,d);if(r<HOLE.rs*1.1){p.set(1e6,0,0);continue}const G=G9/l.vt;                                          // at terminal speed drag balances weight
-      v.x+=((w.x-v.x)*G+d.x*6)*dt;v.y+=((w.y-v.y)*G-G9+d.y*6+(h>.1?Math.sin(T*5+l.a)*2.2:0))*dt;v.z+=((w.z-v.z)*G+d.z*6)*dt;if(h<.03&&v.y<.3&&Math.hypot(w.x,w.z)<1.25)v.multiplyScalar(Math.exp(-dt*9));
+      const G=G9/l.vt;                                          // at terminal speed drag balances weight
+      v.x+=((w.x-v.x)*G)*dt;v.y+=((w.y-v.y)*G-G9+(h>.1?Math.sin(T*5+l.a)*2.2:0))*dt;v.z+=((w.z-v.z)*G)*dt;if(h<.03&&v.y<.3&&Math.hypot(w.x,w.z)<1.25)v.multiplyScalar(Math.exp(-dt*9));
       const nx=p.x+v.x*dt,nz=p.z+v.z*dt;if(gAt(nx,nz)>p.y+.5){v.x*=-.3;v.z*=-.3}else{p.x=nx;p.z=nz}p.y+=v.y*dt;const g2=gAt(p.x,p.z);if(p.y<g2+.015){p.y=g2+.015;if(v.y<0)v.y=0}else{l.a+=l.w*dt*2;l.b+=l.w*dt*1.4}}
     for(const b of B){const p=b.p,v=b.v;if((p.x-cp.x)**2+(p.z-cp.z)**2>130*130||p.y<-2.5||p.y>cp.y+400){if(R()<.04&&put(p,9,60)){p.y+=.11;v.set(0,0,0);b.rest=true}else if(p.y<-2.5)p.set(1e6,0,0);continue}if(p.x>9e5)continue;
-      const r=pull(p,d),hx=p.x-cp.x,hz=p.z-cp.z,hh=Math.hypot(hx,hz);if(r<HOLE.rs*1.1){p.set(1e6,0,0);continue}
+      const hx=p.x-cp.x,hz=p.z-cp.z,hh=Math.hypot(hx,hz);
       if(walk.on&&hh<.52&&p.y-cp.y<1.2&&p.y-cp.y>-.3){const s0=Math.hypot(ch.x,ch.z),s=Math.min(s0,11),k=3+s*1.25;v.x=(hx/(hh||1)*.35+(s>.5?ch.x/s0:0)*.9)*k;v.z=(hz/(hh||1)*.35+(s>.5?ch.z/s0:0)*.9)*k;v.y=Math.max(v.y,1.2+s*.55);b.rest=false}
-      if(b.rest&&d.lengthSq()<9)continue;b.rest=false;wind(p.x,p.z,T,w).multiplyScalar(.5).sub(v);const kd=.0133*w.length();                                  // Cd .25, 430 g, 22 cm
-      v.x+=(w.x*kd+d.x)*dt;v.y+=(w.y*kd-G9+d.y)*dt;v.z+=(w.z*kd+d.z)*dt;const nx=p.x+v.x*dt,nz=p.z+v.z*dt;if(gAt(nx,p.z)>p.y+.22)v.x*=-.6;else p.x=nx;if(gAt(p.x,nz)>p.y+.22)v.z*=-.6;else p.z=nz;p.y+=v.y*dt;
+      if(b.rest)continue;b.rest=false;wind(p.x,p.z,T,w).multiplyScalar(.5).sub(v);const kd=.0133*w.length();                                  // Cd .25, 430 g, 22 cm
+      v.x+=w.x*kd*dt;v.y+=(w.y*kd-G9)*dt;v.z+=w.z*kd*dt;const nx=p.x+v.x*dt,nz=p.z+v.z*dt;if(gAt(nx,p.z)>p.y+.22)v.x*=-.6;else p.x=nx;if(gAt(p.x,nz)>p.y+.22)v.z*=-.6;else p.z=nz;p.y+=v.y*dt;
       const g=gAt(p.x,p.z)+.11;if(p.y<g){p.y=g;if(v.y<0)v.y=v.y<-.9?-v.y*.68:0;const f=Math.exp(-dt*.55);v.x*=f;v.z*=f;if(Math.hypot(v.x,v.z)<.12&&v.y===0){v.set(0,0,0);b.rest=true}}
       ax.set(v.z,0,-v.x);const s=ax.length();if(s>.01)b.q.premultiply(dq.setFromAxisAngle(ax.multiplyScalar(1/s),s*dt/.11))}};
-  return dt=>{if(!world)return;HOLE.k+=((HOLE.on?1:0)-HOLE.k)*(1-Math.exp(-dt*1.1));const at=walk.on?hero.position:cam.position;cp.copy(at);if(old.distanceToSquared(at)<900&&dt>0)ch.subVectors(at,old).multiplyScalar(1/dt).clampLength(0,80);else ch.set(0,0,0);old.copy(at);
+  return dt=>{if(!world)return;const at=walk.on?hero.position:cam.position;cp.copy(at);if(old.distanceToSquared(at)<900&&dt>0)ch.subVectors(at,old).multiplyScalar(1/dt).clampLength(0,80);else ch.set(0,0,0);old.copy(at);
     const low=cam.position.y<130;lm.visible=bm.visible=low;dm.visible=low;{const q=dm.material.uniforms.uO.value;dragX+=dt*1.1;dragZ-=dt*.5;q.copy(cam.position);const a=dg.attributes.position;if((acc+=1)%2===0){for(let i=0;i<DN;i++){a.array[3*i]+=dt*2*(1.1+.5*Math.sin(i+T*.6));a.array[3*i+1]+=dt*2*.22*Math.sin(i*1.7+T*.8);a.array[3*i+2]+=dt*2*(-.5+.4*Math.cos(i*2.3+T*.5))}a.needsUpdate=true}}
-    if(low){const n=dt>.022?2:1;for(let i=0;i<n;i++)step(dt/n);L.forEach((l,i)=>{o.position.copy(l.p);o.rotation.set(l.a,l.b,l.a*.7);if(l.p.y-.02<=gAt(l.p.x,l.p.z))o.rotation.set(0,l.b,0);o.scale.setScalar(l.s);o.updateMatrix();lm.setMatrixAt(i,o.matrix)});lm.instanceMatrix.needsUpdate=true;B.forEach((b,i)=>{o.position.copy(b.p);o.quaternion.copy(b.q);o.scale.setScalar(1);o.updateMatrix();bm.setMatrixAt(i,o.matrix)});bm.instanceMatrix.needsUpdate=true}
-    // the hole pulls the hero too: in the air always, on foot only once it beats the ground
-    if(walk.on&&HOLE.k>.02&&!walk.ride&&!walk.boat){const r=pull(hero.position,d),A=d.length();if(r<HOLE.rs*1.25){const s=world.spawn;hero.position.set(s[0],gAt(s[0],s[1])+1,s[1]);walk.v.set(0,0,0);HOLE.on=false;HOLE.k=0;if(walk.fly)setFly(false);toast('Past the event horizon. Nothing comes back, except you.')}
-      else if(walk.fly||!walk.onG||d.y>G9*1.15){if(walk.onG){walk.onG=false;walk.v.y=2}walk.v.addScaledVector(d,dt*(walk.fly?2.2:1))}}}})();
-// Clocks run slower deep in the hole's gravity: sqrt(1 - rs/r)
-const slow=()=>{if(HOLE.k<.02||!walk.on)return 1;const p=hero.position,r=Math.hypot(HOLE.x-p.x,HOLE.y-p.y,HOLE.z-p.z);return Math.sqrt(Math.max(.05,1-HOLE.rs*HOLE.k/r))};
+    if(low){const n=dt>.022?2:1;for(let i=0;i<n;i++)step(dt/n);L.forEach((l,i)=>{o.position.copy(l.p);o.rotation.set(l.a,l.b,l.a*.7);if(l.p.y-.02<=gAt(l.p.x,l.p.z))o.rotation.set(0,l.b,0);o.scale.setScalar(l.s);o.updateMatrix();lm.setMatrixAt(i,o.matrix)});lm.instanceMatrix.needsUpdate=true;B.forEach((b,i)=>{o.position.copy(b.p);o.quaternion.copy(b.q);o.scale.setScalar(1);o.updateMatrix();bm.setMatrixAt(i,o.matrix)});bm.instanceMatrix.needsUpdate=true}}})();
 let toastT=0;const toast=t=>{let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#16141f;color:#fff;font:600 17px Mukta,sans-serif;padding:10px 18px;border-radius:6px;z-index:9;transition:opacity .4s;pointer-events:none';document.body.append(e)}e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0},4200)};
-addEventListener('keydown',e=>{if(!walk.on||walk.pause||e.repeat||e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey)return;if(e.code==='KeyB'){HOLE.on=!HOLE.on;toast(HOLE.on?'Black hole over Back Bay. B closes it.':'Black hole closed')}});
-

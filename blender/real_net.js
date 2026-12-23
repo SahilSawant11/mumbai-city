@@ -2,7 +2,7 @@
 // Players meet through the room server in server/ (a Cloudflare Worker). NET_URL is its address; ?net=wss://... in the page
 // address overrides it, ?room=name puts friends in one room, ?name=... sets your gamer tag, ?solo turns it off.
 // Each player sends where they are and how the hero is posed 10 times a second (48 bytes); the others are drawn about 0.12 s
-// behind, smoothed between packets. Crowd, cars, footballs and the black hole stay local to each player.
+// behind, smoothed between packets. Crowd, cars, footballs stay local to each player.
 // Above each player: their gamer tag (a tick when signed in) and, for a few seconds, what they said. Tap a player for their card.
 // The badge, chat panel, cards and profile are in blender/real_social.js (SOCIAL). Punch, kick, sit and hug are in blender/real_moves.js (MOVES).
 const NET_URL='wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev';

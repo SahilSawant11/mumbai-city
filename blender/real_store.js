@@ -1,4 +1,4 @@
-// ---- the store (added by blender/patch_style.py): outfits and cars, a few of each, every one different.
+// ---- the store (added by blender/patch_style.py): outfits, cars and fireworks, a few of each, every one different.
 // "Store" in the pause menu opens it. You (or the car, parked beside you) fill the screen in the real city and the picks run along the
 // bottom; drag to look round. Free outfits: tap to wear, kept on this device (localStorage mdLook) and sent to other players with your
 // profile. Premium ones: tap to try on while the store is open; signed-in players can buy them (Razorpay, through the room server's
@@ -8,10 +8,12 @@
 {
 // the game's main script is one block, so its parts come through self (set by blender/patch_style.py)
 const FIT=self.FIT,{HA,walk,look,cam,cv}=self.MDX;
-const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars']],items=[],subs={},CARS=self.MD_CARS;
+const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars'],['fire','Fireworks']],items=[],subs={},CARS=self.MD_CARS;
 const KEEP={orig:'Track hoodie and jeans','him-a01':'Striped polo and shorts','him-track':'Full kit, boots and all','him-a05':'Field jacket and boots','him-suit':'Black suit, red tie',noirquilt:'Quilted black, gold trim',
   her:'Zip hoodie and shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt',
   'creator-regent':'Only you can wear it','creator-ember':'Only you can wear it','creator-gold':'Only you can wear it'};
+// prices to show until the room server answers with its own (server/worker.js PRICES, which is what it charges)
+const LIST={noirquilt:9900,shahi:19900,'fw-rocket':4900,'fw-golden':7900,'fw-newyear':14900};
 const ORDER=Object.keys(KEEP),who=id=>id.startsWith('creator-')?'creator':id.startsWith('her')?'her':'him';
 let worn={};try{worn=JSON.parse(localStorage.getItem('mdLook')||'{}')||{}}catch(_){}
 let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42,side='him',car=null,col=0;
@@ -21,19 +23,22 @@ ST.on=(cat,f)=>{(subs[cat]=subs[cat]||[]).push(f)};
 // ---- payments: the room server makes the order and checks the payment; the page only opens Razorpay's own checkout
 const PQ=new URLSearchParams(location.search),API=(PQ.get('net')||'wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev').replace(/^ws/,'http').replace(/\/ws\/?$/,'')+'/pay/';
 const PAY=ST.pay={on:false,prices:{},own:new Set(),busy:false,msg:''};
-const can=it=>it&&(!it.premium||PAY.own.has(it.id))&&(!it.creator||ST.creator);
+const can=it=>it&&own(it)&&(!it.creator||ST.creator);
 ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:(items.find(q=>q.cat===cat&&!q.premium&&!q.creator)||{}).id||''};
 const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
 // ---- outfits on your own hero, and to the room
 FIT.list.slice().sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99).forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name.replace(/^(Her|Him): /,''),label:f.label,line:KEEP[f.id]||'',off:!KEEP[f.id],premium:f.premium,creator:f.creator}));
 CARS.catalog.forEach(c=>ST.add({cat:'cars',id:c.id,name:CARS.name(c),label:'the store',line:c.line,premium:!c.free,car:c}));
+[['fw-rocket','Rocket','One big colour burst'],['fw-golden','Golden Rain','Three gold willows'],['fw-newyear','New Year Show','20 seconds over the bay']].forEach(([id,name,line])=>ST.add({cat:'fire',id,name,line,label:'the store',premium:true}));
+// the fireworks you light with Q or the button: the last pack you chose, while you own it
+const arm=()=>{const it=items.find(i=>i.cat==='fire'&&i.id===worn.fire);self.FW.own(it&&own(it)?it.id:'')};
 // ---- the creator: their key lives in this browser only (open the game once with #creator=THE-KEY at the end of the address: after #,
 // so it never goes to the web server or its logs; it leaves the address bar at once; #creator= with nothing after it forgets it).
 // The room server checks it, or their sign-in, and answers; only then do the creator outfits show here and reach other players.
 {const m=/(?:^#|&)creator=([^&]*)/.exec(location.hash);if(m){let k='';try{k=decodeURIComponent(m[1])}catch(_){}try{k?localStorage.setItem('mdCreator',k.slice(0,128)):localStorage.removeItem('mdCreator')}catch(_){}
   const h=location.hash.replace(/(^#|&)creator=[^&]*/,'$1').replace(/^#&/,'#');history.replaceState(null,'',location.pathname+location.search+(h==='#'?'':h))}}
 ST.key=()=>{try{return localStorage.getItem('mdCreator')||''}catch(_){return''}};ST.creator=false;
-ST.crown=()=>{if(ST.creator)return;ST.creator=true;const id=worn.outfits;if(id&&id.startsWith('creator-'))fire('outfits',id,false);if(open)draw()};
+ST.crown=()=>{if(ST.creator)return;ST.creator=true;const id=worn.outfits;if(id&&id.startsWith('creator-'))fire('outfits',id,false);arm();if(open)draw()};
 const body=()=>HA.meshes.map(o=>o.material);
 let sendT=0;
 const tell=()=>{clearTimeout(sendT);sendT=setTimeout(()=>{const h=self.SOCIAL&&SOCIAL.hooks;if(h&&h.changed)h.changed()},2100)}; // the room takes a profile every 2 s
@@ -45,7 +50,7 @@ const api=async(path,body)=>{const t=signedIn()&&SOCIAL.token?await SOCIAL.token
   const r=await fetch(API+path,{method:body?'POST':'GET',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
   let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw Object.assign(new Error(j.err||'Something went wrong. Try again in a moment.'),{status:r.status,j});return j};
 // what this signed-in player owns; asked on start and whenever the store opens
-const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);if(open)draw();const id=worn.outfits;if(id&&PAY.own.has(id))fire('outfits',id,false)}catch(_){}};
+const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);arm();if(open)draw();const id=worn.outfits;if(id&&PAY.own.has(id))fire('outfits',id,false)}catch(_){}};
 fetch(API+'prices').then(r=>r.json()).then(j=>{PAY.on=!!j.on;PAY.prices=j.prices||{};if(open)draw();return self.SOCIAL&&SOCIAL.ready}).then(()=>setTimeout(refresh,1500)).catch(()=>{});
 let rzpJs=null;const rzpLoad=()=>rzpJs||(rzpJs=new Promise((ok,no)=>{const e=D.createElement('script');e.src='https://checkout.razorpay.com/v1/checkout.js';e.onload=ok;
   e.onerror=()=>{rzpJs=null;no(new Error('Could not open the payment page. Check your connection.'))};D.head.append(e)}));
@@ -57,12 +62,12 @@ const buy=async it=>{if(PAY.busy)return;PAY.busy=true;PAY.msg='';draw();
       r.on('payment.failed',e=>{PAY.msg='That payment didn\'t go through'+(e&&e.error&&e.error.description?': '+e.error.description:'.')+' You can try again.';draw()});
       r.open()});
     // bought: wear it now, and tell the room so other players see it
-    if(!it.car){trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}PAY.msg='Yours now: '+it.name+'. It stays with your account on any device.';
+    if(!it.car){trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false);arm()}PAY.msg='Yours now: '+it.name+'. It stays with your account on any device.';
     if(self.NETTX)NETTX({t:'owned'})}
   catch(e){if(e.status===409&&e.j&&e.j.owned)await refresh();PAY.msg=e.quiet?'':e.message}
   finally{PAY.busy=false;if(open)draw()}};
 // the hero loads after this script: dress it once it is there
-{const t=setInterval(()=>{if(HA.G){clearInterval(t);fire('outfits',ST.worn('outfits'),true)}},300)}
+{const t=setInterval(()=>{if(HA.G){clearInterval(t);arm();fire('outfits',ST.worn('outfits'),true)}},300)}
 // ---- page parts, in the comic style of the other cards (Teko titles, Nunito text, ink outlines, no tilts)
 const css=`
 #shop{position:fixed;inset:0;z-index:5;pointer-events:none;color:var(--ink);font:700 15px/1.35 var(--ft);--e:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));--cw:116px;--ch:158px}
@@ -86,12 +91,12 @@ const css=`
 #shop .st{position:absolute;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:flex-end;overflow-x:auto;scrollbar-width:none;padding:12px var(--e) max(20px,env(safe-area-inset-bottom));pointer-events:auto;touch-action:pan-x}
 #shop .st::-webkit-scrollbar{display:none}#shop .st:before,#shop .st:after{content:"";margin:auto}
 #shop .it{position:relative;flex:none;width:var(--cw);height:var(--ch);padding:0;display:flex;flex-direction:column;background:#f1e4c3;border:3px solid var(--ink);transition:height .12s}
-#shop.cars{--cw:220px;--ch:134px}
+#shop.cars{--cw:220px;--ch:134px}#shop.fw{--cw:150px}#shop.fw .it img{object-fit:cover;padding:0}
 #shop .it img{flex:1;min-height:0;width:100%;object-fit:contain;padding:6px 4px 0;pointer-events:none}
 #shop .it b{flex:none;padding:7px 4px 3px;font:600 20px/1 var(--fh);letter-spacing:.03em;text-transform:uppercase;text-align:center;background:var(--paper);border-top:3px solid var(--ink);white-space:nowrap}
 #shop .it[aria-pressed=true]{height:calc(var(--ch) + 18px);background:var(--yel);box-shadow:4px 4px 0 var(--ink)}#shop .it[aria-pressed=true] b{background:var(--ink);color:var(--paper)}
 #shop .it em{position:absolute;left:-3px;top:-3px;padding:4px 7px 1px;font:600 16px/1 var(--fh);font-style:normal;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--yel)}
-@media(max-width:700px){#shop{--e:12px;--cw:100px;--ch:136px}#shop.cars{--cw:calc((100vw - 40px)/3);--ch:98px}#shop .st{gap:8px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#shop .it b{font-size:16px;letter-spacing:.01em}#shop .it em{font-size:14px;padding:3px 5px 0}
+@media(max-width:700px){#shop.fw{--cw:calc((100vw - 40px)/3)}#shop .seg button{padding:4px 10px 0;font-size:20px}#shop .sx{min-height:50px;padding:5px 14px 0;font-size:21px}#shop{--e:12px;--cw:100px;--ch:136px}#shop.cars{--cw:calc((100vw - 40px)/3);--ch:98px}#shop .st{gap:8px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#shop .it b{font-size:16px;letter-spacing:.01em}#shop .it em{font-size:14px;padding:3px 5px 0}
  #shop .nm{left:var(--e);top:auto;bottom:calc(var(--ch) + 46px + env(safe-area-inset-bottom));transform:none;gap:8px}#shop h3{font-size:56px;-webkit-text-stroke-width:7px}#shop .ln{font-size:14px;padding:4px 9px}#shop .ac{gap:14px}}
 @media(max-height:480px){#shop{--cw:88px;--ch:100px}#shop.cars{--cw:140px;--ch:88px}#shop .st{padding-bottom:max(8px,env(safe-area-inset-bottom));padding-top:4px}#shop .it b{font-size:14.5px;letter-spacing:.01em;padding:5px 2px 2px}#shop .it[aria-pressed=true]{height:calc(var(--ch) + 8px)}#shop h3{font-size:46px;-webkit-text-stroke-width:6px}
  #shop .nm{gap:7px;top:42%;bottom:auto;transform:translateY(-50%)}#shop .ln{font-size:13px;padding:3px 8px}#shop .tb{top:max(8px,env(safe-area-inset-top))}}
@@ -106,38 +111,45 @@ const q=s=>el.querySelector(s),strip=q('.st'),act=q('.ac');
 strip.addEventListener('wheel',e=>{if(!e.deltaX)strip.scrollLeft+=e.deltaY},{passive:true});
 const hex=c=>c.toString(16).padStart(6,'0'),riding=()=>!!(walk.drive||walk.ride||walk.boat||walk.fly);
 const seg=(L,on,label,f)=>{const s=mk('div','seg');s.setAttribute('role','group');s.setAttribute('aria-label',label);for(const[k,n]of L){const b=mk('button','',n);b.setAttribute('aria-pressed',k===on);b.addEventListener('click',()=>f(k));s.append(b)}return s};
-const price=it=>PAY.on&&PAY.prices[it.id],own=it=>!it.premium||PAY.own.has(it.id);
+const price=it=>PAY.on&&PAY.prices[it.id],tagP=it=>rupees(PAY.prices[it.id]||LIST[it.id]);
+// the creator can light any fireworks
+function own(it){return!it.premium||PAY.own.has(it.id)||it.cat==='fire'&&ST.creator}
 // the one button for something premium that isn't yours yet
-const sale=it=>{const b=mk('button','do');if(!price(it)){b.textContent='On sale soon';b.disabled=true}
-  else if(!signedIn()){b.textContent='Sign in to buy';b.addEventListener('click',()=>{ST.close();if(SOCIAL.profile)SOCIAL.profile('Sign in to buy premium items. What you buy stays with your account on any device.')})}
+const sale=it=>{const b=mk('button','do');if(!price(it)){b.textContent=tagP(it)+', on sale soon';b.disabled=true}
+  else if(!signedIn()){b.textContent='Sign in to buy, '+tagP(it);b.addEventListener('click',()=>{ST.close();if(SOCIAL.profile)SOCIAL.profile('Sign in to buy premium items. What you buy stays with your account on any device.')})}
   else{b.textContent=PAY.busy?'One moment':'Buy '+rupees(price(it));b.disabled=PAY.busy;b.addEventListener('click',()=>buy(it))}return b};
-const draw=()=>{const cars=tab==='cars';el.classList.toggle('cars',cars);el.querySelectorAll('.ct button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===tab));
-  const on=cars?car:trying||ST.worn(tab),it=items.find(i=>i.cat===tab&&i.id===on)||items[0];
-  q('h3').textContent=it.name;const ln=q('.ln');ln.textContent=it.line||it.label;if(it.premium)ln.append(mk('em','',own(it)?'Yours':'Premium'));
+const draw=()=>{const cars=tab==='cars',fw=tab==='fire';el.classList.toggle('cars',cars);el.classList.toggle('fw',fw);el.querySelectorAll('.ct button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===tab));
+  const on=cars?car:fw?fwOn:trying||ST.worn(tab),it=items.find(i=>i.cat===tab&&i.id===on)||items[0];
+  q('h3').textContent=it.name;const ln=q('.ln');ln.textContent=it.line||it.label;ln.append(mk('em','',!it.premium?it.creator?'Yours':'Free':own(it)?'Yours':tagP(it)));
   act.textContent='';q('.pm').textContent=PAY.msg;
   if(cars){const c=mk('div','co');c.setAttribute('role','group');c.setAttribute('aria-label','Colour');it.car.cols.forEach((k,i)=>{const b=mk('button');b.style.background='#'+hex(k);b.setAttribute('aria-label','Colour '+(i+1)+' of '+it.car.cols.length);b.setAttribute('aria-pressed',k===col);b.addEventListener('click',()=>{col=k;showCar();draw()});c.append(b)});act.append(c);
     if(!own(it))act.append(sale(it));else{const b=mk('button','do',riding()?'Get out first':'Drive it');b.disabled=riding();b.addEventListener('click',()=>{const k=it.car,c=col;try{localStorage.setItem('mdCar',JSON.stringify({id:it.id,col:c}))}catch(_){}ST.close(()=>CARS.drive(k,c))});act.append(b)}}
+  else if(fw){const w=mk('button','do','Watch');w.addEventListener('click',()=>demo(it.id));act.append(w);
+    if(!own(it))act.append(sale(it));else{const b=mk('button','do','Light it');b.addEventListener('click',()=>ST.close(()=>setTimeout(self.FW.light,300)));act.append(b)}}
   else{const L=[['her','Her'],['him','Him']];if(ST.creator)L.push(['creator','Creator']);act.append(seg(L,side,'Who',k=>{side=k;strip.scrollLeft=0;draw()}));if(!own(it))act.append(sale(it))}
   const sl=strip.scrollLeft;strip.textContent='';
-  for(const i of items){if(i.cat!==tab||i.off&&!(i.premium&&PAY.own.has(i.id))||!cars&&who(i.id)!==side)continue;
+  for(const i of items){if(i.cat!==tab||i.off&&!(i.premium&&PAY.own.has(i.id))||tab==='outfits'&&who(i.id)!==side)continue;
     const b=mk('button','it'),im=mk('img');im.alt='';im.draggable=false;im.src='assets/real/shop/'+i.id+(cars?'-'+hex(i.id===car?col:i.car.cols[0]):'')+'.webp';b.setAttribute('aria-pressed',i.id===on);b.append(im,mk('b','',i.name));
-    if(i.premium)b.append(mk('em','',PAY.own.has(i.id)?'Yours':price(i)?rupees(price(i)):'Premium'));
+    if(i.premium)b.append(mk('em','',own(i)?'Yours':tagP(i)));
     b.addEventListener('click',()=>pick(i));strip.append(b)}
   strip.scrollLeft=sl;const p=strip.querySelector('[aria-pressed=true]');if(p){const l=p.offsetLeft-strip.offsetLeft;if(l<strip.scrollLeft||l+p.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=l-12}};
 const pick=it=>{PAY.msg='';if(it.car){if(car!==it.id){car=it.id;col=it.car.cols[0]}showCar()}
+  else if(it.cat==='fire'){fwOn=it.id;if(own(it)){worn.fire=it.id;keep();arm()}demo(it.id)}
   else if(!own(it)){trying=it.id;fire(it.cat,it.id,true)}else{trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}draw()};
-const page=t=>{if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}tab=t;PAY.msg='';strip.scrollLeft=0;
+const page=t=>{if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}tab=t;PAY.msg='';strip.scrollLeft=0;self.FW.night('shop',t==='fire');if(t!=='fire')self.FW.clear();
   if(t==='cars'){if(!car){let k={};try{k=JSON.parse(localStorage.getItem('mdCar')||'{}')||{}}catch(_){}const c=CARS.catalog.find(c=>c.id===k.id)||CARS.catalog[0];car=c.id;col=c.cols.includes(k.col)?k.col:c.cols[0]}showCar()}
-  else{CARS.hide();spot=null;off=clear(hp.x,hp.y+.95,hp.z,4.6,1)}draw();frame()};
+  else if(t==='fire'){CARS.hide();spot=null;off=0;const o=items.find(i=>i.cat==='fire'&&i.id===worn.fire);if(o)fwOn=o.id;demo(fwOn)}
+  else{CARS.hide();spot=null;off=clear(hp.x,hp.y+.95,hp.z,4.6,1);to(hp)}draw();frame()};
 el.querySelectorAll('.ct button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.c)));
 // ---- camera: round to the front of you or the car, from a side with nothing in the way, and the picture shifted clear of the name and the cards
-let spot=null,hp=null;const portrait=()=>innerWidth<=700,want=()=>tab==='cars'&&spot?(portrait()?10.5:7.6):portrait()?5.4:4.6;
-const clear=(x,y,z,d,s)=>{const W=self.MDX.world();for(const o of[.45,-.45,.85,-.85,1.3,-1.3,.1]){let ok=true;for(let r=1.6;r<=d&&ok;r+=.5){const a=walk.yaw+o*s,X=x+Math.sin(a)*(r+(tab==='cars'?1:0)),Z=z+Math.cos(a)*(r+(tab==='cars'?1:0));ok=!W.blocked(X,Z)&&W.topAt(X,Z)<y}if(ok)return o*s}return .45*s};
-const showCar=()=>{if(riding()){spot=null;return}const it=items.find(i=>i.cat==='cars'&&i.id===car),was=spot;spot=CARS.show(it.car,col);if(spot&&!was)off=clear(spot.x,spot.y+.8,spot.z,7.6,spot.r<0?-1:1)};
+let spot=null,hp=null,fwOn='fw-newyear';const fwA=()=>Math.atan2(140-hp.x,2960-hp.z),base=()=>tab==='fire'?fwA()+Math.PI:spot?spot.a:walk.yaw,to=v=>{if(ST.at.distanceTo(v)>25)ST.at.copy(v)};const portrait=()=>innerWidth<=700,demo=id=>{self.FW.clear();self.FW.play(id,hp,fwA()+(portrait()||id==='fw-newyear'?0:.12))},want=()=>tab==='fire'?(portrait()?8:7):tab==='cars'&&spot?(portrait()?10.5:7.6):portrait()?5.4:4.6;
+const clear=(x,y,z,d,s)=>{const W=self.MDX.world();for(const o of[.45,-.45,.85,-.85,1.3,-1.3,.1]){let ok=true;for(let r=1.6;r<=d&&ok;r+=.5){const a=base()+o*s,X=x+Math.sin(a)*(r+(tab==='cars'?1:0)),Z=z+Math.cos(a)*(r+(tab==='cars'?1:0));ok=!W.blocked(X,Z)&&W.topAt(X,Z)<y}if(ok)return o*s}return .45*s};
+const showCar=()=>{if(riding()){spot=null;return}const it=items.find(i=>i.cat==='cars'&&i.id===car),was=spot;spot=CARS.show(it.car,col);if(spot&&!was){off=clear(spot.x,spot.y+.8,spot.z,7.6,spot.r<0?-1:1);to(ST.at.clone().set(spot.x,spot.y+.7,spot.z))}};
 const frame=()=>{if(!open)return;const W=innerWidth,H=innerHeight,s=strip.offsetHeight;cam.setViewOffset(W,H,portrait()?0:W*.13,portrait()?s*.5+70:s*.42,W,H);cam.updateProjectionMatrix()};
-const turn=()=>{if(!open)return;const A=ST.at,g=spot,k=.14;if(look.drag)off=Math.atan2(Math.sin(look.yaw-walk.yaw),Math.cos(look.yaw-walk.yaw));else{const t=walk.yaw+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
-  A.x+=((g?g.x:hp.x)-A.x)*k;A.y+=((g?g.y+.7:hp.y+.95)-A.y)*k;A.z+=((g?g.z:hp.z)-A.z)*k;
-  look.pitch+=((g?.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;raf=requestAnimationFrame(turn)};
+const turn=()=>{if(!open)return;const A=ST.at,g=spot,k=.14;if(look.drag)off=Math.atan2(Math.sin(look.yaw-base()),Math.cos(look.yaw-base()));else{const t=base()+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
+  // fireworks: you stand low and to the left, the sky in the middle
+  const fw=tab==='fire',sd=fw?portrait()?.7:1.9:0,fa=fw?fwA():0;A.x+=((g?g.x:hp.x-Math.cos(fa)*sd)-A.x)*k;A.y+=((g?g.y+.7:hp.y+(fw?portrait()?2.6:2.2:.95))-A.y)*k;A.z+=((g?g.z:hp.z+Math.sin(fa)*sd)-A.z)*k;
+  look.pitch+=((g?.16:tab==='fire'?-.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;raf=requestAnimationFrame(turn)};
 // with the sun behind you, or at night, you'd be a dark shape: your skin and clothes take more light while the store is open
 let lit=null;const glow=on=>{if(lit){for(const[m,c]of lit)m.color.copy(c);lit=null}if(!on)return;const s=self.MDX.sun(),k=s.y<.03?2:1+1.1*Math.min(1,Math.max(0,.75-(s.x*Math.sin(walk.yaw)+s.z*Math.cos(walk.yaw))));
   lit=[...new Set(body())].map(m=>[m,m.color.clone()]);for(const[m]of lit)m.color.multiplyScalar(k)};
@@ -148,7 +160,7 @@ ST.open=cat=>{if(!walk.on)return;const r=D.getElementById('resume');if(B.classLi
   cancelAnimationFrame(raf);raf=requestAnimationFrame(turn)};
 // then: what to do once it is closed (drive off), while the shown car's spot is still known
 ST.close=then=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}PAY.msg='';
-  glow(false);el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();ST.at=null;spot=null;
+  glow(false);self.FW.night('shop',false);self.FW.clear();el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();ST.at=null;spot=null;
   look.yaw=walk.yaw+Math.PI;if(saved){look.pitch=saved.pitch;look.dist=saved.dist}walk.pause=false;walk.keys={};if(D.activeElement)D.activeElement.blur();if(typeof then==='function')then();CARS.hide()};
 q('.sx').addEventListener('click',()=>ST.close());
 addEventListener('resize',()=>requestAnimationFrame(()=>{if(open){draw();frame()}}));

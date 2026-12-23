@@ -10,7 +10,7 @@ def R(a,b,n=1):
     c=s.count(a)
     if c!=n: raise SystemExit('patch_tut: expected %d, found %d: %r'%(n,c,a[:90]))
     s=s.replace(a,b)
-R('<button id="fs2" type="button">Full screen</button>','<button id="prof" type="button">Profile</button><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button>')
+R('<button id="fs2" type="button">Full screen</button>','<button id="prof" type="button">Profile</button><button id="howto" type="button">Controls</button><button id="fs2" type="button">Full screen</button>')
 # the profile functions the name step needs, from blender/real_social.js
 # self.SOCIAL is set by blender/patch_hud.py
 R("return{me,hooks,ready,token,message,note,card,profile,","return{me,hooks,ready,token,message,note,card,profile,save,handle,ok:(k,h)=>SITES.some(([q,,,re])=>q===k&&re.test(h)),")
