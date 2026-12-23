@@ -4550,7 +4550,7 @@ self.DRIVE=DRIVE;
 // Landing roll: land from a big drop while moving and you roll out of it, keeping your speed; standing still, a hard landing.
 // Other players see all of it: the moves go out with the punches and kicks (real_net.js).
 const PK=(()=>{
-  let cl=null,wr=null,cd=0;
+  let cl=null,wr=null,cd=0,rl=0,du=0;
   const ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
   const top=(x,z)=>Math.max(world.topAt(x,z),world.objTop(x,z));
   const busy=()=>walk.fly||walk.drive||walk.ride||walk.boat||walk.swing;
@@ -4569,7 +4569,7 @@ const PK=(()=>{
     else{const k=ez((u-.68)/.32),f=.25+.75*k;o.set(a.x+(b.x-a.x)*f,T-.35+.35*Math.min(1,k*2.5),a.z+(b.z-a.z)*f)}
     if(u>=1){cl=null;walk.onG=true;o.copy(b)}return[o.x,o.y,o.z]};
   // vault over something low: up and over, keeping your speed
-  const vault=(v,t)=>{if(cl||busy())return;const hs=Math.hypot(v.x,v.z);if(hs>.1&&hs<5.5){v.x*=5.5/hs;v.z*=5.5/hs}v.y=Math.sqrt(40*(Math.max(.3,t)+.25));walk.onG=false;MOVES.play(13)};
+  const vault=(v,t)=>{if(cl||busy())return;let hs=Math.hypot(v.x,v.z);if(hs<=.1&&du){v.x=Math.sin(walk.yaw);v.z=Math.cos(walk.yaw);hs=1}if(hs>.1&&hs<5.5){v.x*=5.5/hs;v.z*=5.5/hs}v.y=Math.sqrt(40*(Math.max(.3,t)+.25));walk.onG=false;du=0;MOVES.play(13)};
   // a building wall beside you (n: the way to it)
   const wall=(x,y,z,nx,nz)=>[.7,.95,1.2].some(d=>world.topAt(x+nx*d,z+nz*d)>y+1.6);
   const end=()=>{if(!wr)return;wr=null;cd=.3;MOVES.end()};
@@ -4585,8 +4585,10 @@ const PK=(()=>{
     return false};
   // touching down from a fall (v.y still the falling speed)
   const land=v=>{if(wr)end();if(busy()||cl)return;const hs=Math.hypot(v.x,v.z);if(v.y>-11)return;
-    if(hs>3.5){if(hs<6.5){v.x*=6.5/hs;v.z*=6.5/hs}MOVES.play(17)}else{v.x*=.3;v.z*=.3;MOVES.play(18)}};
-  return{ledge,step,vault,air,land,on:()=>!!cl,wall:()=>!!wr,get state(){return{cl,wr}}}})();
+    if(hs>3.5){if(hs<6.5){v.x*=6.5/hs;v.z*=6.5/hs}rl=performance.now()+680;MOVES.play(17)}else{v.x*=.3;v.z*=.3;MOVES.play(18)}};
+  // still rolling (the move is 0.72 s): something low in the way waits until you are up, then you vault it even though it stopped you
+  const roll=()=>{const n=performance.now();if(n>=rl)return false;du=rl+300;return true},due=()=>performance.now()<du;
+  return{ledge,step,roll,due,vault,air,land,on:()=>!!cl,wall:()=>!!wr,get state(){return{cl,wr}}}})();
 // ---- multiplayer (blender/real_net.js, added to marine-drive.html by patch_md.py): other players roaming Marine Drive with you.
 // Players meet through the room server in server/ (a Cloudflare Worker). NET_URL is its address; ?net=wss://... in the page
 // address overrides it, ?room=name puts friends in one room, ?name=... sets your gamer tag, ?solo turns it off.
@@ -4990,7 +4992,7 @@ const stepWalk=dt=>{
   else if(walk.over>0){walk.over-=dt;if(im>0&&!(walk.climb>0)){v.addScaledVector(mv,dt*26);}}
   const seaWall=(x,z)=>walk.onG&&!world.isLand(x,z)&&world.objTop(x,z)<0;
   let hitW=false;
-  const in1=world.hitAt(p.x,p.z,p.y)===1,bump=h=>{if(h===2){hitW=true;return true}if(h!==1||in1)return false;const t=world.objTop(p.x+(nx-p.x)*4,p.z+(nz-p.z)*4,.5)-p.y;if(im>0&&walk.onG&&!PK.on()){if(t<1.25&&(run||Math.hypot(v.x,v.z)>3.2)){PK.vault(v,t);ny=p.y+v.y*dt}else if(t>.7&&t<3.4)PK.ledge(nx-p.x,nz-p.z)}return true};
+  const in1=world.hitAt(p.x,p.z,p.y)===1,bump=h=>{if(h===2){hitW=true;return true}if(h!==1||in1)return false;const t=world.objTop(p.x+(nx-p.x)*4,p.z+(nz-p.z)*4,.5)-p.y;if(im>0&&walk.onG&&!PK.on()&&!PK.roll()){if(t<1.25&&(run||PK.due()||Math.hypot(v.x,v.z)>3.2)){PK.vault(v,t);ny=p.y+v.y*dt}else if(t>.7&&t<3.4)PK.ledge(nx-p.x,nz-p.z)}return true};
   if(bump(world.hitAt(nx,p.z,ny))){nx=p.x;if(hitW||walk.onG)v.x=0}else if(seaWall(nx,p.z)){nx=p.x;v.x=0}
   if(bump(world.hitAt(nx,nz,ny))){nz=p.z;if(hitW||walk.onG)v.z=0}else if(seaWall(nx,nz)){nz=p.z;v.z=0}
   if(hitW&&im>0&&!walk.swing&&!walk.fly&&!PK.on()&&!PK.wall()&&!PK.ledge(mv.x,mv.z)){v.y=Math.max(v.y,9);ny=p.y+v.y*dt;walk.onG=false;walk.climb=.25;walk.cd=.3;walk.over=.35}
@@ -5735,7 +5737,7 @@ const css=`
 #shop nav{display:flex;gap:8px;padding:10px 14px 0}
 #shop nav button{flex:1;min-height:38px;padding:3px 0 0;font:600 21px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0}
 #shop nav button[aria-selected=true]{background:var(--ink);color:var(--paper)}
-#shop .sg{flex:1;overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+#shop .sg{flex:1;overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;gap:10px;align-content:start} /* max-content: every card as tall as what is in it, the list scrolls */
 #shop .sg h4{grid-column:1/-1;margin:4px 0 -2px;font:600 20px/1 var(--fh);letter-spacing:.06em;text-transform:uppercase}
 #shop .sg h4 small{font:700 12px/1 var(--ft);letter-spacing:0;text-transform:none;opacity:.7;margin-left:6px}
 #shop .it{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;text-align:left;padding:8px;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
@@ -5796,7 +5798,7 @@ const draw=()=>{grid.textContent='';el.querySelectorAll('nav button').forEach(b=
   for(const pr of[2,0,1]){const set=mine.filter(it=>pr===2?it.creator&&ST.creator:!it.creator&&!!it.premium===!!pr);if(!set.length)continue;const h=D.createElement('h4');h.textContent=['Free','Premium','Creator'][pr];
     const sm=D.createElement('small');sm.textContent=['Tap to wear',PAY.on?'Try on, then buy':'Try on now, buy soon','Only you can wear these'][pr];h.append(sm);grid.append(h);
     for(const it of set){const b=D.createElement('button');b.type='button';b.className='it'+(it.id===on?' on':'');const t=D.createElement('span'),n=D.createElement('b'),l=D.createElement('i');
-      n.textContent=it.name;l.textContent=it.label||'';t.append(n,l);b.append(sw(it),t);
+      n.textContent=it.name;l.textContent=it.label||'';t.append(n);if(it.label&&!it.name.startsWith(it.label+':'))t.append(l);b.append(sw(it),t);
       const tag=it.id===ST.worn(tab)?'Wearing':it.premium?(PAY.own.has(it.id)?'Owned':PAY.on&&PAY.prices[it.id]?rupees(PAY.prices[it.id]):'Soon'):'';if(tag){const e=D.createElement('em');e.textContent=tag;if(it.premium)e.className='p';b.append(e)}
       b.addEventListener('click',()=>{b.blur();pick(it)});grid.append(b)}}
   say()};

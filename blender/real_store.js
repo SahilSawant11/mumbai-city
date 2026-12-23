@@ -71,7 +71,7 @@ const css=`
 #shop nav{display:flex;gap:8px;padding:10px 14px 0}
 #shop nav button{flex:1;min-height:38px;padding:3px 0 0;font:600 21px/1 var(--fh);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0}
 #shop nav button[aria-selected=true]{background:var(--ink);color:var(--paper)}
-#shop .sg{flex:1;overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+#shop .sg{flex:1;overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;gap:10px;align-content:start} /* max-content: every card as tall as what is in it, the list scrolls */
 #shop .sg h4{grid-column:1/-1;margin:4px 0 -2px;font:600 20px/1 var(--fh);letter-spacing:.06em;text-transform:uppercase}
 #shop .sg h4 small{font:700 12px/1 var(--ft);letter-spacing:0;text-transform:none;opacity:.7;margin-left:6px}
 #shop .it{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;text-align:left;padding:8px;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
@@ -132,7 +132,7 @@ const draw=()=>{grid.textContent='';el.querySelectorAll('nav button').forEach(b=
   for(const pr of[2,0,1]){const set=mine.filter(it=>pr===2?it.creator&&ST.creator:!it.creator&&!!it.premium===!!pr);if(!set.length)continue;const h=D.createElement('h4');h.textContent=['Free','Premium','Creator'][pr];
     const sm=D.createElement('small');sm.textContent=['Tap to wear',PAY.on?'Try on, then buy':'Try on now, buy soon','Only you can wear these'][pr];h.append(sm);grid.append(h);
     for(const it of set){const b=D.createElement('button');b.type='button';b.className='it'+(it.id===on?' on':'');const t=D.createElement('span'),n=D.createElement('b'),l=D.createElement('i');
-      n.textContent=it.name;l.textContent=it.label||'';t.append(n,l);b.append(sw(it),t);
+      n.textContent=it.name;l.textContent=it.label||'';t.append(n);if(it.label&&!it.name.startsWith(it.label+':'))t.append(l);b.append(sw(it),t);
       const tag=it.id===ST.worn(tab)?'Wearing':it.premium?(PAY.own.has(it.id)?'Owned':PAY.on&&PAY.prices[it.id]?rupees(PAY.prices[it.id]):'Soon'):'';if(tag){const e=D.createElement('em');e.textContent=tag;if(it.premium)e.className='p';b.append(e)}
       b.addEventListener('click',()=>{b.blur();pick(it)});grid.append(b)}}
   say()};

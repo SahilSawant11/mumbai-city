@@ -6,7 +6,7 @@
 // Landing roll: land from a big drop while moving and you roll out of it, keeping your speed; standing still, a hard landing.
 // Other players see all of it: the moves go out with the punches and kicks (real_net.js).
 const PK=(()=>{
-  let cl=null,wr=null,cd=0;
+  let cl=null,wr=null,cd=0,rl=0,du=0;
   const ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
   const top=(x,z)=>Math.max(world.topAt(x,z),world.objTop(x,z));
   const busy=()=>walk.fly||walk.drive||walk.ride||walk.boat||walk.swing;
@@ -25,7 +25,7 @@ const PK=(()=>{
     else{const k=ez((u-.68)/.32),f=.25+.75*k;o.set(a.x+(b.x-a.x)*f,T-.35+.35*Math.min(1,k*2.5),a.z+(b.z-a.z)*f)}
     if(u>=1){cl=null;walk.onG=true;o.copy(b)}return[o.x,o.y,o.z]};
   // vault over something low: up and over, keeping your speed
-  const vault=(v,t)=>{if(cl||busy())return;const hs=Math.hypot(v.x,v.z);if(hs>.1&&hs<5.5){v.x*=5.5/hs;v.z*=5.5/hs}v.y=Math.sqrt(40*(Math.max(.3,t)+.25));walk.onG=false;MOVES.play(13)};
+  const vault=(v,t)=>{if(cl||busy())return;let hs=Math.hypot(v.x,v.z);if(hs<=.1&&du){v.x=Math.sin(walk.yaw);v.z=Math.cos(walk.yaw);hs=1}if(hs>.1&&hs<5.5){v.x*=5.5/hs;v.z*=5.5/hs}v.y=Math.sqrt(40*(Math.max(.3,t)+.25));walk.onG=false;du=0;MOVES.play(13)};
   // a building wall beside you (n: the way to it)
   const wall=(x,y,z,nx,nz)=>[.7,.95,1.2].some(d=>world.topAt(x+nx*d,z+nz*d)>y+1.6);
   const end=()=>{if(!wr)return;wr=null;cd=.3;MOVES.end()};
@@ -41,5 +41,7 @@ const PK=(()=>{
     return false};
   // touching down from a fall (v.y still the falling speed)
   const land=v=>{if(wr)end();if(busy()||cl)return;const hs=Math.hypot(v.x,v.z);if(v.y>-11)return;
-    if(hs>3.5){if(hs<6.5){v.x*=6.5/hs;v.z*=6.5/hs}MOVES.play(17)}else{v.x*=.3;v.z*=.3;MOVES.play(18)}};
-  return{ledge,step,vault,air,land,on:()=>!!cl,wall:()=>!!wr,get state(){return{cl,wr}}}})();
+    if(hs>3.5){if(hs<6.5){v.x*=6.5/hs;v.z*=6.5/hs}rl=performance.now()+680;MOVES.play(17)}else{v.x*=.3;v.z*=.3;MOVES.play(18)}};
+  // still rolling (the move is 0.72 s): something low in the way waits until you are up, then you vault it even though it stopped you
+  const roll=()=>{const n=performance.now();if(n>=rl)return false;du=rl+300;return true},due=()=>performance.now()<du;
+  return{ledge,step,roll,due,vault,air,land,on:()=>!!cl,wall:()=>!!wr,get state(){return{cl,wr}}}})();
