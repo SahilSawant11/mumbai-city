@@ -33,3 +33,8 @@ create table if not exists public.owned (
 alter table public.owned enable row level security;
 drop policy if exists "read own items" on public.owned;
 create policy "read own items" on public.owned for select to authenticated using ((select auth.uid()) = user_id);
+
+-- Which roles may reach the tables at all (newer Supabase projects may not grant this on their own); the policies above still decide which rows.
+grant select, insert, update on public.profiles to authenticated;
+grant select on public.owned to authenticated;
+grant select, insert, update, delete on public.profiles, public.owned to service_role;

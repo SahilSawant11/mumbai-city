@@ -47,7 +47,6 @@ R("wantS=(k.KeyE||walk.sw)&&!walk.fly,","wantS=false,")
 # say when the clips have just posed the hero (on twos with the comic look), so the moves pose on top of a fresh pose
 R("if(HA.tw>=1/12){HA.m.update(HA.tw);HA.tw=0}}else HA.m.update(dt);","if(HA.tw>=1/12){HA.m.update(HA.tw);HA.tw=0;HA.up=1}}else{HA.m.update(dt);HA.up=1}")
 # keys list and phone buttons
-R("['E','Swing'],['B','Black hole']","['R T','Punch, kick'],['X','Sit'],['H','Hug'],['B','Black hole']")
 R('<button id="swing">Fly</button>','<button id="swing">Fly</button><div id="mvs"><button type="button" data-mv="punch">Punch</button><button type="button" data-mv="kick">Kick</button><button type="button" data-mv="hug">Hug</button><button type="button" data-mv="sit">Sit</button></div>')
 R("#hint{display:none;",
   "#mvs{display:none}#mvs button{position:fixed;z-index:2;touch-action:none;padding:0;border-radius:50%;background:var(--paper);color:var(--ink);border:3px solid var(--ink);font-weight:800;font-size:13px;width:52px;height:52px}"
@@ -151,7 +150,7 @@ R("const z=d2<60*60?heedHero(a,a.x,a.y,a.z,a.yaw,dt,a.want||0,0):0;","const z=d2
 # pavement walkers: the hit motion when punched, lying limp when kicked (blender/people_fight.py); no head turn meanwhile
 R("at.setXYZW(n,a.ph,amp>.5?a.wk:8,d<1600?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,1)","at.setXYZW(n,a.ph,a.rgt!=null&&a.wbl>=1?100+a.rgt:a.hu>0?(a.kd?((a.ht-a.hu)<a.lie+.15?22:0):21):a.fl>0&&!a.lp?3:amp>.5?a.wk:8,d<1600&&!(a.hu>0)&&!(a.fl>0)?heedHero(a,p.x,p.y,p.z,co.rotation.y,pdt):0,a.rgt!=null&&a.wbl<1?-(100+a.rgt+1+a.wbl*.98):1)")
 # a moment of slow motion when someone is knocked out
-R("Math.min(clk.getDelta(),.05)*slow()","Math.min(clk.getDelta(),.05)*slow()*MOVES.ts()")
+R("const dt=Math.min(clk.getDelta(),.05)","const dt=Math.min(clk.getDelta(),.05)*MOVES.ts()")
 # the fight motions (blender/people_fight.py) in a small texture of their own, read when the frame number is past people.bin's
 # own frames (clips 18 to 22). Its own texture rather than a bigger copy of the main one, so loading needs no extra memory on phones.
 R("const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),fetch('assets/real/people/people.bin?v=3').then(r=>r.arrayBuffer())]).then(([J,B])=>{PPJ=J;",

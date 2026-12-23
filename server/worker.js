@@ -1,9 +1,9 @@
 // Room server for Mumbai at dusk multiplayer: a Cloudflare Worker with one Durable Object per room.
 // Players connect to /ws (optionally ?room=name&name=Sahil). Each sends a 48-byte state packet about 10 times a second;
 // the room stamps the sender's id on byte 0 and passes it to everyone else. Everything else goes as small JSON messages:
-//   from a player: auth (Supabase sign-in token), name (guest gamer tag), profile (social handles and outfit), creator (the creator's key), owned (just bought: check again), chat, report,
+//   from a player: auth (Supabase sign-in token), name (guest gamer tag), profile (social handles and outfit), creator (the creator's key), owned (just bought: check again), chat, report, fire (lit fireworks),
 //                  voice (Voice on or off), rtc (voice link setup for one other player)
-//   to players:    hi, join, leave, name, profile, chat, authed, creator, err, voice, rtc
+//   to players:    hi, join, leave, name, profile, chat, authed, creator, err, fire, voice, rtc
 // Voice itself goes straight between players (WebRTC, blender/real_voice.js); the room only passes setup messages between two
 // players who both have Voice on.
 // Signed-in players: SB_URL and SB_KEY in wrangler.toml point at the Supabase project. The room checks the player's token
@@ -47,7 +47,7 @@ const SOC = {
 // (a plain var in wrangler.toml), or who sent the CREATOR_KEY secret (npx wrangler secret put CREATOR_KEY). Neither is set by default,
 // so nobody wears them until the creator sets one up (docs/store-plan.md, Creator outfit).
 // Premium items and their price in paise (₹1 = 100). The page shows these; the server charges these. Change prices here only.
-const PRICES = { noirquilt: 9900, velvettide: 9900, ivorypin: 9900, emerald: 9900 };
+const PRICES = { 'fw-rocket': 4900, 'fw-golden': 7900, 'fw-newyear': 14900, shahi: 19900, noirquilt: 9900, velvettide: 9900, ivorypin: 9900, emerald: 9900 };
 const outfit = (o, me) => (typeof o === 'string' && /^[a-z0-9-]{1,20}$/.test(o) && (!o.startsWith('creator-') || me.cr) &&
   (!PRICES[o] || (me.own || []).includes(o)) ? o : '');
 // compare without stopping at the first different character, so timing says nothing about the key
@@ -243,6 +243,12 @@ export class Room {
       me.cb -= 1; this.save(ws, me);
       const log = this.said.get(me.id) || []; log.push(text); if (log.length > 5) log.shift(); this.said.set(me.id, log);
       this.all(JSON.stringify({ t: 'chat', id: me.id, text }));
+    } else if (m.t === 'fire') {
+      // fireworks: only packs this player owns (the creator has them all), one every 2.5 seconds, the long show every 20
+      if (typeof m.k !== 'string' || !m.k.startsWith('fw-') || !PRICES[m.k] || !(me.cr || (me.own || []).includes(m.k)) || now < (me.ft || 0)) return;
+      if (![m.x, m.y, m.z, m.a].every(v => Number.isFinite(v) && Math.abs(v) < 1e5)) return;
+      me.ft = now + (m.k === 'fw-newyear' ? 19000 : 2400); this.save(ws, me);
+      this.others(ws, JSON.stringify({ t: 'fire', id: me.id, k: m.k, x: m.x, y: m.y, z: m.z, a: m.a }));
     } else if (m.t === 'voice') {
       if (now - me.vt < 300) return;
       me.vt = now; me.vo = m.on ? 1 : 0; this.save(ws, me);

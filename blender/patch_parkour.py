@@ -20,7 +20,7 @@ R("else{v.y-=(walk.swing?24:20)*dt;v.addScaledVector(mv,im*dt*(walk.swing?11:5))
 R("if(im>0){v.y=Math.max(v.y,Math.min(15,8+into*.45));walk.climb=.3;walk.onG=false;walk.over=.35}","if(im>0&&!PK.on()&&!PK.wall()&&!PK.ledge(-wx,-wz)){v.y=Math.max(v.y,Math.min(15,8+into*.45));walk.climb=.3;walk.onG=false;walk.over=.35}")
 R("if(hitW&&im>0&&!walk.swing&&!walk.fly){v.y=Math.max(v.y,9);","if(hitW&&im>0&&!walk.swing&&!walk.fly&&!PK.on()&&!PK.wall()&&!PK.ledge(mv.x,mv.z)){v.y=Math.max(v.y,9);")
 # something low in the way: vault it; something chest to head high: climb onto it
-R("if(run&&im>0&&walk.onG&&t<1.7){v.y=6.6;walk.onG=false}","if(im>0&&walk.onG&&!PK.on()){if(t<1.25&&(run||Math.hypot(v.x,v.z)>3.2)){PK.vault(v,t);ny=p.y+v.y*dt}else if(t>.7&&t<3.4)PK.ledge(nx-p.x,nz-p.z)}")
+R("if(run&&im>0&&walk.onG&&t<1.7){v.y=6.6;walk.onG=false}","if(im>0&&walk.onG&&!PK.on()&&!PK.roll()){if(t<1.25&&(run||PK.due()||Math.hypot(v.x,v.z)>3.2)){PK.vault(v,t);ny=p.y+v.y*dt}else if(t>.7&&t<3.4)PK.ledge(nx-p.x,nz-p.z)}")
 # while climbing, the climb says where you are
 R("[nx,ny,nz]=edge(nx,ny,nz,v);","[nx,ny,nz]=PK.on()?PK.step(dt,v):edge(nx,ny,nz,v);")
 # touching down: roll out of a big drop

@@ -34,7 +34,6 @@ For picking the work up in a new session (Claude Duet or Claude Code). Read this
 
 ## Known rough edges
 - After `cars_build.py`, run `python3 blender/glb_lean.py split`: the page loads the split files, not `cars.glb`.
-- A roll can switch straight into a vault if a low obstacle is right where you land.
 - Wall run works only on building walls.
 - Tall walls still use the old superhero climb.
 - The "terracotta things need depth" item is waiting on Sahil's screenshot.

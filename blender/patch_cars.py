@@ -35,7 +35,6 @@ R("const PM2=carMat();['Coupe','Lux'].forEach((k,i)=>{const A=MDcar.filter(t=>t.
   "const PM2=carMat(),PKC={Coupe:[0xb3161d,0xe8e6e1,0x101114,0xd89a1c,0x1c3f7a],Lux:[0x0f1013,0xe9e8e4,0x1b2436,0x8f9298],Vayu:[0xc8141e,0xe9e8e4,0xf2c200,0x15161a,0x2a63b8],Shahi:[0x15161a,0xe9e8e4,0x1b2436,0x5a1a24],Sahyadri:[0x15161a,0x4a5a48,0xe9e8e4,0x8a6a42]};MDcar.forEach((t,i)=>{const q=(i*7+3)%10;if(q<2)t.k='Vayu';else if(q<4)t.k='Shahi';else if(q<5)t.k='Sahyadri'});['Coupe','Lux','Vayu','Shahi','Sahyadri'].forEach((k,i)=>{const A=MDcar.filter(t=>t.k===k).map((t,j)=>({...t,s:1,c:PKC[k][j%PKC[k].length]}));")
 # the showroom: parked-car boxes reachable from outside the world build, a button in the pause menu, the panel
 R("world={WL,ceilAt,objTop,","world={OB,WL,ceilAt,objTop,")
-R('<button id="leave">','<button id="carsBtn" type="button">Car showroom</button><button id="leave">')
 R("const exitWalk=()=>{",open(ROOT+'/blender/real_carshop.js').read()+"const exitWalk=()=>{")
 # with driving in the game (blender/patch_drive.py): names, top speeds and pull for the three new kinds
 D1="const NAMES=['car','taxi','bus','sedan','SUV','coupe','car'],"
