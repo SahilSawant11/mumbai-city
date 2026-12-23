@@ -9,11 +9,11 @@
 // the game's main script is one block, so its parts come through self (set by blender/patch_style.py)
 const FIT=self.FIT,{HA,walk,look,cam,cv}=self.MDX;
 const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars'],['fire','Fireworks']],items=[],subs={},CARS=self.MD_CARS;
-const KEEP={orig:'Track hoodie and jeans','him-a01':'Striped polo and shorts','him-track':'Full kit, boots and all','him-a05':'Field jacket and boots','him-suit':'Black suit, red tie',noirquilt:'Quilted black, gold trim',
-  her:'Zip hoodie and shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt',
+const KEEP={'him-tee':'Plain dark tee','him-smart':'Grey blazer, open shirt','him-denim':'Easy everyday denim','him-track':'Full kit, boots and all','him-suit':'Black suit, red tie',noirquilt:'Quilted black, gold trim',
+  'her-tee':'Grey tee and jeans',her:'Zip hoodie and shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt',
   'creator-regent':'Only you can wear it','creator-ember':'Only you can wear it','creator-gold':'Only you can wear it'};
 // prices to show until the room server answers with its own (server/worker.js PRICES, which is what it charges)
-const LIST={noirquilt:9900,shahi:19900,'fw-rocket':4900,'fw-golden':7900,'fw-newyear':14900};
+const LIST={her:4900,'her-shirt':4900,'her-jacket':4900,'her-dress':4900,'her-sport':4900,'her-suit':4900,'him-smart':4900,'him-denim':4900,'him-track':4900,'him-suit':4900,noirquilt:9900,vayu:14900,sahyadri:14900,shahi:19900,'fw-rocket':4900,'fw-golden':7900,'fw-newyear':14900};
 const ORDER=Object.keys(KEEP),who=id=>id.startsWith('creator-')?'creator':id.startsWith('her')?'her':'him';
 let worn={};try{worn=JSON.parse(localStorage.getItem('mdLook')||'{}')||{}}catch(_){}
 let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42,side='him',car=null,col=0;
@@ -24,11 +24,13 @@ ST.on=(cat,f)=>{(subs[cat]=subs[cat]||[]).push(f)};
 const PQ=new URLSearchParams(location.search),API=(PQ.get('net')||'wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev').replace(/^ws/,'http').replace(/\/ws\/?$/,'')+'/pay/';
 const PAY=ST.pay={on:false,prices:{},own:new Set(),busy:false,msg:''};
 const can=it=>it&&own(it)&&(!it.creator||ST.creator);
-ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:(items.find(q=>q.cat===cat&&!q.premium&&!q.creator)||{}).id||''};
+ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:cat==='outfits'?String(id||'').startsWith('her')?'her-tee':'him-tee':''};
+// may this player drive a car of this kind (blender/real_drive.js asks for the store's cars met in the street)
+ST.drives=k=>{const it=items.find(i=>i.car&&i.car.k===k);return!it||own(it)};
 const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
 // ---- outfits on your own hero, and to the room
 FIT.list.slice().sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99).forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name.replace(/^(Her|Him): /,''),label:f.label,line:KEEP[f.id]||'',off:!KEEP[f.id],premium:f.premium,creator:f.creator}));
-CARS.catalog.forEach(c=>ST.add({cat:'cars',id:c.id,name:CARS.name(c),label:'the store',line:c.line,premium:!c.free,car:c}));
+CARS.catalog.forEach(c=>ST.add({cat:'cars',id:c.id,name:CARS.name(c),label:'the store',line:c.line,premium:true,car:c}));
 [['fw-rocket','Rocket','One big colour burst'],['fw-golden','Golden Rain','Three gold willows'],['fw-newyear','New Year Show','20 seconds over the bay']].forEach(([id,name,line])=>ST.add({cat:'fire',id,name,line,label:'the store',premium:true}));
 // the fireworks you light with Q or the button: the last pack you chose, while you own it
 const arm=()=>{const it=items.find(i=>i.cat==='fire'&&i.id===worn.fire);self.FW.own(it&&own(it)?it.id:'')};
@@ -38,7 +40,7 @@ const arm=()=>{const it=items.find(i=>i.cat==='fire'&&i.id===worn.fire);self.FW.
 {const m=/(?:^#|&)creator=([^&]*)/.exec(location.hash);if(m){let k='';try{k=decodeURIComponent(m[1])}catch(_){}try{k?localStorage.setItem('mdCreator',k.slice(0,128)):localStorage.removeItem('mdCreator')}catch(_){}
   const h=location.hash.replace(/(^#|&)creator=[^&]*/,'$1').replace(/^#&/,'#');history.replaceState(null,'',location.pathname+location.search+(h==='#'?'':h))}}
 ST.key=()=>{try{return localStorage.getItem('mdCreator')||''}catch(_){return''}};ST.creator=false;
-ST.crown=()=>{if(ST.creator)return;ST.creator=true;const id=worn.outfits;if(id&&id.startsWith('creator-'))fire('outfits',id,false);arm();if(open)draw()};
+ST.crown=()=>{if(ST.creator)return;ST.creator=true;const id=worn.outfits;if(id)fire('outfits',id,false);arm();if(open)draw()};
 const body=()=>HA.meshes.map(o=>o.material);
 let sendT=0;
 const tell=()=>{clearTimeout(sendT);sendT=setTimeout(()=>{const h=self.SOCIAL&&SOCIAL.hooks;if(h&&h.changed)h.changed()},2100)}; // the room takes a profile every 2 s
@@ -112,8 +114,8 @@ strip.addEventListener('wheel',e=>{if(!e.deltaX)strip.scrollLeft+=e.deltaY},{pas
 const hex=c=>c.toString(16).padStart(6,'0'),riding=()=>!!(walk.drive||walk.ride||walk.boat||walk.fly);
 const seg=(L,on,label,f)=>{const s=mk('div','seg');s.setAttribute('role','group');s.setAttribute('aria-label',label);for(const[k,n]of L){const b=mk('button','',n);b.setAttribute('aria-pressed',k===on);b.addEventListener('click',()=>f(k));s.append(b)}return s};
 const price=it=>PAY.on&&PAY.prices[it.id],tagP=it=>rupees(PAY.prices[it.id]||LIST[it.id]);
-// the creator can light any fireworks
-function own(it){return!it.premium||PAY.own.has(it.id)||it.cat==='fire'&&ST.creator}
+// the creator has everything
+function own(it){return!it.premium||PAY.own.has(it.id)||ST.creator}
 // the one button for something premium that isn't yours yet
 const sale=it=>{const b=mk('button','do');if(!price(it)){b.textContent=tagP(it)+', on sale soon';b.disabled=true}
   else if(!signedIn()){b.textContent='Sign in to buy, '+tagP(it);b.addEventListener('click',()=>{ST.close();if(SOCIAL.profile)SOCIAL.profile('Sign in to buy premium items. What you buy stays with your account on any device.')})}
@@ -149,10 +151,10 @@ const frame=()=>{if(!open)return;const W=innerWidth,H=innerHeight,s=strip.offset
 const turn=()=>{if(!open)return;const A=ST.at,g=spot,k=.14;if(look.drag)off=Math.atan2(Math.sin(look.yaw-base()),Math.cos(look.yaw-base()));else{const t=base()+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
   // fireworks: you stand low and to the left, the sky in the middle
   const fw=tab==='fire',sd=fw?portrait()?.7:1.9:0,fa=fw?fwA():0;A.x+=((g?g.x:hp.x-Math.cos(fa)*sd)-A.x)*k;A.y+=((g?g.y+.7:hp.y+(fw?portrait()?2.6:2.2:.95))-A.y)*k;A.z+=((g?g.z:hp.z+Math.sin(fa)*sd)-A.z)*k;
-  look.pitch+=((g?.16:tab==='fire'?-.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;raf=requestAnimationFrame(turn)};
+  look.pitch+=((g?.16:tab==='fire'?-.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;{const v=g||hp;self.MDX.hide.set(v.x,v.z,g?13:tab==='outfits'?9:0)}raf=requestAnimationFrame(turn)};
 // with the sun behind you, or at night, you'd be a dark shape: your skin and clothes take more light while the store is open
 let lit=null;const glow=on=>{if(lit){for(const[m,c]of lit)m.color.copy(c);lit=null}if(!on)return;const s=self.MDX.sun(),k=s.y<.03?2:1+1.1*Math.min(1,Math.max(0,.75-(s.x*Math.sin(walk.yaw)+s.z*Math.cos(walk.yaw))));
-  lit=[...new Set(body())].map(m=>[m,m.color.clone()]);for(const[m]of lit)m.color.multiplyScalar(k)};
+  const hr=HA.G&&HA.G.scene.userData.fitHair;lit=[...new Set(body().concat(hr?[hr.material]:[]))].map(m=>[m,m.color.clone()]);for(const[m]of lit)m.color.multiplyScalar(k)};
 ST.open=cat=>{if(!walk.on)return;const r=D.getElementById('resume');if(B.classList.contains('paused')&&r)r.click();
   if(document.pointerLockElement)try{document.exitPointerLock()}catch(_){}
   hp=self.MDX.hero.position;ST.at=hp.clone();ST.at.y+=1.6;side=who(ST.worn('outfits'));if(side==='creator'&&!ST.creator)side='him';
@@ -160,7 +162,7 @@ ST.open=cat=>{if(!walk.on)return;const r=D.getElementById('resume');if(B.classLi
   cancelAnimationFrame(raf);raf=requestAnimationFrame(turn)};
 // then: what to do once it is closed (drive off), while the shown car's spot is still known
 ST.close=then=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}PAY.msg='';
-  glow(false);self.FW.night('shop',false);self.FW.clear();el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();ST.at=null;spot=null;
+  glow(false);self.MDX.hide.set(0,0,0);self.FW.night('shop',false);self.FW.clear();el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();ST.at=null;spot=null;
   look.yaw=walk.yaw+Math.PI;if(saved){look.pitch=saved.pitch;look.dist=saved.dist}walk.pause=false;walk.keys={};if(D.activeElement)D.activeElement.blur();if(typeof then==='function')then();CARS.hide()};
 q('.sx').addEventListener('click',()=>ST.close());
 addEventListener('resize',()=>requestAnimationFrame(()=>{if(open){draw();frame()}}));

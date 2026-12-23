@@ -172,7 +172,7 @@ R("// sound: every Web Audio context",r"""// phones: a touch anywhere in the low
 // every other touch is the camera and the gestures. Each finger is tracked on its own, so you can move and look at once.
 if(matchMedia('(pointer:coarse)').matches){const J=$('#joy');let jid=null;
  const home=()=>{jid=null;J.style.left=J.style.top=J.style.bottom=''};
- addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||e.target!==cv||jid!==null)return;
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||walk.drive||e.target!==cv||jid!==null)return;
   if(e.clientX>innerWidth*.45||e.clientY<innerHeight*.35)return;
   e.stopPropagation();jid=e.pointerId;const w=J.offsetWidth||112;J.style.left=(e.clientX-w/2)+'px';J.style.top=(e.clientY-w/2)+'px';J.style.bottom='auto';
   try{J.setPointerCapture(e.pointerId)}catch(_){}},{capture:true});

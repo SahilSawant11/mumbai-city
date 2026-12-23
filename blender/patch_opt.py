@@ -84,7 +84,7 @@ R("ground.frustumCulled=false;ground.userData.noCast=true;scene.add(ground);",r"
     console.log('Ground tiles:',G.children.length,'triangles',kept,'of',I.length/3);G.userData.noCast=true;scene.add(G)}""")
 # ---- 4
 R("fetch('assets/real/people/getup.bin?v=1').then(r=>r.ok?r.arrayBuffer():null)","gzBuf('assets/real/people/getup.bin?v=1')")
-R("new THREE.GLTFLoader().load('assets/real/bodies/'+id+'/hero.glb?v=1',g=>{","gzBuf('assets/real/bodies/'+id+'/hero.glb?v=1').then(b=>new THREE.GLTFLoader().parse(b,'',g=>{")
+R("new THREE.GLTFLoader().load('assets/real/bodies/'+id+'/hero.glb?v=2',g=>{","gzBuf('assets/real/bodies/'+id+'/hero.glb?v=2').then(b=>new THREE.GLTFLoader().parse(b,'',g=>{")
 i=s.index("gzBuf('assets/real/bodies/'+id");j=s.index("ok(G)},undefined,no)));",i);s=s[:j]+"ok(G)},no)).catch(no)));"+s[j+len("ok(G)},undefined,no)));"):]
 R("new THREE.GLTFLoader().load('assets/real/creator/hero.glb?v=1',g=>{","gzBuf('assets/real/creator/hero.glb?v=1').then(b=>new THREE.GLTFLoader().parse(b,'',g=>{")
 i=s.index("gzBuf('assets/real/creator/hero.glb");j=s.index("ok(G)},undefined,no)));",i);s=s[:j]+"ok(G)},no)).catch(no)));"+s[j+len("ok(G)},undefined,no)));"):]

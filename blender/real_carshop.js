@@ -1,13 +1,13 @@
 // ---- the store's cars (added by blender/patch_cars.py): what is on the Cars page, the one shown beside you, and driving off in it.
 // The shown car is a plain Group from LUX.car, only on your screen; "Drive it" parks a real one in its place through DRIVE and gets you in.
 const CARSHOP=[
-  {id:'vayu',k:'Vayu',line:'Low, quick sports coupe',free:true,cols:[0xc8141e,0x15161a,0xe9e8e4]},
-  {id:'shahi',k:'Shahi',line:'Tall, quiet luxury saloon',free:false,cols:[0x5a1a24,0x15161a,0xe9e8e4]},
-  {id:'sahyadri',k:'Sahyadri',line:'Boxy go-anywhere 4x4',free:true,cols:[0x4a5a48,0x15161a,0xe9e8e4]}];
+  {id:'vayu',k:'Vayu',line:'Low, quick sports coupe',cols:[0xc8141e,0x15161a,0xe9e8e4]},
+  {id:'shahi',k:'Shahi',line:'Tall, quiet luxury saloon',cols:[0x5a1a24,0x15161a,0xe9e8e4]},
+  {id:'sahyadri',k:'Sahyadri',line:'Boxy go-anywhere 4x4',cols:[0x4a5a48,0x15161a,0xe9e8e4]}];
 const MD_CARS=(()=>{let mine=null,shown=null,at=null;
   // a spot with room beside you, else in front, clear of walls and of cars already parked; it keeps the same spot while the store is open
   const place=k=>{if(at)return at;const d=LUX.D[k],W=d.W*2+.4,Ln=5.4,h=hero.position,y0=walk.yaw,s=Math.sin(y0),c=Math.cos(y0),P=self.DRIVE&&DRIVE.parked||[];
-    const ok=q=>!world.blocked(q.x,q.z)&&!P.some(e=>Math.hypot(e.x-q.x,e.z-q.z)<4)&&[[-.5,-1],[.5,-1],[-.5,1],[.5,1],[-.5,0],[.5,0]].every(e=>{const S=Math.sin(q.a),C=Math.cos(q.a),x=q.x+C*e[0]*W+S*e[1]*Ln/2,z=q.z-S*e[0]*W+C*e[1]*Ln/2;return!world.blocked(x,z)&&(!q.st||world.objTop(x,z)<hgt(x,z)+.9)});
+    const ok=q=>!world.blocked(q.x,q.z)&&!P.some(e=>Math.hypot(e.x-q.x,e.z-q.z)<4)&&[[-.5,-1],[.5,-1],[-.5,1],[.5,1],[-.5,0],[.5,0]].every(e=>{const S=Math.sin(q.a),C=Math.cos(q.a),x=q.x+C*e[0]*W+S*e[1]*Ln/2,z=q.z-S*e[0]*W+C*e[1]*Ln/2;return!world.blocked(x,z)&&world.objTop(x,z)<hgt(x,z)+(q.st?.9:.3)});
     // up on a roof, or no room here: the nearest clear bit of street, on the left side of the road
     const street=()=>{const A=[];for(const l of world.roads)for(let i=0;i<l.length-2;i+=2){const dx=l[i+2]-l[i],dz=l[i+3]-l[i+1],L=Math.hypot(dx,dz);if(L<1)continue;for(let t=4;t<L;t+=8){const x=l[i]+dx*t/L+dz/L*2.6,z=l[i+1]+dz*t/L-dx/L*2.6,d=Math.hypot(x-h.x,z-h.z);if(d<500)A.push({x,z,a:Math.atan2(dx,dz),r:1,st:1,d})}}return A.sort((p,q)=>p.d-q.d).find(ok)};
     const Q=[[1.2,3.4],[1.2,-3.4],[5.5,0],[-5,0],[5,4],[5,-4],[1.2,6.5],[1.2,-6.5]].map(([f,r])=>({x:h.x+s*f+c*r,z:h.z+c*f-s*r,a:y0,r}));

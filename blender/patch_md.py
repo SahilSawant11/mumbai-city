@@ -132,7 +132,7 @@ R("walk.keys[e.code]=true;if(/^Arrow|^Space$/.test(e.code))e.preventDefault()});
 R("addEventListener('keyup',e=>{walk.keys[e.code]=false;if(walk.on&&e.code==='Space')e.preventDefault()});","addEventListener('keyup',e=>{walk.keys[e.code]=false;if(walk.on&&/^(Space|AltLeft|AltRight)$/.test(e.code))e.preventDefault()});")
 # phones: a touch on the left of the screen brings the stick to the thumb; the right side still drags the camera. Pushed to the edge it sprints
 R("const hold=(el,on,off)=>","""{let jid=null;
- addEventListener('pointerdown',e=>{if(!walk.on||walk.pause||e.pointerType!=='touch'||jid!==null||e.clientX>innerWidth*.45||e.target!==cv&&!joy.contains(e.target))return;
+ addEventListener('pointerdown',e=>{if(!walk.on||walk.drive||walk.pause||e.pointerType!=='touch'||jid!==null||e.clientX>innerWidth*.45||e.target!==cv&&!joy.contains(e.target))return;
    jid=e.pointerId;const r=joy.getBoundingClientRect(),w=r.width/2,h=r.height/2;joy.style.left=Math.max(8,Math.min(innerWidth*.45-w,e.clientX-w))+'px';joy.style.top=Math.max(8,Math.min(innerHeight-2*h-8,e.clientY-h))+'px';joy.style.bottom='auto';
    e.stopPropagation();e.preventDefault();joyMove(e)},true);
  addEventListener('pointermove',e=>{if(e.pointerId===jid){e.stopPropagation();joyMove(e);knob.style.background=Math.hypot(walk.joy.x,walk.joy.y)>.92?'var(--red)':''}},true);

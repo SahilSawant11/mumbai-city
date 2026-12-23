@@ -47,9 +47,11 @@ const SOC = {
 // (a plain var in wrangler.toml), or who sent the CREATOR_KEY secret (npx wrangler secret put CREATOR_KEY). Neither is set by default,
 // so nobody wears them until the creator sets one up (docs/store-plan.md, Creator outfit).
 // Premium items and their price in paise (₹1 = 100). The page shows these; the server charges these. Change prices here only.
-const PRICES = { 'fw-rocket': 4900, 'fw-golden': 7900, 'fw-newyear': 14900, shahi: 19900, noirquilt: 9900, velvettide: 9900, ivorypin: 9900, emerald: 9900 };
+const PRICES = { 'fw-rocket': 4900, 'fw-golden': 7900, 'fw-newyear': 14900, vayu: 14900, sahyadri: 14900, shahi: 19900,
+  her: 4900, 'her-shirt': 4900, 'her-jacket': 4900, 'her-dress': 4900, 'her-sport': 4900, 'her-suit': 4900,
+  'him-smart': 4900, 'him-denim': 4900, 'him-track': 4900, 'him-suit': 4900, noirquilt: 9900 };
 const outfit = (o, me) => (typeof o === 'string' && /^[a-z0-9-]{1,20}$/.test(o) && (!o.startsWith('creator-') || me.cr) &&
-  (!PRICES[o] || (me.own || []).includes(o)) ? o : '');
+  (!PRICES[o] || me.cr || (me.own || []).includes(o)) ? o : '');
 // compare without stopping at the first different character, so timing says nothing about the key
 const same = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 const socials = o => {

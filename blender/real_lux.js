@@ -122,7 +122,12 @@ const LUX=(()=>{
   const cache={};
   const geo=(k,far)=>cache[k+far]||(cache[k+far]=build(k,!!far));
   // material: the downloaded cars' shader with this palette in place of their pictures
-  let mats={};const mat=(base,v='')=>{const k=base.uuid+v;if(mats[k])return mats[k];const[d,m]=textures(v);return mats[k]=new THREE.ShaderMaterial({uniforms:{...base.uniforms,vD:{value:d},vM:{value:m}},side:THREE.DoubleSide,vertexShader:base.vertexShader,fragmentShader:base.fragmentShader})};
+  let mats={};const mat=(base,v='')=>{const k=base.uuid+v;if(mats[k])return mats[k];const[d,m]=textures(v);return mats[k]=new THREE.ShaderMaterial({uniforms:{...base.uniforms,vD:{value:d},vM:{value:m}},side:THREE.DoubleSide,vertexShader:base.vertexShader,fragmentShader:show(base.fragmentShader)})};
+  // showroom finish on the same shader: clean, a deep clear coat over the paint, dark tinted glass, lamps that glow
+  const show=f=>[['(1.-gs);d=mix(d,vec3(.40,.36,.31)','(1.-gs)*.12;d=mix(d,vec3(.014,.016,.02),gs);d=mix(d,vec3(.40,.36,.31)'],
+    ['F=mix(F,max(F,.10),gs);','ro=mix(ro,.05,pt);g=mix(g,.95,pt);F=mix(F,.05+.75*pow(1.-nv,4.),pt);F=mix(F,.05+.6*pow(1.-nv,4.),gs);'],
+    ['c=mix(c,envR(R,S,uNight)*mix(1.,.8,du),F*g);','{vec3 e=envR(R,S,uNight);e=mix(e,vec3(dot(e,vec3(.33))),.45*gs+.25*pt);c=mix(c,e,F*g);c+=d*LIN(uSunCol)*pt*pow(max(dot(R,S),0.),14.)*.5*sh;c+=vec3(1.,.93,.80)*(1.-step(.03,abs(vT.x-.34375)))*(1.-pt)*(1.-gs)*(.22+2.2*smoothstep(.25,.8,uNight));}']]
+    .reduce((s,[a,b])=>{if(s.indexOf(a)<0)console.warn('car finish',a);return s.replace(a,b)},f);
   // a car of its own, for the shop and for driving: separate wheels, nose to +z
   const car=(k,col,base,v)=>{const M=mat(base,v),G=new THREE.Group(),b=new THREE.InstancedMesh(hiBody(k)||geoNoWheels(k),M,1);b.setMatrixAt(0,new THREE.Matrix4());b.setColorAt(0,new THREE.Color(col));G.add(b);const W=[],wg=glbWheel(k)||wheelGeo(k,false).g.geo();
     for(let i=0;i<4;i++){const P=wheelAt(k,i),w=new THREE.InstancedMesh(P[0]<0&&GL[k+'_wheel']?glbWheel(k,1):wg,M,1);w.setMatrixAt(0,new THREE.Matrix4());w.setColorAt(0,new THREE.Color(col));w.position.set(...P);G.add(w);W.push(w)}
