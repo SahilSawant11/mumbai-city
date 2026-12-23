@@ -10,7 +10,13 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A=sys.argv[sys.argv.index('--')+1:];SRC=A[0].rstrip('/');ONLY=set(A[1:])
 # pack id: (body person, head person). her-*: the female hero (Female_Adult_12's face and hair) in different clothes
 PACKS={'her':('Female_Adult_12','Female_Adult_12'),'her-shirt':('Female_Adult_01','Female_Adult_12'),'her-jacket':('Female_Adult_07','Female_Adult_12'),
-  'her-dress':('Female_Adult_11','Female_Adult_12'),'her-sport':('Sports_Female_02','Female_Adult_12'),'her-suit':('Business_Female_01','Female_Adult_12')}
+  'her-dress':('Female_Adult_11','Female_Adult_12'),'her-sport':('Sports_Female_02','Female_Adult_12'),'her-suit':('Business_Female_01','Female_Adult_12'),
+  # him-*: the hero (Male_Adult_17, his face exactly as in assets/real/hero) in other clothes
+  'him-suit':('Business_Male_01','Male_Adult_17'),'him-blazer':('Business_Male_03','Male_Adult_17'),'him-track':('Sports_Male_02','Male_Adult_17'),
+'him-a01':('Male_Adult_01','Male_Adult_17'),'him-a05':('Male_Adult_05','Male_Adult_17'),
+  'him-a08':('Male_Adult_08','Male_Adult_17'),'him-a11':('Male_Adult_11','Male_Adult_17')}
+# a face picture to use as it is instead of tinting the head person's own (the hero's, so his face doesn't change with his clothes)
+FACE={'Male_Adult_17':ROOT+'/assets/real/hero/head_c.webp'}
 # a warm, medium skin tone for the face (multiplies the face texture's skin, keeps its detail)
 FACE_TINT=np.array([.92,.80,.70],'f4')
 TMP=tempfile.mkdtemp();BL=bpy.app.binary_path
@@ -44,7 +50,9 @@ def blur(m,r=2):
 def build(pid,bp,hp):
     B=retarget(bp);H=retarget(hp);out=f'{ROOT}/assets/real/bodies/{pid}/';os.makedirs(out,exist_ok=True)
     # ---- textures: face tinted; body skin moved to the face's skin colour
-    hc=img(H+'head_c.webp');hm=skin_mask(hc);hc[...,:3]=hc[...,:3]*(1-hm[...,None]*(1-FACE_TINT));face=skin_mean(hc,skin_mask(hc))
+    if hp in FACE:hc=img(FACE[hp])
+    else:hc=img(H+'head_c.webp');hm=skin_mask(hc);hc[...,:3]=hc[...,:3]*(1-hm[...,None]*(1-FACE_TINT))
+    face=skin_mean(hc,skin_mask(hc))
     bc=img(B+'body_c.webp');bm=blur(skin_mask(bc));src=skin_mean(bc,skin_mask(bc))
     k=np.clip(face/np.maximum(src,1e-3),.4,1.6);bc[...,:3]=bc[...,:3]*(1+bm[...,None]*(k-1))
     print(pid,'face',face.round(3),'body skin',src.round(3),'gain',k.round(2))

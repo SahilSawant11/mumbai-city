@@ -175,7 +175,7 @@ R("else if(ftA>(adj.cap||24)&&rs>(LITE?1/ren.getPixelRatio()+.01:.66)&&nowT>adj.
   "else if(LITE&&!LQ.on&&ftA>(adj.cap||24)&&(rs<=1/ren.getPixelRatio()+.01||nowT<adj.hold)){LQ.set(1)}else if(ftA>(adj.cap||24)&&rs>(LITE?(LQ.on?.7:1)/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?(LQ.on?.7:1)/ren.getPixelRatio():.65,rs-.12);fit()}")
 # ---------------------------------------------------------------- comic look (menu switch, or ?comic): ink outlines from depth, flat colour bands, halftone dots in the shade,
 # a bolder dusk grade, misprinted colour edges (not on phones) and the hero animated on twos. All in the last screen pass, so off costs nothing
-R('<button id="leave">Back to the title screen</button></footer>','<label><input id="comic" type="checkbox"> Comic look</label><button id="leave">Back to the title screen</button></footer>')
+R('<button id="leave">Back to the title screen</button></footer>','<label style="display:none"><input id="comic" type="checkbox"> Comic look</label><button id="leave">Back to the title screen</button></footer>')
 R("uniform sampler2D tS,tD,tB,tB2;uniform vec2 uPx;uniform float uN,uF,uNight,uT;varying vec2 vU;","uniform sampler2D tS,tD,tB,tB2;uniform vec2 uPx;uniform float uN,uF,uNight,uT,uCo,uLt;varying vec2 vU;")
 R("float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}","""float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float ink(vec2 p,float w){float d=ld(p),a=ld(p+vec2(w,0.)*uPx),b=ld(p-vec2(w,0.)*uPx),e=ld(p+vec2(0.,w)*uPx),f=ld(p-vec2(0.,w)*uPx);
@@ -191,6 +191,6 @@ c+=(hh(""")
 R("uNight:U.uNight,uDay:U.uDay,uT:U.uT},\n`uniform vec4 uBH;","uNight:U.uNight,uDay:U.uDay,uT:U.uT,uCo:{value:0},uLt:{value:LITE?1:0}},\n`uniform vec4 uBH;")
 R("HA.m.update(dt);","if(COMIC){HA.tw=(HA.tw||0)+dt;if(HA.tw>=1/12){HA.m.update(HA.tw);HA.tw=0}}else HA.m.update(dt);")
 R("let bw=1,bh=1,rs=1,ftA=16,","""let COMIC=false;{const cb=$('#comic'),set=on=>{COMIC=on;cb.checked=on;mFinal.uniforms.uCo.value=on?1:0;document.body.classList.toggle('comic',on);try{localStorage.setItem('mdComic',on?'1':'0')}catch(_){}};
- let st='';try{st=localStorage.getItem('mdComic')||''}catch(_){}set(/[?&]comic\\b/.test(location.search)||st==='1');cb.addEventListener('change',()=>set(cb.checked))}
+ let st='';try{st=localStorage.getItem('mdComic')||''}catch(_){}set(true);cb.addEventListener('change',()=>set(cb.checked))}
 let bw=1,bh=1,rs=1,ftA=16,""")
 open(ROOT+'/marine-drive.html','w').write(s); print('ok',len(s))

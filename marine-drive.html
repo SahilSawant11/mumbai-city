@@ -339,7 +339,7 @@ body.idle #wpop{display:none}
 <div class="keys" id="kkey"><section><h3>On foot</h3><dl id="kf"></dl></section><section><h3>In the air</h3><dl id="ka"></dl></section><section><h3>In a car</h3><dl id="kc"></dl></section></div>
 <div class="keys" id="ktouch" hidden><section><h3>Touch</h3><dl><dt>Move</dt><dd>Drag on the left</dd><dt>Look</dt><dd>Drag on the right, any speed</dd><dt>Sprint</dt><dd>Push the stick to the edge</dd><dt>Punch</dt><dd>Tap on the right</dd><dt>Kick</dt><dd>Double tap</dd><dt>Jump</dt><dd>Flick up</dd><dt>Fly</dt><dd>Flick up again while in the air</dd><dt>Sit</dt><dd>Flick down</dd><dt>Hug</dt><dd>Press and hold</dd><dt>Up, down</dt><dd>Flick up or down while flying</dd><dt>Land</dt><dd>Double tap while flying</dd><dt>Menu</dt><dd>Two-finger tap, or the dot top right</dd><dt>Board</dt><dd>Tap the prompt</dd><dt>Drive</dt><dd>Tap the prompt by a car, steer with the stick</dd><dt>Drift</dt><dd>Hold on the right while driving</dd></dl></section></div>
 <div class="trip"><h3>Get off at</h3><div id="stops" class="line"></div></div>
-<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label><input id="comic" type="checkbox"> Comic look</label><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="store" type="button">Store</button><button id="prof" type="button">Profile</button><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button><button id="carsBtn" type="button">Car showroom</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
+<footer><label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><label style="display:none"><input id="comic" type="checkbox"> Comic look</label><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="store" type="button">Store</button><button id="prof" type="button">Profile</button><button id="howto" type="button">How to play</button><button id="fs2" type="button">Full screen</button><button id="carsBtn" type="button">Car showroom</button><button id="leave">Back to the title screen</button><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -1566,20 +1566,20 @@ const LUX=(()=>{
   const se=(c,n)=>Math.sign(c)*Math.pow(Math.abs(c),2/n);
   // the designs. z runs rear (-L/2) to nose (+L/2); t is 0 at the tail, 1 at the nose
   const D={
-   Vayu:{name:'Vayu GT',L:4.52,W:.94,n:3.6,pn:4,sill:.24,R:.335,tw:.80,ax:[1.24,-1.28],
+   Vayu:{name:'X1',L:4.52,W:.94,n:3.6,pn:4,sill:.24,R:.335,tw:.80,ax:[1.24,-1.28],
      belt:[[0,.70],[.06,.86],[.22,.90],[.40,.86],[.62,.82],[.80,.70],[.94,.62],[1,.52]],bot:[[0,.36],[.05,.26],[.94,.26],[1,.30]],
      wid:[[0,.86],[.18,.95],[.32,.95],[.52,.90],[.72,.91],[.86,.92],[1,.84]],
      cab:[.07,.67],roof:[[.07,.90],[.18,1.05],[.34,1.20],[.47,1.29],[.52,1.28],[.67,.80]],taper:.72,rc:.12,ws:.525,rg:.30,pil:[],rearSide:'paint',
      lamps:[['f',.60,.62,.12,.085,C.lamp,.05,'lens'],['f',-.60,.62,.12,.085,C.lamp,.05,'lens'],['r',.58,.80,.24,.05,C.tail,.02],['r',-.58,.80,.24,.05,C.tail,.02],['f',0,.40,.44,.07,C.grille,.03],['r',0,.42,.30,.06,C.grille,.03]],
      extra:'wing'},
-   Shahi:{name:'Shahi Grand',L:5.60,W:.99,n:6.5,pn:9,sill:.30,R:.40,tw:.84,ax:[1.78,-1.58],
+   Shahi:{name:'X2',L:5.60,W:.99,n:6.5,pn:9,sill:.30,R:.40,tw:.84,ax:[1.78,-1.58],
      belt:[[0,.98],[.08,1.03],[.30,1.06],[.62,1.06],[.85,1.04],[1,1.00]],bot:[[0,.42],[.04,.32],[.96,.32],[1,.42]],
      wid:[[0,.95],[.2,.99],[.8,.99],[1,.97]],
      cab:[.14,.60],roof:[[.14,1.06],[.20,1.44],[.26,1.58],[.50,1.60],[.55,1.56],[.60,1.06]],taper:.88,rc:.10,ws:.535,rg:.215,pil:[[.40,.012]],rearSide:'paint',roofCol:C.gloss,pilCol:C.gloss,
      lamps:[['f',0,.78,.30,.23,C.chrome,.07,'box'],['f',0,.78,.25,.19,C.grille,.075,'box'],['f',.70,.90,.20,.055,C.lamp,.03,'box'],['f',-.70,.90,.20,.055,C.lamp,.03,'box'],
        ['r',.80,.86,.09,.16,C.tail,.03,'box'],['r',-.80,.86,.09,.16,C.tail,.03,'box'],['f',0,.40,.86,.04,C.chrome,.03,'box'],['r',0,.45,.80,.03,C.chrome,.03,'box']],
      extra:'chromebelt'},
-   Sahyadri:{name:'Sahyadri X4',L:4.62,W:.97,n:16,pn:16,sill:.50,R:.42,tw:.86,ax:[1.44,-1.40],
+   Sahyadri:{name:'X3',L:4.62,W:.97,n:16,pn:16,sill:.50,R:.42,tw:.86,ax:[1.44,-1.40],
      belt:[[0,1.22],[.5,1.22],[.78,1.20],[1,1.16]],bot:[[0,.56],[.04,.50],[.96,.50],[1,.58]],
      wid:[[0,.96],[1,.96]],
      cab:[.02,.74],roof:[[.02,1.22],[.035,1.92],[.66,1.95],[.70,1.86],[.74,1.22]],taper:.95,rc:.05,ws:.672,rg:.03,pil:[[.45,.012],[.20,.014]],rearSide:'glass',
@@ -1704,7 +1704,7 @@ const LUX=(()=>{
   // the steering wheel: its geometry and its place in the car (turn it about its own z)
   const steer=k=>{const o=GL[k+'_steer'];return o?{geo:o.geometry,pos:o.position.clone(),quat:o.quaternion.clone()}:null};
   const cockpit=()=>GL.Cockpit?{geo:GL.Cockpit.geometry,eye:eye('Shahi'),w:D.Shahi.W*2}:null;
-  const load=()=>{if(asked)return;asked=true;const U='assets/real/cars/cars.glb?v=2',got=g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.name)GL[o.name]=o});
+  const load=()=>{if(asked)return;asked=true;const U='assets/real/cars/cars.glb?v=3',got=g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.name)GL[o.name]=o});
     for(const k of Object.keys(D)){const m=GL[k+'_mid'];if(!m)continue;const n=withWheels(k,m.geometry);
       // geo(k) and geo(k,false) are cached under different keys; both near versions take the new shape
       for(const c of new Set([cache[k+undefined],cache[k+false]]))if(c){['position','normal','uv'].forEach(a=>c.setAttribute(a,n.attributes[a]));c.computeBoundingSphere();c.computeBoundingBox()}}
@@ -3380,8 +3380,13 @@ const FIT=(()=>{
   // sw: the store card's colours; sc: the body's scale (the packs are fitted to the hero's 1.84 m skeleton, she stands about 1.71 m)
   [['her','Her: Hoodie','Her',['#17171b','#3a3a40','#7a2bd0','#24324a','#e8e8e8']],['her-shirt','Her: Pink Shirt','Her',['#e07aa0','#f3c4d4','#2a2a30','#3a5a8a','#2a2a2a']],
    ['her-jacket','Her: Jacket','Her',['#4a2c22','#2a1c18','#7c8aa0','#5a3a2a','#202020']],['her-dress','Her: Dress','Her',['#4a2e22','#2a1c16','#6a4a3a','#3a2418','#1a1a1a']],
-   ['her-sport','Her: Tank','Her',['#a8aab0','#1c1e26','#e6e6e6','#40444e','#202020']],['her-suit','Her: Suit','Her',['#1a1c24','#f0f0f0','#2a2c36','#0e0e12','#3a3a40']]]
-    .forEach(([id,name,label,sw])=>{const f={id,name,label,premium:false,creator:false,c:null,pt:0,pp:0,ro:0,suit:false,visor:null,cape:null,hero:null,pack:id,sc:.93,sw};list.push(f);by.set(id,f)});
+   ['her-sport','Her: Tank','Her',['#a8aab0','#1c1e26','#e6e6e6','#40444e','#202020']],['her-suit','Her: Suit','Her',['#1a1c24','#f0f0f0','#2a2c36','#0e0e12','#3a3a40']],
+   // him-*: the hero himself (his own face) in other clothes, full height
+   ['him-suit','Him: Black Suit','Him',['#15161a','#f0f0f0','#c8202a','#15161a','#202020'],1],['him-blazer','Him: Grey Suit','Him',['#3a3c38','#e8e8e8','#9cc8c0','#3a3c38','#202020'],1],
+   ['him-track','Him: Football Kit','Him',['#f0f0f0','#15161a','#e0662a','#15161a','#f0f0f0'],1],['him-a01','Him: Polo','Him',['#f0f0ea','#3a3a40','#c8a868','#c8a868','#5a4a3a'],1],
+   ['him-a05','Him: Field Jacket','Him',['#d8a468','#4a6a3a','#5a3424','#5a3424','#2a2a2a'],1],['him-a08','Him: Oxford Shirt','Him',['#b8cce0','#e8eef4','#24304a','#24304a','#202020'],1],
+   ['him-a11','Him: Work Shirt','Him',['#3a3024','#2a2418','#8aa0b8','#8aa0b8','#202020'],1]]
+    .forEach(([id,name,label,sw,sc])=>{const f={id,name,label,premium:false,creator:false,c:null,pt:0,pp:0,ro:0,suit:false,visor:null,cape:null,hero:null,pack:id,sc:sc||.93,sw};list.push(f);by.set(id,f)});
   const U=new WeakMap();
   const u=m=>{let x=U.get(m);if(!x){x={uFA:{value:new THREE.Color()},uFB:{value:new THREE.Color()},uFC:{value:new THREE.Color()},uFP:{value:new THREE.Color()},uFS:{value:new THREE.Color()},uFX:{value:new THREE.Vector4()}};U.set(m,x)}return x};
   // put an outfit on one body material (unknown or Original: the texture as it is)
@@ -3897,8 +3902,10 @@ const ANIM=(()=>{
 const MOVES=(()=>{
   const C={punchL:1,punchR:2,kick:3,sitG:4,sitB:5,sitW:6,want:7,hug:8,hit:9,guard:10};
   // length, fade in, fade out (seconds); what follows a punch is the guard
-  const T={12:[2.6,.08,.3],1:[.42,.05,0],2:[.42,.05,0],11:[.5,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.2,.9],6:[1e9,.2,.9],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
-  const SIT=m=>m>=4&&m<=6,HOLD=m=>SIT(m)||m===8,FULL=m=>HOLD(m)||m===12;
+  // parkour (driven by blender/real_parkour.js): 13 vault, 14 ledge climb, 15 and 16 wall run (wall on the left, on the right),
+  // 17 landing roll, 18 hard landing, 19 a quick climb up onto something low
+  const T={13:[.55,.04,.12],14:[.9,.05,.12],15:[5,.1,.18],16:[5,.1,.18],17:[.72,.04,0],18:[.38,.02,.16],19:[.5,.04,.12],12:[2.6,.08,.3],1:[.42,.05,0],2:[.42,.05,0],11:[.5,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.2,.9],6:[1e9,.2,.9],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
+  const SIT=m=>m>=4&&m<=6,HOLD=m=>SIT(m)||m===8,FULL=m=>HOLD(m)||m===12||m>=13&&m<=19;
   // ---- poses: limb directions (body frame) and turns [x pitch forward, y turn left, z]; drop lowers the body (m)
   // Each move is a few key poses with timing: a wind-up, a fast snap (eased out), a short hold, a recovery.
   const O=(...ps)=>Object.assign({},...ps);
@@ -3925,6 +3932,21 @@ const MOVES=(()=>{
     KNEE={thighL:[.12,0,1],shinL:[0,-1,.05],thighR:[-.12,-1,.05],shinR:[0,-.15,-1],armL:[.35,-.9,.25],foreL:[.2,-.9,.35],armR:[-.35,-.9,.2],foreR:[-.2,-.9,.3],spine:[.3,0,0],head:[.15,0,0],rx:0,drop:.48},
     SITUP={thighL:[.15,.4,1],shinL:[0,-.82,.55],thighR:[-.12,.02,1],shinR:[0,-.06,1],spine:[-.2,0,0],head:[.25,0,0],armL:[.3,-.8,-.55],foreL:[.06,-.9,-.3],armR:[-.3,-.8,-.55],foreR:[-.06,-.9,-.3],rx:0,drop:.84},
     STAND={thighL:[.08,-1,0],shinL:[0,-1,0],thighR:[-.08,-1,0],shinR:[0,-1,0],armL:[.25,-.95,0],foreL:[.2,-.95,.1],armR:[-.25,-.95,0],foreR:[-.2,-.95,.1],rx:0,drop:0};
+  // ---- parkour poses
+  // vault: a hand planted on the top, legs tucked and swung through to one side, then out and down
+  const VPL={armL:[.15,-.75,.65],foreL:[.1,-1,.2],armR:[-.6,.2,.6],foreR:[-.4,.4,.7],thighL:[.55,-.25,.8],shinL:[.6,-.75,.1],thighR:[.35,-.2,.9],shinR:[.5,-.8,0],hips:[0,.25,.35],spine:[.35,0,0],head:[-.1,0,0],drop:-.05},
+    VOV={armL:[.35,-.5,.4],foreL:[.2,-.8,.3],armR:[-.7,.1,.3],foreR:[-.5,.3,.5],thighL:[.25,-.4,.9],shinL:[.2,-.6,.8],thighR:[.05,-.5,.9],shinR:[.05,-.7,.7],hips:[0,.1,.15],spine:[.1,0,0],head:[.05,0,0],drop:-.1},
+    LAND={thighL:[.1,-.6,.8],shinL:[0,-1,-.15],thighR:[-.1,-.6,.8],shinR:[0,-1,-.15],armL:[.6,-.6,.4],foreL:[.3,-.5,.8],armR:[-.6,-.6,.4],foreR:[-.3,-.5,.8],spine:[.35,0,0],head:[-.2,0,0],drop:.42};
+  // ledge climb: hanging by the hands, pulling up with a knee onto the edge, pushing up on straight arms, standing
+  const HANG={armL:[.28,1,.2],foreL:[.2,1,.25],armR:[-.28,1,.2],foreR:[-.2,1,.25],thighL:[.08,-1,-.12],shinL:[0,-1,-.2],thighR:[-.08,-1,-.05],shinR:[0,-1,-.15],spine:[-.05,0,0],head:[-.35,0,0],drop:0},
+    PULL={armL:[.45,-.1,.75],foreL:[.1,.6,.8],armR:[-.45,-.1,.75],foreR:[-.1,.6,.8],thighL:[.08,-1,.1],shinL:[0,-1,-.3],thighR:[-.1,.15,1],shinR:[0,-1,.15],spine:[.3,0,0],head:[-.2,0,0],drop:0},
+    PUSH={armL:[.3,-1,.15],foreL:[.2,-1,.25],armR:[-.3,-1,.15],foreR:[-.2,-1,.25],thighL:[.1,.2,1],shinL:[0,-1,0],thighR:[-.1,-.3,.95],shinR:[0,-1,-.3],spine:[.45,0,0],head:[-.25,0,0],drop:.35};
+  // landing roll: crouch, tuck, over the shoulder (roll turns the whole body about its middle), up into a crouch, stand
+  const TUCK={thighL:[.12,.3,1],shinL:[0,-.9,-.4],thighR:[-.12,.3,1],shinR:[0,-.9,-.4],armL:[.4,-.3,.85],foreL:[-.2,-.4,.9],armR:[-.4,-.3,.85],foreR:[.2,-.4,.9],spine:[.6,0,0],head:[.5,0,0],drop:.55};
+  // the wall run: legs running on the wall, the body leaning out from it, the far arm out for balance; s 1 wall on the left
+  const wrP=(t,s)=>{const a=Math.sin(t*15),b=Math.cos(t*15);return{thighL:[.15,-.7+.25*Math.abs(a),.75*a],shinL:[0,-1,-.7*Math.max(0,-b)],thighR:[-.15,-.7+.25*Math.abs(a),-.75*a],shinR:[0,-1,-.7*Math.max(0,b)],
+    armL:s>0?[.4,-.7,.25-.4*a]:[.95,.25,.2],foreL:s>0?[.2,-.5,.8]:[.85,.4,.3],armR:s>0?[-.95,.25,.2]:[-.4,-.7,.25+.4*a],foreR:s>0?[-.85,.4,.3]:[-.2,-.5,.8],
+    hips:[0,0,.42*s],spine:[.12,0,0],head:[0,0,-.3*s],drop:0}};
   const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),snap=x=>x<=0?0:x>=1?1:1-(1-x)**3,lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
   // blend two poses; a turn or drop missing from one counts as none, a limb missing from one keeps the other's way
   const TURNS={hips:1,spine:1,chest:1,head:1},Z3=[0,0,0];
@@ -3932,7 +3954,11 @@ const MOVES=(()=>{
     o[n]=n==='drop'||n==='rx'?(a||0)+((b||0)-(a||0))*k:a&&b?lerp(a,b,k):TURNS[n]?lerp(a||Z3,b||Z3,k):a||b}return o};
   // key poses [time, pose, 'o' for a snap] played through
   const seq=K=>t=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const[a,A]=K[i-1],[b,B,e]=K[i];return mixP(A,B,(t-a)/(b-a),e)}return K[K.length-1][1]};
-  const SEQ={1:seq([[0,GUARD],[.05,JAB0],[.1,JAB,'o'],[.2,JAB],[.42,GUARD]]),2:seq([[0,GUARD],[.07,CRS0],[.13,CRS,'o'],[.22,CRS],[.42,GUARD]]),
+  const ROLL=k=>O(TUCK,{roll:[k*Math.PI*2]});
+  const SEQ={13:seq([[0,STAND],[.1,VPL],[.3,VOV],[.55,STAND]]),
+    14:seq([[0,HANG],[.3,HANG],[.5,PULL],[.72,PUSH],[.9,STAND]]),19:seq([[0,PULL],[.2,PUSH],[.5,STAND]]),
+    17:seq([[0,O(LAND,{roll:[0]})],[.08,ROLL(.02)],[.42,ROLL(.85)],[.55,O(LAND,{roll:[1]})],[.72,O(STAND,{roll:[1]})]]),18:seq([[0,STAND],[.06,LAND,'o'],[.2,LAND],[.38,STAND]]),
+    1:seq([[0,GUARD],[.05,JAB0],[.1,JAB,'o'],[.2,JAB],[.42,GUARD]]),2:seq([[0,GUARD],[.07,CRS0],[.13,CRS,'o'],[.22,CRS],[.42,GUARD]]),
     3:seq([[0,GUARD],[.12,KCH],[.22,KSN,'o'],[.34,KSN],[.48,KCH],[.72,GUARD]]),11:seq([[0,GUARD],[.07,HK0],[.15,HK,'o'],[.25,HK],[.5,GUARD]]),9:seq([[0,HIT1],[.06,HIT0,'o'],[.28,HIT1],[.55,HIT1]]),12:seq([[0,HIT0],[.12,O(HIT0,{rx:.25})],[.42,LIE,'o'],[1.6,LIE],[1.95,SITUP],[2.25,KNEE],[2.6,STAND]])};
   const STRIKE={1:.1,2:.13,3:.22,11:.15},PUNCH=m=>m===1||m===2||m===11;
   // open arms, a little bounce while you wait
@@ -3943,7 +3969,7 @@ const MOVES=(()=>{
   const SITG={thighL:[.15,.55,1],shinL:[0,-.82,.55],thighR:[-.12,.02,1],shinR:[0,-.06,1],spine:[-.28,0,0],head:[.18,0,0],armL:[.3,-.8,-.55],foreL:[.06,-.9,-.3],armR:[-.3,-.8,-.55],foreR:[-.06,-.9,-.3],drop:.84};
   const SITB={thighL:[.1,.03,1],shinL:[0,-1,.15],thighR:[-.08,.06,1],shinR:[0,-1,.2],spine:[-.12,0,0],head:[.08,0,0],armL:[.2,-.85,.25],foreL:[.02,-.4,1],armR:[-.2,-.85,.25],foreR:[-.02,-.4,1],drop:.43};
   const sitw=t=>{const a=Math.sin(t*2.5)*.18;return{thighL:[.1,-.12,1],thighR:[-.1,-.12,1],shinL:[0,-1,-.1+a],shinR:[0,-1,-.1-a],spine:[.16,0,0],head:[-.05,0,0],armL:[.4,-.85,.15],foreL:[.05,-1,.1],armR:[-.4,-.85,.15],foreR:[-.05,-1,.1],drop:.85}};
-  const pose=(m,t)=>SEQ[m]?SEQ[m](t):m===4?SITG:m===5?SITB:m===6?sitw(t):m===7?wantP(t):m===8?hugP(t):m===10?GUARD:null;
+  const pose=(m,t)=>SEQ[m]?SEQ[m](t):m===4?SITG:m===5?SITB:m===6?sitw(t):m===7?wantP(t):m===8?hugP(t):m===10?GUARD:m===15?wrP(t,1):m===16?wrP(t,-1):null;
   // ---- turning the bones (after the clips have posed them)
   const Y=new THREE.Vector3(0,1,0),qf=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),e1=new THREE.Euler();
   const LIMBS=['armL','foreL','armR','foreR','thighL','shinL','thighR','shinR'],NAMES=['hips','spine','chest','head',...LIMBS];
@@ -3963,13 +3989,15 @@ const MOVES=(()=>{
     const a=k.pw>0?pose(k.pm,k.pt):null,b=k.m?pose(k.m,k.t):null,drop=ANIM.drop(k.pm,a)*k.pw*la+ANIM.drop(k.m,b)*k.w*lb,rx=(a&&a.rx||0)*k.pw+(b&&b.rx||0)*k.w;
     // rx: lying down, the body tipped back about the feet (only touched while it's in use, so nothing else's turn is undone)
     if(rx>.001||k.rx){sc.rotation.x=-rx;k.rx=rx>.001?rx:0}
-    sc.position.y=-1-Math.min(1.2,drop)+Math.sin(Math.min(rx,1.57))*.14;if(B){if(!(a&&ANIM.move(sc,k,k.sa||(k.sa={}),k.pm,k.pt,k.pw,la,dt)))turn(B,a,k.pw,la);if(!ANIM.move(sc,k,k.sb||(k.sb={}),k.m,k.t,k.w,lb,dt))turn(B,b,k.w,lb)}};
+    sc.position.y=-1-Math.min(1.2,drop)+Math.sin(Math.min(rx,1.57))*.14;
+    const ro=b&&b.roll?b.roll[0]*k.w:0;if(ro||k.ro){sc.rotation.x=ro;sc.position.y+=.95-.95*Math.cos(ro);sc.position.z=-.95*Math.sin(ro);k.ro=ro}
+    if(B){if(!(a&&ANIM.move(sc,k,k.sa||(k.sa={}),k.pm,k.pt,k.pw,la,dt)))turn(B,a,k.pw,la);if(!ANIM.move(sc,k,k.sb||(k.sb={}),k.m,k.t,k.w,lb,dt))turn(B,b,k.w,lb)}};
   // ---- your own hero
   const S=Object.assign(track(),{hp:100,hurt:9,len:0,fi:.1,fo:.1,tg:0,hs:0,hd:0,pin:null,from:null,yaw:0,lone:0,lost:0,asked:new Map()});
   let HB=null;
   const start=(m,o)=>{const[l,fi,fo]=T[m];if(m!==S.m&&S.m&&S.w>.02){S.pm=S.m;S.pt=S.t;S.pw=S.w}S.m=m;S.t=0;S.len=o&&o.len||l;S.fi=fi;S.fo=fo;if(!(PUNCH(m)||m===10))S.w=0;S.hd=0;S.pin=o&&o.pin||null;S.tg=o&&o.tg||0;if(o&&o.yaw!=null)S.yaw=o.yaw};
   const stop=()=>{if(S.m&&S.len>S.t+S.fo)S.len=S.t+S.fo};
-  const clear=()=>{S.m=S.pm=0;S.w=S.pw=0;S.pin=null;S.tg=0;if(HA.G){HA.G.scene.position.y=-1;HA.G.scene.rotation.x=0;S.rx=0}};
+  const clear=()=>{S.m=S.pm=0;S.w=S.pw=0;S.pin=null;S.tg=0;if(HA.G){HA.G.scene.position.y=-1;HA.G.scene.position.z=0;HA.G.scene.rotation.x=0;S.rx=0;S.ro=0}};
   const net=()=>typeof NET!=='undefined'&&NET?NET:null,pl=id=>{const n=net();return n&&id?n.players.get(id):null};
   const able=()=>walk.on&&!walk.pause&&!walk.fly&&!walk.swing&&!walk.ride&&!walk.boat&&!walk.drive;
   const fwd=()=>[Math.sin(walk.yaw),Math.cos(walk.yaw)];
@@ -4056,7 +4084,7 @@ const MOVES=(()=>{
     if(S.m===8&&S.len>S.t+S.fo){const p=pl(S.tg),c=p&&p.cur,n=net();const ok=c&&n&&n.id&&(c.mv===7||c.mv===8)&&c.tg===n.id;S.lost=ok?0:S.lost+dt;if(S.lost>.6||!c)stop();
       else{const h=hero.position,dx=h.x-c.x,dz=h.z-c.z,d=Math.hypot(dx,dz)||1,mx=(h.x+c.x)/2,mz=(h.z+c.z)/2;S.pin=new THREE.Vector3(mx+dx/d*.2,h.y,mz+dz/d*.2);S.yaw=Math.atan2(-dx,-dz)}}};
   // true while the controls shouldn't move you; moving or jumping gets you up from a seat or out of a hug
-  const hold=(ix,iz,k)=>{if(!S.m)return false;if(S.m===12){walk.v.x*=.85;walk.v.z*=.85;if(k.Space)walk.spPrev=true;return true}const go=Math.abs(ix)+Math.abs(iz)>.2||k.Space;
+  const hold=(ix,iz,k)=>{if(!S.m)return false;if(S.m===14||S.m===19)return true;if(S.m===12){walk.v.x*=.85;walk.v.z*=.85;if(k.Space)walk.spPrev=true;return true}const go=Math.abs(ix)+Math.abs(iz)>.2||k.Space;
     if(HOLD(S.m)&&go&&S.len>S.t+S.fo)stop();if(HOLD(S.m)||S.m===3){if(k.Space)walk.spPrev=true;return true}return S.m===9&&S.t<.3};
   const pin=(p,v)=>{if(!S.pin||!HOLD(S.m))return;const leaving=S.len<1e8&&S.t>S.len-S.fo,tgt=leaving&&SIT(S.m)&&S.from?S.from:S.pin,k=Math.min(1,(S.dt||.016)*10);
     p.lerp(tgt,k);v.set(0,0,0);walk.onG=true;if(!leaving)walk.yaw+=Math.atan2(Math.sin(S.yaw-walk.yaw),Math.cos(S.yaw-walk.yaw))*k;hero.rotation.y=walk.yaw};
@@ -4119,7 +4147,7 @@ const MOVES=(()=>{
     HB2.fg.scale.x=Math.max(.001,.56*hp);HB2.fg.material.color.setHex(hp>.5?0xffd21f:hp>.2?0xff8a1f:0xe8432e);HB2.bg.material.opacity=HB2.fg.material.opacity=Math.min(1,HB2.t*2)};
   // how far the camera's aim comes down while you sit
   const low=()=>HA.G?Math.max(0,-1-HA.G.scene.position.y)*.6+(S.rx||0)*.75:0;
-  return{ts,stars,scare,hurt,strike,C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,npcHit,act:ACT,wall:null,get state(){return S},get hp(){return S.hp}}})();
+  return{play:(m,o)=>start(m,o),end:()=>stop(),ts,stars,scare,hurt,strike,C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,npcHit,act:ACT,wall:null,get state(){return S},get hp(){return S.hp}}})();
 // ---- proximity voice (blender/real_voice.js, added to marine-drive.html by patch_voice.py): talk to the players near you.
 // Off until you tap Voice (or press V). Then the browser asks for the microphone, and you hear and are heard by the nearest
 // players who have Voice on too: up to 6 (4 on phones) within about 40 m, linked again as you walk about, dropped past 55 m.
@@ -4501,6 +4529,51 @@ const DRIVE=(()=>{
   const spawn=(key,col)=>{const p=hero.position,a=walk.yaw,fx=Math.sin(a),fz=Math.cos(a);base();const M=MODELS[key];if(!M)return null;for(const[t,s]of[[4,0],[0,3.2],[0,-3.2],[-4.5,0],[7,0]]){const x=p.x+fx*t-fz*s,z=p.z+fz*t+fx*s;const c=fresh(M,x,z,a,col);if(!hit(c,x,z,a))return park(key,{x,z,a,col})}return park(key,{x:p.x+fx*4,z:p.z+fz*4,a,col})};
   return{model,park,spawn,board:use,prompt,step,idle,draw,block,reset,foot,pack,unpack,them,enter:c=>{if(parked.includes(c)&&walk.on&&!walk.drive&&!c.dead)enter({c,M:c.M})},get car(){return me},get parked(){return parked},get models(){return MODELS},get pov(){return!!(me&&pov)},view:povTog}})();
 self.DRIVE=DRIVE;
+// ---- parkour (blender/real_parkour.js, added by blender/patch_parkour.py): the moving part; the poses are in real_moves.js.
+// Vault: jog or run into something low (a bench, a railing, a cart: under about 1.25 m) and you vault it, a hand on the top.
+// Ledge grab: push into a wall or anything whose top is within reach (about 0.75 to 3.4 m up) and you grab the edge, hang,
+// pull up and stand on top; low ones (under 1.6 m) are a quick climb up. Taller walls still climb the old way.
+// Wall run: jump while running along a building wall and you run along it for up to about a second; jump again to kick off.
+// Landing roll: land from a big drop while moving and you roll out of it, keeping your speed; standing still, a hard landing.
+// Other players see all of it: the moves go out with the punches and kicks (real_net.js).
+const PK=(()=>{
+  let cl=null,wr=null,cd=0;
+  const ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+  const top=(x,z)=>Math.max(world.topAt(x,z),world.objTop(x,z));
+  const busy=()=>walk.fly||walk.drive||walk.ride||walk.boat||walk.swing;
+  // grab the edge ahead (dx,dz: into the wall) if its top is within reach; true if a climb starts
+  const ledge=(dx,dz)=>{if(cl||busy())return false;const l=Math.hypot(dx,dz);if(l<.01)return false;dx/=l;dz/=l;const p=hero.position;
+    let T=-1e9;for(const d of[.5,.75,1])T=Math.max(T,top(p.x+dx*d,p.z+dz*d));const h=T-p.y;if(h<.75||h>3.4)return false;
+    // room to stand up there
+    if(world.ceilAt(p.x+dx,p.z+dz,T)<T+1.9)return false;
+    const low=h<1.6,D=low?.5:.9;cl={t:0,D,low,a:p.clone(),b:new THREE.Vector3(p.x+dx*.95,T,p.z+dz*.95),T,y0:Math.max(p.y,T-1.55)};
+    if(wr)end();MOVES.play(low?19:14);walk.yaw=Math.atan2(dx,dz);hero.rotation.y=walk.yaw;walk.v.set(0,0,0);walk.onG=false;return true};
+  // the climb, frame by frame: where you are (and no velocity while it lasts)
+  const step=(dt,v)=>{const c=cl;c.t+=dt;v.set(0,0,0);const u=Math.min(1,c.t/c.D),{a,b,T}=c,o=new THREE.Vector3();
+    if(c.low){const k=ez(u);o.set(a.x+(b.x-a.x)*ez(Math.max(0,(u-.25)/.75)),a.y+(T-a.y)*Math.min(1,k*1.6),a.z+(b.z-a.z)*ez(Math.max(0,(u-.25)/.75)))}
+    else if(u<.38){const k=ez(u/.38);o.set(a.x,a.y+(c.y0-a.y)*k,a.z)}
+    else if(u<.68){const k=ez((u-.38)/.3);o.set(a.x+(b.x-a.x)*.25*k,c.y0+(T-.35-c.y0)*k,a.z+(b.z-a.z)*.25*k)}
+    else{const k=ez((u-.68)/.32),f=.25+.75*k;o.set(a.x+(b.x-a.x)*f,T-.35+.35*Math.min(1,k*2.5),a.z+(b.z-a.z)*f)}
+    if(u>=1){cl=null;walk.onG=true;o.copy(b)}return[o.x,o.y,o.z]};
+  // vault over something low: up and over, keeping your speed
+  const vault=(v,t)=>{if(cl||busy())return;const hs=Math.hypot(v.x,v.z);if(hs>.1&&hs<5.5){v.x*=5.5/hs;v.z*=5.5/hs}v.y=Math.sqrt(40*(Math.max(.3,t)+.25));walk.onG=false;MOVES.play(13)};
+  // a building wall beside you (n: the way to it)
+  const wall=(x,y,z,nx,nz)=>[.7,.95,1.2].some(d=>world.topAt(x+nx*d,z+nz*d)>y+1.6);
+  const end=()=>{if(!wr)return;wr=null;cd=.3;MOVES.end()};
+  // in the air: the wall run. True while it carries you (the page then skips its own gravity)
+  const air=(dt,v,im,jp)=>{cd-=dt;if(busy()||cl){if(wr)end();return false}const p=hero.position,hs=Math.hypot(v.x,v.z);
+    if(wr){wr.t+=dt;
+      // jump: kick off the wall, up and away from it
+      if(jp){v.x-=wr.nx*6.5;v.z-=wr.nz*6.5;v.y=8.6;end();cd=.5;return false}
+      if(wr.t>1.15||hs<4||im<=0||!wall(p.x,p.y,p.z,wr.nx,wr.nz)){end();return false}
+      const ty=2.4-wr.t*5.5;v.y+=(ty-v.y)*Math.min(1,dt*8);if(hs<8.5){v.x*=8.5/hs;v.z*=8.5/hs}return true}
+    if(cd>0||hs<5.5||v.y<-5||im<=0)return false;
+    const fx=v.x/hs,fz=v.z/hs;for(const s of[1,-1]){const nx=fz*s,nz=-fx*s;if(wall(p.x,p.y,p.z,nx,nz)){wr={t:0,nx,nz};MOVES.play(s>0?15:16);return true}}
+    return false};
+  // touching down from a fall (v.y still the falling speed)
+  const land=v=>{if(wr)end();if(busy()||cl)return;const hs=Math.hypot(v.x,v.z);if(v.y>-11)return;
+    if(hs>3.5){if(hs<6.5){v.x*=6.5/hs;v.z*=6.5/hs}MOVES.play(17)}else{v.x*=.3;v.z*=.3;MOVES.play(18)}};
+  return{ledge,step,vault,air,land,on:()=>!!cl,wall:()=>!!wr,get state(){return{cl,wr}}}})();
 // ---- multiplayer (blender/real_net.js, added to marine-drive.html by patch_md.py): other players roaming Marine Drive with you.
 // Players meet through the room server in server/ (a Cloudflare Worker). NET_URL is its address; ?net=wss://... in the page
 // address overrides it, ?room=name puts friends in one room, ?name=... sets your gamer tag, ?solo turns it off.
@@ -4701,7 +4774,7 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
    if(n-tapT<300){clearTimeout(tapTimer);tapT=0;if(walk.fly)fly();else mv('kick')}
    else{tapT=n;tapTimer=setTimeout(()=>{tapT=0;if(!walk.fly)mv('punch')},260)}return}
   if(dt<250&&Math.abs(dy)>70&&Math.abs(dy)>2*Math.abs(dx)){look.pitch=p.pitch;
-   if(dy<0){if(walk.fly)press('Space',650);else if(walk.onG)press('Space',160);else fly()}else{if(walk.fly)press('KeyC',650);else mv('sit')}}},{passive:true});
+   if(dy<0){if(walk.fly)press('Space',650);else if(walk.onG||PK.wall())press('Space',160);else fly()}else{if(walk.fly)press('KeyC',650);else mv('sit')}}},{passive:true});
  addEventListener('pointercancel',e=>{const p=P.get(e.pointerId);if(p){clearTimeout(p.hold);P.delete(e.pointerId)}if(!P.size)multi=0},{passive:true})}
 // phones: a touch anywhere in the lower left of the screen grabs the stick there (it jumps under your thumb and goes back on release);
 // every other touch is the camera and the gestures. Each finger is tracked on its own, so you can move and look at once.
@@ -4774,8 +4847,8 @@ const CARSHOP=[
   {id:'vayu',k:'Vayu',line:'Low, quick sports coupe',free:true,cols:[0xc8141e,0xf2c200,0xe9e8e4,0x15161a,0x2a63b8,0xe0662a]},
   {id:'sahyadri',k:'Sahyadri',line:'Boxy go-anywhere 4x4',free:true,cols:[0x4a5a48,0xe9e8e4,0x15161a,0x8a6a42,0x7d8a94]},
   {id:'shahi',k:'Shahi',line:'Tall, quiet luxury saloon',free:false,cols:[0x1b2436,0x15161a,0xe9e8e4,0x5a1a24]},
-  {id:'vayu-gold',k:'Vayu',name:'Vayu GT Kala Sona',line:'Black, with gold wheels',free:false,cols:[0x0c0c0e],v:'gold'},
-  {id:'sahyadri-raat',k:'Sahyadri',name:'Sahyadri X4 Raat',line:'Night edition, all black',free:false,cols:[0x111214],v:'night'}];
+  {id:'vayu-gold',k:'Vayu',name:'X1 Gold',line:'Black, with gold wheels',free:false,cols:[0x0c0c0e],v:'gold'},
+  {id:'sahyadri-raat',k:'Sahyadri',name:'X3 Black',line:'Night edition, all black',free:false,cols:[0x111214],v:'night'}];
 const MD_CARS=(()=>{let mine=null,ob=[],pick={};
   const unsolid=()=>{for(const e of ob)for(const A of world.OB.values()){const i=A.indexOf(e);if(i>=0)A.splice(i,1)}ob=[]};
   // a box the hero can't walk through but can climb onto, like the parked cars
@@ -4892,27 +4965,27 @@ const stepWalk=dt=>{
     if(p.y>1200&&dv.y>0)dv.y=0;v.lerp(dv,1-Math.exp(-dt*(im||up?2.3:1.9)))}
   else if(walk.onG&&!walk.swing){const jm=Math.hypot(j.x,j.y),sp=!im?0:run?8.5:slow?1.6:jm>0?4.2*Math.min(1,im/.7):4.2,hv=Math.hypot(v.x,v.z),gr=hv>sp+3?3.2:sp>hv?(run?3.4:5.5):8;v.x+=(mv.x*sp-v.x)*Math.min(1,dt*gr);v.z+=(mv.z*sp-v.z)*Math.min(1,dt*gr);v.y=0;
     if(jp){v.y=8;walk.onG=false}}
-  else{v.y-=(walk.swing?24:20)*dt;v.addScaledVector(mv,im*dt*(walk.swing?11:5))}
+  else if(!PK.air(dt,v,im,jp)){v.y-=(walk.swing?24:20)*dt;v.addScaledVector(mv,im*dt*(walk.swing?11:5))}
   if(!walk.fly){const q=v.length();if(q>26&&!walk.onG)v.multiplyScalar(1-Math.min(.5,(q-26)*.055*dt));if(q>44)v.setLength(44)}
   let nx=p.x+v.x*dt,ny=p.y+v.y*dt,nz=p.z+v.z*dt;
   if(walk.swing){const{A}=walk.swing;dv.set(nx-A.x,ny-A.y,nz-A.z);const d=dv.length();{const S=walk.swing;S.L=S.L>S.T?Math.max(S.T,S.L-dt*9):Math.max(8,S.L-dt*1.5)}
     if(d>walk.swing.L){dv.multiplyScalar(1/d);nx=A.x+dv.x*walk.swing.L;ny=A.y+dv.y*walk.swing.L;nz=A.z+dv.z*walk.swing.L;const vr=v.dot(dv);if(vr>0)v.addScaledVector(dv,-vr)}}
   if(world.hitAt(nx,nz,ny)===2&&world.hitAt(p.x,p.z,ny)!==2){let wx=0,wz=0;for(let q=0;q<12;q++){const c=Math.cos(q*.5236),e=Math.sin(q*.5236);if(world.topAt(nx+c*.9,nz+e*.9)>ny+.45){wx-=c;wz-=e}}
     const wl=Math.hypot(wx,wz);if(wl>.1){wx/=wl;wz/=wl;const into=-(v.x*wx+v.z*wz),sp=v.length();if(into>0){v.x+=wx*into;v.z+=wz*into;
-      if(!walk.fly&&(walk.swing||!walk.onG||im>0)){if(into>3||walk.climb>0){if(walk.swing)walk.swing=null;walk.cd=.3;if(im>0){v.y=Math.max(v.y,Math.min(15,8+into*.45));walk.climb=.3;walk.onG=false;walk.over=.35}}}}
+      if(!walk.fly&&(walk.swing||!walk.onG||im>0)){if(into>3||walk.climb>0){if(walk.swing)walk.swing=null;walk.cd=.3;if(im>0&&!PK.on()&&!PK.wall()&&!PK.ledge(-wx,-wz)){v.y=Math.max(v.y,Math.min(15,8+into*.45));walk.climb=.3;walk.onG=false;walk.over=.35}}}}
       nx=p.x+v.x*dt;nz=p.z+v.z*dt;ny=p.y+v.y*dt}}
   else if(walk.over>0){walk.over-=dt;if(im>0&&!(walk.climb>0)){v.addScaledVector(mv,dt*26);}}
   const seaWall=(x,z)=>walk.onG&&!world.isLand(x,z)&&world.objTop(x,z)<0;
   let hitW=false;
-  const in1=world.hitAt(p.x,p.z,p.y)===1,bump=h=>{if(h===2){hitW=true;return true}if(h!==1||in1)return false;const t=world.objTop(p.x+(nx-p.x)*4,p.z+(nz-p.z)*4,.5)-p.y;if(run&&im>0&&walk.onG&&t<1.7){v.y=6.6;walk.onG=false}return true};
+  const in1=world.hitAt(p.x,p.z,p.y)===1,bump=h=>{if(h===2){hitW=true;return true}if(h!==1||in1)return false;const t=world.objTop(p.x+(nx-p.x)*4,p.z+(nz-p.z)*4,.5)-p.y;if(im>0&&walk.onG&&!PK.on()){if(t<1.25&&(run||Math.hypot(v.x,v.z)>3.2)){PK.vault(v,t);ny=p.y+v.y*dt}else if(t>.7&&t<3.4)PK.ledge(nx-p.x,nz-p.z)}return true};
   if(bump(world.hitAt(nx,p.z,ny))){nx=p.x;if(hitW||walk.onG)v.x=0}else if(seaWall(nx,p.z)){nx=p.x;v.x=0}
   if(bump(world.hitAt(nx,nz,ny))){nz=p.z;if(hitW||walk.onG)v.z=0}else if(seaWall(nx,nz)){nz=p.z;v.z=0}
-  if(hitW&&im>0&&!walk.swing&&!walk.fly){v.y=Math.max(v.y,9);ny=p.y+v.y*dt;walk.onG=false;walk.climb=.25;walk.cd=.3;walk.over=.35}
+  if(hitW&&im>0&&!walk.swing&&!walk.fly&&!PK.on()&&!PK.wall()&&!PK.ledge(mv.x,mv.z)){v.y=Math.max(v.y,9);ny=p.y+v.y*dt;walk.onG=false;walk.climb=.25;walk.cd=.3;walk.over=.35}
   {const cl=world.ceilAt(nx,nz,p.y);if(ny+1.95>cl){ny=cl-1.95;if(v.y>0)v.y=0}}
-  [nx,ny,nz]=edge(nx,ny,nz,v);
+  [nx,ny,nz]=PK.on()?PK.step(dt,v):edge(nx,ny,nz,v);
   const g=gAt(nx,nz);
   if(walk.fly){walk.onG=false;const fl=g<-1?1.3:g;if(ny<=fl+.05){const land=g>=-1&&up<=0&&Math.hypot(v.x,v.z)<15;ny=fl+(land?0:.06);if(v.y<0)v.y=0;if(land){setFly(false);walk.onG=true;walk.dj=true}}}
-  else if(ny<=g){ny=g;if(v.y<0)v.y=0;walk.onG=true;walk.dj=true;if(walk.swing&&v.y<=0)walk.swing=null}else walk.onG=ny<=g+.05;
+  else if(ny<=g){if(!walk.onG)PK.land(v);ny=g;if(v.y<0)v.y=0;walk.onG=true;walk.dj=true;if(walk.swing&&v.y<=0)walk.swing=null}else{if(!walk.onG&&ny<=g+.05)PK.land(v);walk.onG=ny<=g+.05}
   p.set(nx,ny,nz);MOVES.pin(p,v);if(self.DRIVE)DRIVE.foot(p,v);
   if(walk.onG&&g>0)walk.safe=[nx,ny,nz];
   if(ny<-1&&walk.safe){p.set(...walk.safe);v.set(0,0,0);walk.swing=null}
@@ -5104,7 +5177,7 @@ if(/[?&]fps\b/.test(location.search)){const FPSD=document.createElement('div'),g
   ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{if(fSkip())return;ren.info.reset();const t0=performance.now();cb(t,f);cs+=performance.now()-t0;n++;if(t0-t1>500){const fps=n*1e3/(t0-t1);cpu=cs/n;n=0;cs=0;t1=t0;
     FPSD.textContent=fps.toFixed(0)+' fps  frame '+(1e3/fps).toFixed(1)+' ms  script '+cpu.toFixed(1)+' ms\n'+Math.round(innerWidth*ren.getPixelRatio()*rs)+'x'+Math.round(innerHeight*ren.getPixelRatio()*rs)+'  scale '+rs.toFixed(2)+'  glow '+(noGlow?'off':'on')+'  low fx '+(LQ.on?'on':'off')+'  '+(LOWQ?'weak-phone':LITE?'phone':'full')+'\n'+ren.info.render.calls+' draws  '+(ren.info.render.triangles/1e3|0)+'k tris\n'+GPU}}))}
 let COMIC=false;{const cb=$('#comic'),set=on=>{COMIC=on;cb.checked=on;mFinal.uniforms.uCo.value=on?1:0;document.body.classList.toggle('comic',on);dispatchEvent(new Event('mdcomic'));try{localStorage.setItem('mdComic',on?'1':'0')}catch(_){}};
- let st='';try{st=localStorage.getItem('mdComic')||''}catch(_){}set(/[?&]comic\b/.test(location.search)||st==='1');cb.addEventListener('change',()=>set(cb.checked))}
+ let st='';try{st=localStorage.getItem('mdComic')||''}catch(_){}set(true);cb.addEventListener('change',()=>set(cb.checked))}
 let bw=1,bh=1,rs=1,ftA=16,lastT=performance.now(),lastAdj=0;const fSkip=()=>LITE&&performance.now()-lastT<(self.IDLE&&self.IDLE.on?30:10.5);const adj={t:0,r:1,hold:0};
 const sRT=new THREE.WebGLRenderTarget(SHR,SHR,{depthBuffer:true,depthTexture:new THREE.DepthTexture(SHR,SHR,THREE.UnsignedIntType)});U.uSh.value=sRT.depthTexture;
 const sCam=new THREE.OrthographicCamera(-380,380,380,-380,10,4000),dMat=new THREE.MeshDepthMaterial({side:THREE.DoubleSide}),hid=[];
@@ -5621,7 +5694,7 @@ const css=`
 #shop .it.on{background:var(--dots),var(--yel)}
 #shop .it canvas{position:static;inset:auto;display:block;width:44px;height:58px;touch-action:auto} /* the page styles every canvas as full screen */
 #shop .it b{display:block;font:600 20px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
-#shop .it i{display:block;font:700 12px/1.25 var(--ft);font-style:normal;opacity:.75}
+#shop .it i{display:block;margin-top:5px;font:700 12px/1.25 var(--ft);font-style:normal;opacity:.75}
 #shop .it em{position:absolute;right:-3px;top:-11px;padding:3px 6px 1px;font:600 14px/1 var(--fh);font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--paper)}
 #shop .it em.p{background:var(--yel);color:var(--ink);border:2px solid var(--ink)}
 #shop .sn{grid-column:1/-1;margin:6px 0;font:700 14px/1.4 var(--ft);opacity:.8}

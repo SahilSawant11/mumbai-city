@@ -20,8 +20,10 @@
 const MOVES=(()=>{
   const C={punchL:1,punchR:2,kick:3,sitG:4,sitB:5,sitW:6,want:7,hug:8,hit:9,guard:10};
   // length, fade in, fade out (seconds); what follows a punch is the guard
-  const T={12:[2.6,.08,.3],1:[.42,.05,0],2:[.42,.05,0],11:[.5,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.35,.3],6:[1e9,.35,.3],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
-  const SIT=m=>m>=4&&m<=6,HOLD=m=>SIT(m)||m===8,FULL=m=>HOLD(m)||m===12;
+  // parkour (driven by blender/real_parkour.js): 13 vault, 14 ledge climb, 15 and 16 wall run (wall on the left, on the right),
+  // 17 landing roll, 18 hard landing, 19 a quick climb up onto something low
+  const T={13:[.55,.04,.12],14:[.9,.05,.12],15:[5,.1,.18],16:[5,.1,.18],17:[.72,.04,0],18:[.38,.02,.16],19:[.5,.04,.12],12:[2.6,.08,.3],1:[.42,.05,0],2:[.42,.05,0],11:[.5,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.35,.3],6:[1e9,.35,.3],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
+  const SIT=m=>m>=4&&m<=6,HOLD=m=>SIT(m)||m===8,FULL=m=>HOLD(m)||m===12||m>=13&&m<=19;
   // ---- poses: limb directions (body frame) and turns [x pitch forward, y turn left, z]; drop lowers the body (m)
   // Each move is a few key poses with timing: a wind-up, a fast snap (eased out), a short hold, a recovery.
   const O=(...ps)=>Object.assign({},...ps);
@@ -48,6 +50,21 @@ const MOVES=(()=>{
     KNEE={thighL:[.12,0,1],shinL:[0,-1,.05],thighR:[-.12,-1,.05],shinR:[0,-.15,-1],armL:[.35,-.9,.25],foreL:[.2,-.9,.35],armR:[-.35,-.9,.2],foreR:[-.2,-.9,.3],spine:[.3,0,0],head:[.15,0,0],rx:0,drop:.48},
     SITUP={thighL:[.15,.4,1],shinL:[0,-.82,.55],thighR:[-.12,.02,1],shinR:[0,-.06,1],spine:[-.2,0,0],head:[.25,0,0],armL:[.3,-.8,-.55],foreL:[.06,-.9,-.3],armR:[-.3,-.8,-.55],foreR:[-.06,-.9,-.3],rx:0,drop:.84},
     STAND={thighL:[.08,-1,0],shinL:[0,-1,0],thighR:[-.08,-1,0],shinR:[0,-1,0],armL:[.25,-.95,0],foreL:[.2,-.95,.1],armR:[-.25,-.95,0],foreR:[-.2,-.95,.1],rx:0,drop:0};
+  // ---- parkour poses
+  // vault: a hand planted on the top, legs tucked and swung through to one side, then out and down
+  const VPL={armL:[.15,-.75,.65],foreL:[.1,-1,.2],armR:[-.6,.2,.6],foreR:[-.4,.4,.7],thighL:[.55,-.25,.8],shinL:[.6,-.75,.1],thighR:[.35,-.2,.9],shinR:[.5,-.8,0],hips:[0,.25,.35],spine:[.35,0,0],head:[-.1,0,0],drop:-.05},
+    VOV={armL:[.35,-.5,.4],foreL:[.2,-.8,.3],armR:[-.7,.1,.3],foreR:[-.5,.3,.5],thighL:[.25,-.4,.9],shinL:[.2,-.6,.8],thighR:[.05,-.5,.9],shinR:[.05,-.7,.7],hips:[0,.1,.15],spine:[.1,0,0],head:[.05,0,0],drop:-.1},
+    LAND={thighL:[.1,-.6,.8],shinL:[0,-1,-.15],thighR:[-.1,-.6,.8],shinR:[0,-1,-.15],armL:[.6,-.6,.4],foreL:[.3,-.5,.8],armR:[-.6,-.6,.4],foreR:[-.3,-.5,.8],spine:[.35,0,0],head:[-.2,0,0],drop:.42};
+  // ledge climb: hanging by the hands, pulling up with a knee onto the edge, pushing up on straight arms, standing
+  const HANG={armL:[.28,1,.2],foreL:[.2,1,.25],armR:[-.28,1,.2],foreR:[-.2,1,.25],thighL:[.08,-1,-.12],shinL:[0,-1,-.2],thighR:[-.08,-1,-.05],shinR:[0,-1,-.15],spine:[-.05,0,0],head:[-.35,0,0],drop:0},
+    PULL={armL:[.45,-.1,.75],foreL:[.1,.6,.8],armR:[-.45,-.1,.75],foreR:[-.1,.6,.8],thighL:[.08,-1,.1],shinL:[0,-1,-.3],thighR:[-.1,.15,1],shinR:[0,-1,.15],spine:[.3,0,0],head:[-.2,0,0],drop:0},
+    PUSH={armL:[.3,-1,.15],foreL:[.2,-1,.25],armR:[-.3,-1,.15],foreR:[-.2,-1,.25],thighL:[.1,.2,1],shinL:[0,-1,0],thighR:[-.1,-.3,.95],shinR:[0,-1,-.3],spine:[.45,0,0],head:[-.25,0,0],drop:.35};
+  // landing roll: crouch, tuck, over the shoulder (roll turns the whole body about its middle), up into a crouch, stand
+  const TUCK={thighL:[.12,.3,1],shinL:[0,-.9,-.4],thighR:[-.12,.3,1],shinR:[0,-.9,-.4],armL:[.4,-.3,.85],foreL:[-.2,-.4,.9],armR:[-.4,-.3,.85],foreR:[.2,-.4,.9],spine:[.6,0,0],head:[.5,0,0],drop:.55};
+  // the wall run: legs running on the wall, the body leaning out from it, the far arm out for balance; s 1 wall on the left
+  const wrP=(t,s)=>{const a=Math.sin(t*15),b=Math.cos(t*15);return{thighL:[.15,-.7+.25*Math.abs(a),.75*a],shinL:[0,-1,-.7*Math.max(0,-b)],thighR:[-.15,-.7+.25*Math.abs(a),-.75*a],shinR:[0,-1,-.7*Math.max(0,b)],
+    armL:s>0?[.4,-.7,.25-.4*a]:[.95,.25,.2],foreL:s>0?[.2,-.5,.8]:[.85,.4,.3],armR:s>0?[-.95,.25,.2]:[-.4,-.7,.25+.4*a],foreR:s>0?[-.85,.4,.3]:[-.2,-.5,.8],
+    hips:[0,0,.42*s],spine:[.12,0,0],head:[0,0,-.3*s],drop:0}};
   const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),snap=x=>x<=0?0:x>=1?1:1-(1-x)**3,lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
   // blend two poses; a turn or drop missing from one counts as none, a limb missing from one keeps the other's way
   const TURNS={hips:1,spine:1,chest:1,head:1},Z3=[0,0,0];
@@ -55,7 +72,11 @@ const MOVES=(()=>{
     o[n]=n==='drop'||n==='rx'?(a||0)+((b||0)-(a||0))*k:a&&b?lerp(a,b,k):TURNS[n]?lerp(a||Z3,b||Z3,k):a||b}return o};
   // key poses [time, pose, 'o' for a snap] played through
   const seq=K=>t=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const[a,A]=K[i-1],[b,B,e]=K[i];return mixP(A,B,(t-a)/(b-a),e)}return K[K.length-1][1]};
-  const SEQ={1:seq([[0,GUARD],[.05,JAB0],[.1,JAB,'o'],[.2,JAB],[.42,GUARD]]),2:seq([[0,GUARD],[.07,CRS0],[.13,CRS,'o'],[.22,CRS],[.42,GUARD]]),
+  const ROLL=k=>O(TUCK,{roll:[k*Math.PI*2]});
+  const SEQ={13:seq([[0,STAND],[.1,VPL],[.3,VOV],[.55,STAND]]),
+    14:seq([[0,HANG],[.3,HANG],[.5,PULL],[.72,PUSH],[.9,STAND]]),19:seq([[0,PULL],[.2,PUSH],[.5,STAND]]),
+    17:seq([[0,O(LAND,{roll:[0]})],[.08,ROLL(.02)],[.42,ROLL(.85)],[.55,O(LAND,{roll:[1]})],[.72,O(STAND,{roll:[1]})]]),18:seq([[0,STAND],[.06,LAND,'o'],[.2,LAND],[.38,STAND]]),
+    1:seq([[0,GUARD],[.05,JAB0],[.1,JAB,'o'],[.2,JAB],[.42,GUARD]]),2:seq([[0,GUARD],[.07,CRS0],[.13,CRS,'o'],[.22,CRS],[.42,GUARD]]),
     3:seq([[0,GUARD],[.12,KCH],[.22,KSN,'o'],[.34,KSN],[.48,KCH],[.72,GUARD]]),11:seq([[0,GUARD],[.07,HK0],[.15,HK,'o'],[.25,HK],[.5,GUARD]]),9:seq([[0,HIT1],[.06,HIT0,'o'],[.28,HIT1],[.55,HIT1]]),12:seq([[0,HIT0],[.12,O(HIT0,{rx:.25})],[.42,LIE,'o'],[1.6,LIE],[1.95,SITUP],[2.25,KNEE],[2.6,STAND]])};
   const STRIKE={1:.1,2:.13,3:.22,11:.15},PUNCH=m=>m===1||m===2||m===11;
   // open arms, a little bounce while you wait
@@ -66,7 +87,7 @@ const MOVES=(()=>{
   const SITG={thighL:[.15,.55,1],shinL:[0,-.82,.55],thighR:[-.12,.02,1],shinR:[0,-.06,1],spine:[-.28,0,0],head:[.18,0,0],armL:[.3,-.8,-.55],foreL:[.06,-.9,-.3],armR:[-.3,-.8,-.55],foreR:[-.06,-.9,-.3],drop:.84};
   const SITB={thighL:[.1,.03,1],shinL:[0,-1,.15],thighR:[-.08,.06,1],shinR:[0,-1,.2],spine:[-.12,0,0],head:[.08,0,0],armL:[.2,-.85,.25],foreL:[.02,-.4,1],armR:[-.2,-.85,.25],foreR:[-.02,-.4,1],drop:.43};
   const sitw=t=>{const a=Math.sin(t*2.5)*.18;return{thighL:[.1,-.12,1],thighR:[-.1,-.12,1],shinL:[0,-1,-.1+a],shinR:[0,-1,-.1-a],spine:[.16,0,0],head:[-.05,0,0],armL:[.4,-.85,.15],foreL:[.05,-1,.1],armR:[-.4,-.85,.15],foreR:[-.05,-1,.1],drop:.85}};
-  const pose=(m,t)=>SEQ[m]?SEQ[m](t):m===4?SITG:m===5?SITB:m===6?sitw(t):m===7?wantP(t):m===8?hugP(t):m===10?GUARD:null;
+  const pose=(m,t)=>SEQ[m]?SEQ[m](t):m===4?SITG:m===5?SITB:m===6?sitw(t):m===7?wantP(t):m===8?hugP(t):m===10?GUARD:m===15?wrP(t,1):m===16?wrP(t,-1):null;
   // ---- turning the bones (after the clips have posed them)
   const Y=new THREE.Vector3(0,1,0),qf=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),e1=new THREE.Euler();
   const LIMBS=['armL','foreL','armR','foreR','thighL','shinL','thighR','shinR'],NAMES=['hips','spine','chest','head',...LIMBS];
@@ -86,13 +107,15 @@ const MOVES=(()=>{
     const a=k.pw>0?pose(k.pm,k.pt):null,b=k.m?pose(k.m,k.t):null,drop=(a&&a.drop||0)*k.pw*la+(b&&b.drop||0)*k.w*lb,rx=(a&&a.rx||0)*k.pw+(b&&b.rx||0)*k.w;
     // rx: lying down, the body tipped back about the feet (only touched while it's in use, so nothing else's turn is undone)
     if(rx>.001||k.rx){sc.rotation.x=-rx;k.rx=rx>.001?rx:0}
-    sc.position.y=-1-Math.min(1.2,drop)+Math.sin(Math.min(rx,1.57))*.14;if(B){turn(B,a,k.pw,la);turn(B,b,k.w,lb)}};
+    sc.position.y=-1-Math.min(1.2,drop)+Math.sin(Math.min(rx,1.57))*.14;
+    const ro=b&&b.roll?b.roll[0]*k.w:0;if(ro||k.ro){sc.rotation.x=ro;sc.position.y+=.95-.95*Math.cos(ro);sc.position.z=-.95*Math.sin(ro);k.ro=ro}
+    if(B){turn(B,a,k.pw,la);turn(B,b,k.w,lb)}};
   // ---- your own hero
   const S=Object.assign(track(),{hp:100,hurt:9,len:0,fi:.1,fo:.1,tg:0,hs:0,hd:0,pin:null,from:null,yaw:0,lone:0,lost:0,asked:new Map()});
   let HB=null;
   const start=(m,o)=>{const[l,fi,fo]=T[m];if(m!==S.m&&S.m&&S.w>.02){S.pm=S.m;S.pt=S.t;S.pw=S.w}S.m=m;S.t=0;S.len=o&&o.len||l;S.fi=fi;S.fo=fo;if(!(PUNCH(m)||m===10))S.w=0;S.hd=0;S.pin=o&&o.pin||null;S.tg=o&&o.tg||0;if(o&&o.yaw!=null)S.yaw=o.yaw};
   const stop=()=>{if(S.m&&S.len>S.t+S.fo)S.len=S.t+S.fo};
-  const clear=()=>{S.m=S.pm=0;S.w=S.pw=0;S.pin=null;S.tg=0;if(HA.G){HA.G.scene.position.y=-1;HA.G.scene.rotation.x=0;S.rx=0}};
+  const clear=()=>{S.m=S.pm=0;S.w=S.pw=0;S.pin=null;S.tg=0;if(HA.G){HA.G.scene.position.y=-1;HA.G.scene.position.z=0;HA.G.scene.rotation.x=0;S.rx=0;S.ro=0}};
   const net=()=>typeof NET!=='undefined'&&NET?NET:null,pl=id=>{const n=net();return n&&id?n.players.get(id):null};
   const able=()=>walk.on&&!walk.pause&&!walk.fly&&!walk.swing&&!walk.ride&&!walk.boat;
   const fwd=()=>[Math.sin(walk.yaw),Math.cos(walk.yaw)];
@@ -179,7 +202,7 @@ const MOVES=(()=>{
     if(S.m===8&&S.len>S.t+S.fo){const p=pl(S.tg),c=p&&p.cur,n=net();const ok=c&&n&&n.id&&(c.mv===7||c.mv===8)&&c.tg===n.id;S.lost=ok?0:S.lost+dt;if(S.lost>.6||!c)stop();
       else{const h=hero.position,dx=h.x-c.x,dz=h.z-c.z,d=Math.hypot(dx,dz)||1,mx=(h.x+c.x)/2,mz=(h.z+c.z)/2;S.pin=new THREE.Vector3(mx+dx/d*.2,h.y,mz+dz/d*.2);S.yaw=Math.atan2(-dx,-dz)}}};
   // true while the controls shouldn't move you; moving or jumping gets you up from a seat or out of a hug
-  const hold=(ix,iz,k)=>{if(!S.m)return false;if(S.m===12){walk.v.x*=.85;walk.v.z*=.85;if(k.Space)walk.spPrev=true;return true}const go=Math.abs(ix)+Math.abs(iz)>.2||k.Space;
+  const hold=(ix,iz,k)=>{if(!S.m)return false;if(S.m===14||S.m===19)return true;if(S.m===12){walk.v.x*=.85;walk.v.z*=.85;if(k.Space)walk.spPrev=true;return true}const go=Math.abs(ix)+Math.abs(iz)>.2||k.Space;
     if(HOLD(S.m)&&go&&S.len>S.t+S.fo)stop();if(HOLD(S.m)||S.m===3){if(k.Space)walk.spPrev=true;return true}return S.m===9&&S.t<.3};
   const pin=(p,v)=>{if(!S.pin||!HOLD(S.m))return;const leaving=S.len<1e8&&S.t>S.len-S.fo,tgt=leaving&&SIT(S.m)&&S.from?S.from:S.pin,k=Math.min(1,(S.dt||.016)*10);
     p.lerp(tgt,k);v.set(0,0,0);walk.onG=true;if(!leaving)walk.yaw+=Math.atan2(Math.sin(S.yaw-walk.yaw),Math.cos(S.yaw-walk.yaw))*k;hero.rotation.y=walk.yaw};
@@ -242,4 +265,4 @@ const MOVES=(()=>{
     HB2.fg.scale.x=Math.max(.001,.56*hp);HB2.fg.material.color.setHex(hp>.5?0xffd21f:hp>.2?0xff8a1f:0xe8432e);HB2.bg.material.opacity=HB2.fg.material.opacity=Math.min(1,HB2.t*2)};
   // how far the camera's aim comes down while you sit
   const low=()=>HA.G?Math.max(0,-1-HA.G.scene.position.y)*.6+(S.rx||0)*.75:0;
-  return{ts,stars,scare,hurt,strike,C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,npcHit,act:ACT,wall:null,get state(){return S},get hp(){return S.hp}}})();
+  return{play:(m,o)=>start(m,o),end:()=>stop(),ts,stars,scare,hurt,strike,C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,npcHit,act:ACT,wall:null,get state(){return S},get hp(){return S.hp}}})();

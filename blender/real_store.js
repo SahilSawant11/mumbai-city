@@ -79,7 +79,7 @@ const css=`
 #shop .it.on{background:var(--dots),var(--yel)}
 #shop .it canvas{position:static;inset:auto;display:block;width:44px;height:58px;touch-action:auto} /* the page styles every canvas as full screen */
 #shop .it b{display:block;font:600 20px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
-#shop .it i{display:block;font:700 12px/1.25 var(--ft);font-style:normal;opacity:.75}
+#shop .it i{display:block;margin-top:5px;font:700 12px/1.25 var(--ft);font-style:normal;opacity:.75}
 #shop .it em{position:absolute;right:-3px;top:-11px;padding:3px 6px 1px;font:600 14px/1 var(--fh);font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--paper)}
 #shop .it em.p{background:var(--yel);color:var(--ink);border:2px solid var(--ink)}
 #shop .sn{grid-column:1/-1;margin:6px 0;font:700 14px/1.4 var(--ft);opacity:.8}
