@@ -3459,6 +3459,8 @@ const heroMat=()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,ski
 // Nothing on you on foot. Flying or hovering calls them: the feathers fly in from embers behind you, root first, tumbling and glowing
 // until they lock in. In the air a few embers and now and then a loose feather drift off. On landing the tips peel off as loose
 // feathers that float down, and the rest burns away from the tips to the root.
+// In the air they move with you: big beats on take-off, when climbing or slow, an easy glide when fast and level, a roll into turns,
+// tips buzzing at speed, and a lag that overshoots and settles when you speed up, climb or stop (two springs, all in the shader).
 // Cost: one instanced draw for the pair (250 feathers, 186 on phones), one for loose feathers (20, 8 on phones), one for embers.
 // Made side by side with other designs in a lab (headless WebGL renders of the hero), Dec 2026.
 const AFTERGLOW=(()=>{const LT=typeof LITE!=='undefined'&&!!LITE;
@@ -3488,7 +3490,7 @@ const AFTERGLOW=(()=>{const LT=typeof LITE!=='undefined'&&!!LITE;
    float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
    vec3 rot(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
    float prof(float y,float em){if(em<0.)return sqrt(max(0.,1.-pow((y-.56)/.56,2.)))*(.7+.3*y);float p=(.45+.55*smoothstep(0.,.12,y))*sqrt(max(0.,1.-pow(max(y-.56,0.)/.44,2.)));return p*mix(1.,.56,em*smoothstep(.42,.62,y));}`;
-  const VS=`attribute vec4 aA,aB,aC;uniform vec4 uP,uQ;uniform float uSc;varying vec3 vW,vN,vE;varying vec2 vF;varying vec4 vS;${COMMON}
+  const VS=`attribute vec4 aA,aB,aC;uniform vec4 uP,uQ,uR;uniform float uSc;varying vec3 vW,vN,vE;varying vec2 vF;varying vec4 vS;${COMMON}
    vec2 d(float a){return vec2(cos(a),sin(a));}
    void main(){float o=uP.x,u=aA.x,y=position.y+.5,x=position.x,s=aB.w,ty=aC.y,wind=uP.w,sd=fract(aB.z*7.13+u*3.17+aA.w*5.3+aB.y*41.+aC.w*11.7);
     // the arm; the wrist flexes a little on the upstroke
@@ -3500,7 +3502,9 @@ const AFTERGLOW=(()=>{const LT=typeof LITE!=='undefined'&&!!LITE;
     float z=aB.y*(1.-.7*y)+(1.-x*x)*hw*.25+y*y*l*(.035+(ty<1.5?.08*uP.z*sin(uP.y-.6):0.));
     // ruffle: covert tips lift, flight feathers flutter and twist, more the faster you go
     float tt=uQ.z;z+=sin(tt*(9.+sd*6.)+sd*40.+y*2.)*(ty>2.5?.03:.01)*(.25+wind)*y*y*l+x*hw*sin(tt*(7.+sd*5.)+sd*20.)*.10*(.15+wind)*y;
-    float lag=pp.x*.55,ph=uP.y,b=mix(.62,.22,o)+uP.z*sin(ph-lag)*(.55+.25*pp.x)-wind*.10*pp.x;z+=uP.z*cos(ph-lag)*y*l*.14;
+    // at speed the tips buzz in the air stream
+    z+=sin(tt*(24.+sd*11.)+sd*30.+y*4.)*.016*wind*wind*y*y*l*(ty<.5?1.:ty<2.5?.6:.8);
+    float lag=pp.x*.55,ph=uP.y,b=mix(.62,.22,o)+uP.z*sin(ph-lag)*(.55+.25*pp.x)-wind*.10*pp.x+uR.y*(.6+.4*pp.x);z+=uP.z*cos(ph-lag)*y*l*.14;
     float cb=cos(b),sb=sin(b);vec3 q=vec3(pp.x*cb+z*sb,pp.y,-pp.x*sb+z*cb),n=vec3(sb,0.,cb),E=vec3(e.x*cb,e.y,-e.x*sb),an3=vec3(base.x*cb,base.y,-base.x*sb);
     // arriving: from embers behind you, root first, tumbling
     float g=uQ.x,gg=clamp(g*1.5-(aC.w*.75+sd*.25)*.5,0.,1.);gg=gg*gg*(3.-2.*gg);float k=1.-gg;
@@ -3509,6 +3513,8 @@ const AFTERGLOW=(()=>{const LT=typeof LITE!=='undefined'&&!!LITE;
     // leaving: tips first
     float dv=clamp(uQ.y*1.7-(1.-u/3.)*.55-sd*.3,0.,1.);
     q.x*=s;n.x*=s;E.x*=s;q.x+=s*.11;q.y+=.02;
+    // the pair rolls into turns (uR.x) and the wings lift or sag together as you speed up, climb or stop (uR.z)
+    {float th=s*uR.z+uR.x,c=cos(th),sn=sin(th);q.xy=vec2(q.x*c-q.y*sn,q.x*sn+q.y*c);n.xy=vec2(n.x*c-n.y*sn,n.x*sn+n.y*c);E.xy=vec2(E.x*c-E.y*sn,E.x*sn+E.y*c);}
     vF=vec2(x,y);vS=vec4(sd,ty,dv,k);vec4 wp=modelMatrix*vec4(q,1.);vW=wp.xyz;vN=normalize(mat3(modelMatrix)*n);vE=normalize(mat3(modelMatrix)*E);gl_Position=projectionMatrix*viewMatrix*wp;}`;
   // a loose feather in the world (instanceMatrix: where and how it turns; aL: length, width, seed, how burnt)
   const LVS=`attribute vec4 aL;varying vec3 vW,vN,vE;varying vec2 vF;varying vec4 vS;${COMMON}
@@ -3556,9 +3562,9 @@ const AFTERGLOW=(()=>{const LT=typeof LITE!=='undefined'&&!!LITE;
   // put the pair on a hero model (on false takes it off): the chest bone and its bind matrix, as FIT.wing gives them
   const off=w=>{w.m.parent&&w.m.parent.remove(w.m);scene.remove(w.mo.o);scene.remove(w.lo.o);live.delete(w);w.root.userData.afterglow=null};
   const wear=(root,on,bone,Lm)=>{const old=root.userData.afterglow;if(old){if(on&&old.bone===bone)return old;off(old)}if(!on||!bone)return null;
-    const m=new THREE.Mesh(geo(),mk(VS,{uSc:{value:.92},uP:{value:new THREE.Vector4()},uQ:{value:new THREE.Vector4()}}));m.frustumCulled=false;m.userData.noCast=true;m.matrixAutoUpdate=false;
+    const m=new THREE.Mesh(geo(),mk(VS,{uSc:{value:.92},uP:{value:new THREE.Vector4()},uQ:{value:new THREE.Vector4()},uR:{value:new THREE.Vector4()}}));m.frustumCulled=false;m.userData.noCast=true;m.matrixAutoUpdate=false;
     m.matrix.copy(Lm).multiply(new THREE.Matrix4().makeTranslation(0,1.36,-.12));bone.add(m);const mo=motes(),lo=loose();mo.o.userData.noCast=lo.o.userData.noCast=true;scene.add(mo.o);scene.add(lo.o);
-    const w={m,root,bone,mo,lo,o:.3,ph:0,b:0,sp:0,g:0,dv:1,gl:0,t:0,air:false,n:0,p:new THREE.Vector3(),fa:0};root.userData.afterglow=w;live.add(w);return w};
+    const w={m,root,bone,mo,lo,o:.3,ph:0,b:0,sp:0,g:0,dv:1,gl:0,t:0,air:false,n:0,p:new THREE.Vector3(),fa:0,v:[0,0,0],ac:[0,0,0],hd:0,bank:0,ls:0,lsv:0,ld:0,ldv:0,boost:0};root.userData.afterglow=w;live.add(w);return w};
   const drop=(w,n,vel)=>{for(let i=0;i<n;i++){const L=w.lo,j=L.k=(L.k+1)%LN,F=L.F[j],u=Math.random()<.6?2+Math.random():.9+Math.random()*1.1;at(w,u,Math.random()<.5?1:-1,F.p);
     F.on=true;F.age=0;F.life=2.2+Math.random()*1.6;F.ph=Math.random()*6.28;F.v.set((Math.random()-.5)*.6,.15+Math.random()*.4,(Math.random()-.5)*.6).add(vel||tmp.set(0,0,0));
     F.q.setFromEuler(new THREE.Euler(Math.random()*6,Math.random()*6,Math.random()*6));F.w.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(2.5);
@@ -3568,14 +3574,22 @@ const AFTERGLOW=(()=>{const LT=typeof LITE!=='undefined'&&!!LITE;
   // in the store (wingShow) they stay spread and still
   const tick=dt=>{for(const w of[...live]){let r=w.root;while(r.parent)r=r.parent;if(!r.isScene){if(++w.n>600)off(w);w.mo.o.visible=w.lo.o.visible=false;continue}w.n=0;w.mo.o.visible=w.lo.o.visible=true;
     const A=w.root.userData.acts||{},gw=k=>A[k]&&A[k].getEffectiveWeight?A[k].getEffectiveWeight():0,fly=gw('Fly'),hov=gw('Hover'),show=!!w.root.userData.wingShow;
-    w.m.getWorldPosition(tmp);const v=w.p.lengthSq()?tmp.distanceTo(w.p)/Math.max(dt,1e-3):0;w.p.copy(tmp);
+    w.m.getWorldPosition(tmp);const idt=1/Math.max(dt,1e-3),has=w.p.lengthSq()>0,nv=has?[(tmp.x-w.p.x)*idt,(tmp.y-w.p.y)*idt,(tmp.z-w.p.z)*idt]:[0,0,0];w.p.copy(tmp);
+    if(Math.hypot(nv[0],nv[1],nv[2])>80)nv.fill(0); // a jump in place (respawn, teleport) is no motion
+    // physics: smoothed velocity and acceleration, how fast you turn, and two springs that let the wings lag and settle
+    const kv=Math.min(1,dt*8),ka=Math.min(1,dt*5);for(let i=0;i<3;i++){const o=w.v[i];w.v[i]+=(nv[i]-o)*kv;w.ac[i]+=((w.v[i]-o)*idt-w.ac[i])*ka}
+    const v=Math.hypot(w.v[0],w.v[1],w.v[2]),hs=Math.hypot(w.v[0],w.v[2]);let turn=0;if(hs>2){const hd=Math.atan2(w.v[0],w.v[2]);let dh=hd-w.hd;dh-=Math.round(dh/6.28318)*6.28318;turn=dh*idt;w.hd=hd}
     const state=show?'show':fly+hov>.35?(fly>hov?'fly':'hover'):'walk',speed=show?0:Math.min(v,60),air=state!=='walk';w.t+=dt;
-    if(air&&!w.air&&w.dv>.98){w.g=0}if(air)w.dv=Math.max(0,w.dv-dt*3);
+    if(air&&!w.air){w.boost=1;if(w.dv>.98)w.g=0}w.boost=Math.max(0,w.boost-dt*.7);if(air)w.dv=Math.max(0,w.dv-dt*3);
     if(!air&&w.air&&w.g>.5&&!w.wasShow)drop(w,LT?6:14,tmp.set(0,0,0));w.air=air;w.wasShow=show;
-    const O=state==='fly'?1:state==='hover'?.9:state==='show'?.86:.55,B=state==='hover'?.6:state==='fly'?.24:state==='show'?.05:0;w.o+=(O-w.o)*Math.min(1,dt*(O>w.o?5:1.5));w.b+=(B-w.b)*Math.min(1,dt*4);
-    w.ph+=dt*(state==='hover'?7.5:state==='fly'?3.4:state==='show'?1.6:1);w.sp+=(speed-w.sp)*Math.min(1,dt*4);w.gl+=((state==='fly'?1:state==='hover'?.5:0)-w.gl)*Math.min(1,dt*3);
+    const fl=state==='fly',up=Math.max(0,w.v[1]),af=hs>1?(w.ac[0]*w.v[0]+w.ac[2]*w.v[2])/hs:0;
+    // flying: big beats on take-off and when climbing or slow, an easy glide when fast and level
+    const O=fl?1:state==='hover'?.9:state==='show'?.86:.55,B=state==='hover'?.6:fl?Math.min(.75,.12+Math.min(.4,up*.09)+w.boost*.5+(speed<7?.18:0)):state==='show'?.05:0;
+    const bT=fl?Math.max(-.55,Math.min(.55,-turn*Math.min(hs,25)*.02)):0,sT=air&&!show?Math.max(-.4,Math.min(.4,af*.035)):0,dT=air&&!show?Math.max(-.3,Math.min(.3,-w.ac[1]*.025)):0;
+    w.bank+=(bT-w.bank)*Math.min(1,dt*3);w.lsv+=((sT-w.ls)*40-w.lsv*7)*dt;w.ls+=w.lsv*dt;w.ldv+=((dT-w.ld)*36-w.ldv*6)*dt;w.ld+=w.ldv*dt;w.o+=(O-w.o)*Math.min(1,dt*(O>w.o?5:1.5));w.b+=(B-w.b)*Math.min(1,dt*4);
+    w.ph+=dt*(state==='hover'?7.5:fl?2.2+w.b*9:state==='show'?1.6:1);w.sp+=(speed-w.sp)*Math.min(1,dt*4);w.gl+=((state==='fly'?1:state==='hover'?.5:0)-w.gl)*Math.min(1,dt*3);
     if(air)w.g=Math.min(1,w.g+dt*(show?3:1.05));else w.dv=Math.min(1,w.dv+dt*1.0);
-    const u=w.m.material.uniforms;u.uP.value.set(w.o,w.ph%6.28318,w.b+.01,Math.min(1,w.sp/30));u.uQ.value.set(w.g,air?0:w.dv,w.t,w.gl);w.m.visible=!(w.dv>=1&&!air)&&w.g>0;
+    const u=w.m.material.uniforms;u.uP.value.set(w.o,w.ph%6.28318,w.b+.01,Math.min(1,w.sp/30));u.uQ.value.set(w.g,air?0:w.dv,w.t,w.gl);u.uR.value.set(w.bank,w.ls,w.ld,0);w.m.visible=!(w.dv>=1&&!air)&&w.g>0;
     w.m.updateMatrixWorld(true);
     // in the air: a few motes and now and then a feather
     const on=air&&!show&&w.g>.9?w.gl:0,M=w.mo;M.acc+=on*(LT?5:9)*dt;while(M.acc>=1){M.acc-=1;const i=M.k=(M.k+1)%PN;at(w,1+Math.random()*2,Math.random()<.5?1:-1,tmp);M.P.set([tmp.x,tmp.y,tmp.z],i*3);M.age[i]=0;M.Lf[i]=1;M.V.set([(Math.random()-.5)*.2,.1+Math.random()*.2,(Math.random()-.5)*.2],i*3)}
