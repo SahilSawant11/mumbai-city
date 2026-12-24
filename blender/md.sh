@@ -5,3 +5,4 @@ python3 blender/patch_opt.py; python3 blender/patch_fresh.py; python3 blender/pa
 python3 blender/patch_amb.py
 python3 blender/patch_refl.py
 python3 blender/patch_tiers.py
+python3 blender/patch_act.py

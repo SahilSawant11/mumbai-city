@@ -3778,7 +3778,6 @@ cv.addEventListener('pointermove',e=>{if(!walk.on)return;let dx=0,dy=0;if(docume
   look.yaw-=dx*.005;look.pitch=Math.max(walk.fly?-1.1:-.35,Math.min(1.25,look.pitch+dy*.004));look.last=performance.now()});
 cv.addEventListener('pointerup',()=>{look.drag=null});
 // a click that wasn't a drag hits
-cv.addEventListener('click',()=>{if(walk.on&&!walk.pause&&look.pt==='mouse'&&look.moved<4&&!walk.fly&&!walk.drive&&!walk.ride&&!walk.boat)MOVES.act.punch()});
 cv.addEventListener('wheel',e=>{if(walk.on)look.dist=Math.max(4.5,Math.min(30,look.dist*(1+Math.sign(e.deltaY)*.12)))},{passive:true});
 const walk={dj:true,spPrev:false,on:false,started:false,v:new THREE.Vector3(),yaw:0,ph:0,onG:true,swing:null,safe:null,keys:{},joy:{x:0,y:0},sw:false,fly:false,bank:0,dy:0};
 // ---- chat, gamer tags, player cards and sign-in for multiplayer (blender/real_social.js, added to marine-drive.html by patch_md.py
@@ -4014,7 +4013,7 @@ const RAG=(()=>{
   const HV=new THREE.Vector3();
   return{HV,mat,tex,start,push,free,step,draw,lie,head,set frames(v){FR=v},get frames(){return FR},S,NS}})();
 // ---- moves (blender/real_moves.js, added to marine-drive.html by blender/patch_moves.py): punch, kick, sit and hug.
-// Keys R punch (left and right in turn), T kick, X sit or stand, H hug; on phones the four buttons sit by Jump and Fly.
+// Keys: E punches (tap, and keep tapping: jab, cross, hook) and kicks (hold), see blender/real_act.js; X sit or stand, H hug. Phones: the action button.
 // Punches and kicks turn you to the nearest person in front (anyone near you on a phone) and step you in if they're just out
 // of reach. They land on other players and on the crowd: the promenade people stagger back, then turn and tell you off, and
 // pavement walkers stop and lean back.
@@ -4078,7 +4077,7 @@ const MOVES=(()=>{
   // parkour (driven by blender/real_parkour.js): 13 vault, 14 ledge climb, 15 and 16 wall run (wall on the left, on the right),
   // 17 landing roll, 18 hard landing, 19 a quick climb up onto something low
   const T={13:[.55,.04,.12],14:[.9,.05,.12],15:[5,.1,.18],16:[5,.1,.18],17:[.72,.04,0],18:[.38,.02,.16],19:[.5,.04,.12],12:[2.6,.08,.3],1:[.42,.05,0],2:[.42,.05,0],11:[.5,.05,0],3:[.72,.08,.14],4:[1e9,.35,.3],5:[1e9,.2,.9],6:[1e9,.2,.9],7:[5,.25,.3],8:[3.2,.3,.35],9:[.55,.04,.25],10:[.75,.01,.3]};
-  const SIT=m=>m>=4&&m<=6,HOLD=m=>SIT(m)||m===8,FULL=m=>HOLD(m)||m===12||m>=13&&m<=19;
+  const SIT=m=>m>=4&&m<=6,HOLD=m=>SIT(m)||m===8,FULL=m=>HOLD(m)||m===12||m===3||m>=13&&m<=19;
   // ---- poses: limb directions (body frame) and turns [x pitch forward, y turn left, z]; drop lowers the body (m)
   // Each move is a few key poses with timing: a wind-up, a fast snap (eased out), a short hold, a recovery.
   const O=(...ps)=>Object.assign({},...ps);
@@ -4186,11 +4185,11 @@ const MOVES=(()=>{
   const TOUCH=matchMedia('(pointer:coarse)').matches;
   // turn to the nearest one in front (any side on a phone); step in when they're just out of reach. Returns it if within reach.
   const aim=(R,lunge)=>{const[fx,fz]=fwd();for(const t of targets(R+(TOUCH?1.3:.8))){if(t.d>.05&&!TOUCH&&(t.dx*fx+t.dz*fz)/t.d<.2)continue;
-      if(t.d>.05){walk.yaw=Math.atan2(t.dx,t.dz);hero.rotation.y=walk.yaw}if(lunge&&t.d>R-.2){const k=Math.min(4.5,(t.d-R+.5)*4.5);walk.v.x+=t.dx/t.d*k;walk.v.z+=t.dz/t.d*k}return t.d<R+.25?t:null}return null};
+      if(t.d>.05)S.face=Math.atan2(t.dx,t.dz);if(lunge&&t.d>R-.2){const k=Math.min(3.4,(t.d-R+.5)*4);walk.v.x+=t.dx/t.d*k;walk.v.z+=t.dz/t.d*k}return t.d<R+.25?t:null}return null};
   // a hit lands: the player sees it in your next packets (who, and the hit count going up); crowd people react here
   // m: the move that landed. How much it takes (a hit from behind takes half as much again), and the reaction it gets
   const KIND={1:'jab',2:'cross',11:'hook',3:'kick'},DMG={1:12,2:16,11:26,3:30};
-  const strike=(t,m)=>{const n=net(),d=t.d||1,dx=t.dx/d,dz=t.dz/d,kick=m===3||m===11,pw=(x,y,z)=>{if(n&&n.pow)n.pow(x,y,z,kick)};S.freeze=kick?.09:.07;S.shake=kick?.6:.42;flash();sfx(kick?2:1);
+  const strike=(t,m)=>{S.fT=performance.now();const n=net(),d=t.d||1,dx=t.dx/d,dz=t.dz/d,kick=m===3||m===11,pw=(x,y,z)=>{if(n&&n.pow)n.pow(x,y,z,kick)};S.freeze=kick?.09:.07;S.shake=kick?.6:.42;flash();sfx(kick?2:1);
     if(t.k===0){S.tg=t.p.id;S.hs=(S.hs+1)&255;const c=t.p.cur;pw(c.x,c.y+1.9,c.z);return}
     const a=t.a,yaw=t.k===1?a.yaw:a.hy!=null&&a.hu>0?a.hy:Math.atan2(a.tx||0,a.tz||1),back=Math.sin(yaw)*dx+Math.cos(yaw)*dz>.3;
     let dmg=DMG[m]*(back?1.5:1)*(.85+Math.random()*.3);const hp0=a.hp==null?100:a.hp,ko=hp0>0&&hp0-dmg<=0;if(ko){slowmo();S.shake=1;S.freeze=.12}
@@ -4230,8 +4229,13 @@ const MOVES=(()=>{
     const w=L.find(([p])=>p.cur.mv===7&&p.cur.tg===me)||L[0];if(SIT(S.m))stop();
     if(w){walk.yaw=Math.atan2(w[2],w[3]);start(7,{tg:w[0].id})}else start(7,{len:2.5})};
   const ACT={punch,kick,sit,hug};
+  // facing who you hit: a quick turn (about a tenth of a second) after the stick has had its say; in the guard only while standing still
+  const face=dt=>{if(S.face==null)return;if(!(PUNCH(S.m)||S.m===3||S.m===10&&(S.in||0)<.15)){S.face=null;return}
+    const d=Math.atan2(Math.sin(S.face-walk.yaw),Math.cos(S.face-walk.yaw));walk.yaw+=d*(1-Math.exp(-dt*24))};
+  // in a fight: a fight move on, or a hit given or taken in the last 2.5 s, with someone in reach (E then fights, not gets in)
+  const fighting=()=>{if(!(PUNCH(S.m)||S.m===3||S.m===10||S.m===9||performance.now()-(S.fT||0)<2500))return false;return targets(2.6).length>0};
   // a hit landed on you (seen in the attacker's packet): stagger away from them
-  const hitMe=(dx,dz)=>{if(!walk.on||walk.fly||walk.ride||walk.boat||walk.drive||S.m===12)return;const d=Math.hypot(dx,dz)||1;if(walk.swing)walk.swing=null;
+  const hitMe=(dx,dz)=>{S.fT=performance.now();if(!walk.on||walk.fly||walk.ride||walk.boat||walk.drive||S.m===12)return;const d=Math.hypot(dx,dz)||1;if(walk.swing)walk.swing=null;
     start(9);S.freeze=.05;S.shake=.75;flash();walk.v.x+=dx/d*5;walk.v.z+=dz/d*5;walk.v.y=Math.max(walk.v.y,3.5);walk.onG=false;walk.yaw=Math.atan2(-dx,-dz)};
   // a crowd person's punch lands on you
   const npcHit=(x,y,z)=>{const h=hero.position;if(S.m===9&&S.t<.3||S.m===12)return false;hitMe(h.x-x,h.z-z);sfx(1);const n=net();if(n&&n.pow)n.pow(h.x,h.y+1.9,h.z,false);hurt(8+Math.random()*5);return true};
@@ -4257,7 +4261,7 @@ const MOVES=(()=>{
     if(S.m===8&&S.len>S.t+S.fo){const p=pl(S.tg),c=p&&p.cur,n=net();const ok=c&&n&&n.id&&(c.mv===7||c.mv===8)&&c.tg===n.id;S.lost=ok?0:S.lost+dt;if(S.lost>.6||!c)stop();
       else{const h=hero.position,dx=h.x-c.x,dz=h.z-c.z,d=Math.hypot(dx,dz)||1,mx=(h.x+c.x)/2,mz=(h.z+c.z)/2;S.pin=new THREE.Vector3(mx+dx/d*.2,h.y,mz+dz/d*.2);S.yaw=Math.atan2(-dx,-dz)}}};
   // true while the controls shouldn't move you; moving or jumping gets you up from a seat or out of a hug
-  const hold=(ix,iz,k)=>{if(!S.m)return false;if(S.m===14||S.m===19)return true;if(S.m===12){walk.v.x*=.85;walk.v.z*=.85;if(k.Space)walk.spPrev=true;return true}const go=Math.abs(ix)+Math.abs(iz)>.2||k.Space;
+  const hold=(ix,iz,k)=>{S.in=Math.hypot(ix,iz);if(!S.m)return false;if(S.m===14||S.m===19)return true;if(S.m===12){walk.v.x*=.85;walk.v.z*=.85;if(k.Space)walk.spPrev=true;return true}const go=Math.abs(ix)+Math.abs(iz)>.2||k.Space;
     if(HOLD(S.m)&&go&&S.len>S.t+S.fo)stop();if(HOLD(S.m)||S.m===3){if(k.Space)walk.spPrev=true;return true}return S.m===9&&S.t<.3};
   const pin=(p,v)=>{if(!S.pin||!HOLD(S.m))return;const leaving=S.len<1e8&&S.t>S.len-S.fo,tgt=leaving&&SIT(S.m)&&S.from?S.from:S.pin,k=Math.min(1,(S.dt||.016)*10);
     p.lerp(tgt,k);v.set(0,0,0);walk.onG=true;if(!leaving)walk.yaw+=Math.atan2(Math.sin(S.yaw-walk.yaw),Math.cos(S.yaw-walk.yaw))*k;hero.rotation.y=walk.yaw};
@@ -4265,12 +4269,12 @@ const MOVES=(()=>{
     // a landed punch or kick: who, counted so the other player sees each hit once
     if(STRIKE[S.m]&&!S.hd&&S.t>=STRIKE[S.m]){S.hd=1;const t=aim(S.m===3?1.55:1.25,false);if(t)strike(t,S.m)}
     // with the comic look the clips step on twos, so the poses do too
-    const lw=S.m===12?1:1-Math.min(1,Math.hypot(walk.v.x,walk.v.z)/2.5);S.acc=(S.acc||0)+dt;if(up||!COMIC){show(S,HB,HA.G.scene,S.acc,lw);S.acc=0}};
+    const lw=S.m===12||(S.in||0)<.15?1:1-Math.min(1,Math.hypot(walk.v.x,walk.v.z)/2.5);S.acc=(S.acc||0)+dt;if(up||!COMIC){show(S,HB,HA.G.scene,S.acc,lw);S.acc=0}};
   // ---- the packet
   const out=()=>({m:S.m,t:SIT(S.m)?(S.t<1.2?S.t:1.2+(S.t-1.2)%1.3):Math.min(2.55,S.t),w:S.w,tg:S.tg,hs:S.hs});
   // a packet from another player: hug requests to you, and hits on you
   const got=(p,s)=>{const n=net(),id=n&&n.id;if(!id)return;
-    if(s.mv===7&&s.tg===id&&!S.asked.get(p.id)){S.asked.set(p.id,1);if(!(S.m===7&&S.tg===p.id))toast(p.name+' wants a hug. '+(TOUCH?'Tap Hug.':'Press H.'))}
+    if(s.mv===7&&s.tg===id&&!S.asked.get(p.id)){S.asked.set(p.id,1);if(!(S.m===7&&S.tg===p.id))toast(p.name+' wants a hug. '+(TOUCH?'Hold a finger on the screen.':'Press H.'))}
     else if(!(s.mv===7&&s.tg===id))S.asked.delete(p.id);
     if(p.hs==null){p.hs=s.hs;return}if(s.hs===p.hs)return;p.hs=s.hs;
     if(s.tg!==id||!(PUNCH(s.mv)||s.mv===3||s.mv===10)||SOCIAL.blocked(p.id))return;
@@ -4279,7 +4283,7 @@ const MOVES=(()=>{
   const them=(a,c,dt)=>{if(!a.B)a.B=bones(a.sc)||0;const k=a.mv||(a.mv=track());set(k,c.mv||0,c.mt||0,c.mw||0);show(k,a.B||null,a.sc,dt,1-Math.min(1,(c.w[1]||0)+(c.w[2]||0)))};
   // ---- keys and the phone buttons
   addEventListener('keydown',e=>{if(!walk.on||walk.pause||e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;
-    const f={KeyR:punch,KeyT:kick,KeyX:sit,KeyH:hug}[e.code];if(f){e.preventDefault();f()}});
+    const f={KeyX:sit,KeyH:hug}[e.code];if(f){e.preventDefault();f()}});
   // ---- effects
   // streaks off the fist (or the kicking foot) through the snap; drawn by the flight trails
   const streak=()=>{const m=S.m,t=S.t;if(!walk.on)return 0;if(PUNCH(m))return t>.03&&t<.26?1-Math.max(0,t-.18)/.08:0;if(m===3)return t>.13&&t<.4?1-Math.max(0,t-.32)/.08:0;return 0};
@@ -4317,7 +4321,7 @@ const MOVES=(()=>{
     HB2.fg.scale.x=Math.max(.001,.56*hp);HB2.fg.material.color.setHex(hp>.5?0xffd21f:hp>.2?0xff8a1f:0xe8432e);HB2.bg.material.opacity=HB2.fg.material.opacity=Math.min(1,HB2.t*2)};
   // how far the camera's aim comes down while you sit
   const low=()=>HA.G?Math.max(0,-1-HA.G.scene.position.y)*.6+(S.rx||0)*.75:0;
-  return{play:(m,o)=>start(m,o),end:()=>stop(),ts,stars,scare,hurt,strike,C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,npcHit,act:ACT,wall:null,get state(){return S},get hp(){return S.hp}}})();
+  return{play:(m,o)=>start(m,o),end:()=>stop(),ts,stars,scare,hurt,strike,C,pose,turn,bones,track,set,show,pre,hold,pin,me,out,got,them,low,streak,limbs,shakeCam,down,npcHit,act:ACT,face,fighting,can:()=>able()&&walk.onG,wall:null,get state(){return S},get hp(){return S.hp}}})();
 // ---- proximity voice (blender/real_voice.js, added to marine-drive.html by patch_voice.py): talk to the players near you.
 // Off until you tap Voice (or press V). Then the browser asks for the microphone, and you hear and are heard by the nearest
 // players who have Voice on too: up to 6 (4 on phones) within about 40 m, linked again as you walk about, dropped past 55 m.
@@ -4593,7 +4597,7 @@ const DRIVE=(()=>{
   // phones: slide or tap the pad on the left to steer (how far is how hard), hold Go or Brake on the right (Brake backs up once you've
   // stopped), hold Drift to slide. Each finger is tracked on its own; the rest of the screen still turns the camera.
   const TC={x:0,go:0,br:0};{const pad=document.createElement('div');pad.id='dpad';pad.innerHTML='<div id="dst"><i></i><b></b><i></i></div><div id="dpd"><button type="button" id="ddr">Drift</button><button type="button" id="dbr">Brake</button><button type="button" id="dgo">Go</button></div>';document.body.append(pad);
-    const s=document.createElement('style');s.textContent=`#dpad{display:none}@media(pointer:coarse){body.driving #dpad{display:block}body.driving #joy,body.driving #jump,body.driving #act{display:none!important}
+    const s=document.createElement('style');s.textContent=`#dpad{display:none}@media(pointer:coarse){body.driving #dpad{display:block}body.driving #jump{display:none!important}
  #dpad{--g:max(14px,env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none}#dst{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:var(--g);width:min(42vw,220px);height:104px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-sizing:border-box;background:rgba(255,246,224,.72);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);touch-action:none}
  #dst i{width:0;height:0;border:15px solid transparent;border-right:20px solid var(--ink);border-left:0;pointer-events:none}#dst i:last-child{border-left:20px solid var(--ink);border-right:0}#dst b{position:absolute;left:calc(50% - 25px);top:14px;width:50px;height:70px;background:var(--yel);border:3px solid var(--ink);box-sizing:border-box;pointer-events:none}
  #dpd{position:fixed;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:var(--g);display:grid;grid-template-columns:72px 84px;gap:10px}#dpd button{height:104px;min-height:0;padding:6px 0 0;margin:0;font:600 25px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);touch-action:none}
@@ -4725,7 +4729,7 @@ const DRIVE=(()=>{
     else{c=n.c;parked.splice(parked.indexOf(c),1)}
     me=c;walk.drive=c;walk.swing=null;audio();inside(c);hero.visible=shadow.visible=rope.visible=false;lastDist=look.dist;look.dist=Math.max(6.5,Math.min(20,ext(c.M).hl*2.7+1.6));look.yaw=c.a+Math.PI;look.pitch=.2;c.cd=null;c.fy=null;
     document.body.classList.add('driving');ask('Get out');
-    if(!tipShown){tipShown=true;const ph=matchMedia('(pointer:coarse)').matches;toast(ph?'Slide the left pad to steer. Hold Go or Brake.':'W A S D to drive, Space to drift, E to get out')}};
+    if(!tipShown){tipShown=true;const ph=matchMedia('(pointer:coarse)').matches;toast(ph?'Stick up to go, down to brake, sideways to steer.':'W A S D to drive, Space to drift, E to get out')}};
   const leave=thrown=>{const c=me;if(!c)return;const E=ext(c.M),fx=Math.sin(c.a),fz=Math.cos(c.a),rx=-fz,rz=fx,w=E.hw+.7;let spot=null;
     // the driver sits on the right (Mumbai drives on the left), so step out that side, else the other, else onto the roof
     for(const s of[1,-1]){for(const t of[.3,-.6,1.1,-1.4]){const x=c.x+rx*w*s+fx*t,z=c.z+rz*w*s+fz*t,g=gAt(x,z);if(world.isLand(x,z)&&world.hitAt(x,z,g)===0&&Math.abs(g-c.y)<1.4){spot=[x,g,z];break}}if(spot)break}
@@ -4739,7 +4743,7 @@ const DRIVE=(()=>{
   // ---- each frame you drive
   const dv2=new THREE.Vector3(),aim2=new THREE.Vector3();
   const step=dt=>{const c=me;if(!c){walk.drive=null;return}base();const k=walk.keys;dt=Math.min(dt,.05);
-    const thr=Math.max(-1,Math.min(1,(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)+TC.go-TC.br)),str=Math.max(-1,Math.min(1,(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+TC.x/(1+Math.abs(c.vf||0)*.012))),hand=!!k.Space||hb;
+    const thr=Math.max(-1,Math.min(1,(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)+TC.go-TC.br+(self.ACT?ACT.thr():0))),str=Math.max(-1,Math.min(1,(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+(TC.x+(self.ACT?ACT.str():0))/(1+Math.abs(c.vf||0)*.012))),hand=!!k.Space||hb;
     const ox=c.x,oz=c.z;sim(c,dt,Math.abs(thr)<.12?0:thr,Math.abs(str)<.1?0:str,hand);if(!me)return;npc(c);
     const sp=Math.hypot(c.vx,c.vz),p=hero.position;p.set(c.x,c.y,c.z);bodyY=c.y;hero.rotation.set(0,c.a,0);walk.yaw=c.a;walk.v.set(c.vx,0,c.vz);walk.onG=true;rope.visible=false;shadow.visible=false;hornT=Math.max(0,hornT-dt);
     // chase camera: follows the car's position (not its bounce), swings in behind after you stop turning it, looks a little ahead, pulls back with speed
@@ -5023,8 +5027,7 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
   if(multi){if(!P.size){if(performance.now()-multiT<400&&p.max<24)pause(true);multi=0}return}
   if(p.done)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,dt=performance.now()-p.t,d=Math.hypot(dx,dy);
   if(p.max<12&&dt<300){const n=performance.now();
-   if(n-tapT<300){clearTimeout(tapTimer);tapT=0;if(walk.fly)fly();else mv('kick')}
-   else{tapT=n;tapTimer=setTimeout(()=>{tapT=0;if(!walk.fly)mv('punch')},260)}return}
+   if(n-tapT<300){tapT=0;if(walk.fly)fly()}else tapT=n;return}
   if(dt<250&&Math.abs(dy)>70&&Math.abs(dy)>2*Math.abs(dx)){look.pitch=p.pitch;
    if(dy<0){if(walk.fly)press('Space',650);else if(walk.onG||PK.wall())press('Space',160);else fly()}else{if(walk.fly)press('KeyC',650);else mv('sit')}}},{passive:true});
  addEventListener('pointercancel',e=>{const p=P.get(e.pointerId);if(p){clearTimeout(p.hold);P.delete(e.pointerId)}if(!P.size)multi=0},{passive:true})}
@@ -5032,7 +5035,7 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
 // every other touch is the camera and the gestures. Each finger is tracked on its own, so you can move and look at once.
 if(matchMedia('(pointer:coarse)').matches){const J=$('#joy');let jid=null;
  const home=()=>{jid=null;J.style.left=J.style.top=J.style.bottom=''};
- addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||walk.drive||e.target!==cv||jid!==null)return;
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||e.target!==cv||jid!==null)return;
   if(e.clientX>innerWidth*.45||e.clientY<innerHeight*.35)return;
   e.stopPropagation();jid=e.pointerId;const w=J.offsetWidth||112;J.style.left=(e.clientX-w/2)+'px';J.style.top=(e.clientY-w/2)+'px';J.style.bottom='auto';
   try{J.setPointerCapture(e.pointerId)}catch(_){}},{capture:true});
@@ -5245,7 +5248,7 @@ const stepWalk=dt=>{
   if(ny<-1&&walk.safe){p.set(...walk.safe);v.set(0,0,0);walk.swing=null}
   const hs=Math.hypot(v.x,v.z);
   if(hs>.3){let d=Math.atan2(v.x,v.z)-walk.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));walk.dy=d;walk.yaw+=d*Math.min(1,dt*(walk.onG&&hs>6?7:10))}
-  hero.rotation.y=walk.yaw;
+  MOVES.face(dt);hero.rotation.y=walk.yaw;
   // pose
   heroPose(dt,hs,run);MOVES.me(dt);
   // rope from the raised hand to the anchor
@@ -5259,14 +5262,72 @@ const stepWalk=dt=>{
   MOVES.shakeCam(cam,dt);if(self.IDLECAM)self.IDLECAM.post(dt);cam.fov+=(55+Math.min(25,v.length()*.7)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
   shadow.position.set(p.x,gAt(p.x,p.z)+.06,p.z);shadow.visible=p.y-gAt(p.x,p.z)<30;trails(dt);wind(v.length());if(walk.fly){const a=Math.max(0,Math.round(p.y)),t=a+'|'+Math.round(v.length()*3.6);if(walk.altT!==t){walk.altT=t;const q=document.createElement('b');q.textContent=a+' m';altEl.textContent='';altEl.append(q,document.createElement('br'),Math.round(v.length()*3.6)+' km/h')}}
   sunL.position.copy(p).addScaledVector(U.uSun.value,60);sunL.target.position.copy(p)};
+// ---- one action key (blender/real_act.js, added to marine-drive.html by blender/patch_act.py)
+// E on a computer, the round button on a phone. On foot: tap to punch (keep tapping for jab, cross, hook), hold to kick.
+// (a release that comes late, when the page is busy, still counts as a hold.)
+// Next to a car, train or ferry the same press gets you in, inside one it gets you out, and while flying it lands.
+// In the middle of a fight (a hit in the last 2.5 s and someone within reach) it keeps fighting even beside a car; F still gets in.
+// Phones: the floating stick on the left moves you and also drives (up to go, down to brake and reverse, sideways to steer);
+// the round button bottom right is the action, with what it will do written on it, and while driving a smaller Drift button
+// sits beside it. Gestures on the rest of the screen stay: drag to look, flick up to jump, flick down to sit, hold to hug.
+const ACT=(()=>{
+  const HOLD=220,PH=matchMedia('(pointer:coarse)').matches;let down=0,mode='',src='',tm=0,lab='',cap='',inF=false;
+  // what a press would do now: 'land', 'board' (get in or out, or board), 'fight', or nothing
+  const what=()=>{if(!walk.on||walk.pause)return'';if(walk.fly)return'land';if(walk.drive||walk.ride||walk.boat)return'board';
+    if(askT&&!MOVES.fighting())return'board';return MOVES.can()?'fight':askT?'board':''};
+  const press=s=>{if(down)return;mode=what();if(!mode)return;src=s;
+    if(mode==='land'){setFly(false);return}if(mode==='board'){board();return}
+    down=performance.now();clearTimeout(tm);tm=setTimeout(()=>{if(down&&mode==='fight'){down=0;MOVES.act.kick();if(el)el.classList.add('kick')}},HOLD)};
+  const release=s=>{if(s!==src)return;if(el)el.classList.remove('kick');if(!down)return;clearTimeout(tm);const t=performance.now()-down;down=0;if(mode==='fight')MOVES.act[t<HOLD?'punch':'kick']()};
+  const cancel=()=>{clearTimeout(tm);down=0;if(el)el.classList.remove('kick','on')};
+  addEventListener('blur',cancel);
+  // the stick while driving: up to go (full a little before the top), down to brake and then reverse, sideways to steer
+  const thr=()=>{if(!PH||!walk.drive)return 0;const y=-walk.joy.y;return Math.abs(y)<.15?0:Math.max(-1,Math.min(1,(y-Math.sign(y)*.15)*1.7))};
+  const str=()=>{if(!PH||!walk.drive)return 0;const x=walk.joy.x;return Math.abs(x)<.08?0:Math.sign(x)*Math.pow(Math.abs(x),1.3)};
+  // ---- the phone buttons
+  let el=null,dr=null,ce=null;
+  if(PH){const s=document.createElement('style');s.textContent=`
+#act,#drft{display:none;position:fixed;z-index:3;align-items:center;justify-content:center;padding:5px 0 0;margin:0;border-radius:50%;
+ font:600 25px/1 var(--fh,Teko,Mukta,system-ui,sans-serif);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);
+ background:var(--dots),var(--yel);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#act{right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:88px;height:88px}
+#act.on,#drft.on{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}#act.kick{background:var(--ink);color:var(--paper)}#act.off{opacity:.45}
+#drft{right:calc(max(18px,env(safe-area-inset-right)) + 102px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 8px);width:62px;height:62px;font-size:19px;background:var(--paper)}
+#drft.on{background:var(--ink);color:var(--paper)}
+#actc{display:none;position:fixed;z-index:3;right:max(18px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 102px);max-width:52vw;padding:5px 10px 4px;
+ font:800 13px/1.15 var(--ft,Nunito,Mukta,system-ui,sans-serif);color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.walking #act{display:flex}body.walking.driving #drft{display:flex}body.walking #actc.on{display:block}
+body.walking #ask,body.driving #dpad{display:none!important}
+body.driving #povb{right:max(18px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 104px)!important}
+body.idle #act,body.paused #act,body.shop #act,body.mapopen #act,body.tut #act,body.idle #drft,body.paused #drft,body.shop #drft,body.mapopen #drft,body.idle #actc,body.paused #actc,body.shop #actc,body.mapopen #actc{display:none!important}
+@media(max-height:500px){#act{width:76px;height:76px;font-size:21px}#drft{width:56px;height:56px;font-size:16px;right:calc(max(18px,env(safe-area-inset-right)) + 88px)}#actc{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 88px)}body.driving #povb{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 90px)!important}}`;document.head.append(s);
+    el=document.createElement('button');el.id='act';el.type='button';el.textContent='Hit';
+    dr=document.createElement('button');dr.id='drft';dr.type='button';dr.textContent='Drift';
+    ce=document.createElement('div');ce.id='actc';document.body.append(ce,dr,el);
+    const grab=(b,on,off)=>{let id=null;b.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;e.preventDefault();e.stopPropagation();try{b.setPointerCapture(id)}catch(_){}b.classList.add('on');on()});
+      for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,e=>{if(e.pointerId!==id)return;id=null;e.stopPropagation();b.classList.remove('on');off()});
+      b.addEventListener('contextmenu',e=>e.preventDefault())};
+    grab(el,()=>press('b'),()=>release('b'));
+    grab(dr,()=>{walk.keys.Space=true},()=>{walk.keys.Space=false})}
+  // the word on the button: what a press does now
+  const word=m=>{if(m==='land')return'Land';if(m==='fight'||!m)return'Hit';if(walk.drive||/^Get out/.test(askT))return'Out';
+    const t=askT||'';return/^See /.test(t)?'Store':/^(Get|Step) off/.test(t)?'Off':/^Drive /.test(t)?'Drive':/^Board /.test(t)?'Board':t.split(' ')[0]||'Go'};
+  const tick=()=>{requestAnimationFrame(tick);if(!walk.on)return;const m=what(),f=m==='fight'&&!!askT;
+    if(f!==inF){inF=f;document.body.classList.toggle('infight',f)}if(!el)return;
+    const w=word(m);if(w!==lab){lab=w;el.textContent=w}el.classList.toggle('off',!m);
+    const c=m==='board'&&!walk.drive&&askT&&!/^Get out/.test(askT)?askT:'';if(c!==cap){cap=c;ce.textContent=c;ce.classList.toggle('on',!!c)}};
+  requestAnimationFrame(tick);
+  {const s=document.createElement('style');s.textContent='body.infight #ask{display:none!important}';document.head.append(s)}
+  return{down:press,up:release,cancel,what,thr,str}})();
+self.ACT=ACT;
 addEventListener('keydown',e=>{if(!walk.on||e.target.tagName==='INPUT')return;if(e.code==='Escape'){pause(!walk.pause);return}if(walk.pause)return;
-  if(e.code==='KeyE'&&!e.repeat){if(walk.fly)setFly(false);else if(askT||walk.ride||walk.boat||walk.drive)board();else MOVES.act.sit();return}
+  if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)ACT.down('k');return}
   // Space again in the air: fly (a wall you can run on or climb comes first)
   if(e.code==='Space'&&!e.repeat&&!walk.fly&&!walk.onG&&!walk.ride&&!walk.boat&&!walk.drive&&!PK.wall()&&!PK.on()){e.preventDefault();walk.spPrev=true;setFly(true);return}
   if(e.code==='KeyG'&&!e.repeat)board();if(walk.ride)return;if(walk.drive){if(e.code==='KeyF'&&!e.repeat)board();walk.keys[e.code]=true;if(/^Arrow|^Space$/.test(e.code))e.preventDefault();return}if(walk.boat&&e.code==='KeyF'&&!e.repeat){walk.boat=null;ask('');walk.onG=true}if(walk.boat)return;
   if(e.code==='KeyF'&&!e.repeat){if(!(self.DRIVE&&DRIVE.board()))setFly(!walk.fly)}
   walk.keys[e.code]=true;if(/^Arrow|^Space$|^Alt/.test(e.code))e.preventDefault()});
-addEventListener('keyup',e=>{walk.keys[e.code]=false;if(walk.on&&/^(Space|AltLeft|AltRight)$/.test(e.code))e.preventDefault()});
+addEventListener('keyup',e=>{walk.keys[e.code]=false;if(e.code==='KeyE')ACT.up('k');if(walk.on&&/^(Space|AltLeft|AltRight)$/.test(e.code))e.preventDefault()});
 addEventListener('blur',()=>{walk.keys={}});
 const joy=$('#joy'),knob=$('#knob');
 const joyMove=e=>{const r=joy.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2),m=Math.hypot(x,y),f=m>1?1/m:1;
@@ -5276,7 +5337,7 @@ joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);joyMov
 joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture(e.pointerId))joyMove(e)});
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 {let jid=null;
- addEventListener('pointerdown',e=>{if(!walk.on||walk.drive||walk.pause||e.pointerType!=='touch'||jid!==null||e.clientX>innerWidth*.45||e.target!==cv&&!joy.contains(e.target))return;
+ addEventListener('pointerdown',e=>{if(!walk.on||walk.pause||e.pointerType!=='touch'||jid!==null||e.clientX>innerWidth*.45||e.target!==cv&&!joy.contains(e.target))return;
    jid=e.pointerId;const r=joy.getBoundingClientRect(),w=r.width/2,h=r.height/2;joy.style.left=Math.max(8,Math.min(innerWidth*.45-w,e.clientX-w))+'px';joy.style.top=Math.max(8,Math.min(innerHeight-2*h-8,e.clientY-h))+'px';joy.style.bottom='auto';
    e.stopPropagation();e.preventDefault();joyMove(e)},true);
  addEventListener('pointermove',e=>{if(e.pointerId===jid){e.stopPropagation();joyMove(e);knob.style.background=Math.hypot(walk.joy.x,walk.joy.y)>.92?'var(--red)':''}},true);
@@ -5874,8 +5935,8 @@ Promise.all([getJSON('data/md.json?v=2'),getImg('data/land.png?v=3'),getGLB('ass
 // Shown once per device after the first Play (localStorage mdTut) and from Controls in the pause menu. The game runs on behind it.
 {
 const TUT=self.TUT={},D=document,B=D.body,T=matchMedia('(pointer:coarse)').matches,K=k=>'<kbd>'+k+'</kbd>';
-const ROWS=T?[['Left side','Move'],['Drag','Look'],['Flick up','Jump, twice to fly'],['Double tap','Hit, or land'],['Yellow dot','Menu']]
- :[[K('W')+K('A')+K('S')+K('D'),'Move'],[K('Shift'),'Run'],[K('Space'),'Jump, twice to fly'],[K('E'),'Get in, sit, land'],['Click','Hit'],['Drag','Look'],[K('Esc'),'Menu']];
+const ROWS=T?[['Left side','Move'],['Drag','Look'],['Flick up','Jump, twice to fly'],['Round button','Hit, hold to kick, get in'],['Yellow dot','Menu']]
+ :[[K('W')+K('A')+K('S')+K('D'),'Move'],[K('Shift'),'Run'],[K('Space'),'Jump, twice to fly'],[K('E'),'Hit, hold to kick'],[K('E'),'Get in, land'],[K('X'),'Sit'],['Drag','Look'],[K('Esc'),'Menu']];
 const st=D.createElement('style');st.textContent=`
 #tut{position:fixed;z-index:6;left:max(20px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));padding:14px 16px;color:var(--ink);background:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font:800 16px/1 var(--ft)}
 #tut[hidden]{display:none}#tut dl{display:grid;grid-template-columns:auto auto;gap:9px 16px;align-items:center;margin:0 0 14px}#tut dt{display:flex;gap:3px}#tut dd{margin:0}

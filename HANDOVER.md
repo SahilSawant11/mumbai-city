@@ -19,7 +19,7 @@ Start here when picking the game up again (Sahil, or Claude Code). Deeper histor
 - `blender/md.sh` — the build order. Each `patch_*.py` adds one feature to the page; later ones run on top of earlier ones.
 - `blender/real_*.js` — feature code put into the page:
   - world: `real_crowd` (NPCs), `real_walk`, `real_street`, `real_deco`, `real_roofs`, `real_infill`, `real_grounds`, `real_south`, `real_leaf`, `real_lux` (X1–X3 cars), `real_fire` (fireworks), `real_amb` (city sound)
-  - player: `real_anim` (mocap blend), `real_moves` (fight/sit/hug poses), `real_rag` (ragdolls), `real_parkour`, `real_feel` (game feel), `real_drive` + `real_cabin` (driving, driver's seat), `real_physics`, `real_wings` + `real_afterglow` (creator wings)
+  - player: `real_anim` (mocap blend), `real_moves` (fight/sit/hug poses), `real_rag` (ragdolls), `real_parkour`, `real_feel` (game feel), `real_act` (E / phone action button, stick driving), `real_drive` + `real_cabin` (driving, driver's seat), `real_physics`, `real_wings` + `real_afterglow` (creator wings)
   - online: `real_net` (multiplayer), `real_social` (chat, tags, profiles, sign-in), `real_voice` (proximity voice, peer-to-peer), `real_match`
   - UI: `real_store`, `real_carshop`, `real_fit` (outfits), `real_map` (minimap), `real_tut` (tutorial)
 - `blender/*_build.py` — asset builders (cars, bodies, basics, Icarus/creator look). `assets/real/` — built models and textures.
