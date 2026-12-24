@@ -33,7 +33,8 @@ def box(r,a,z0,z1,wr,wt,h):     # upright box at polar r, a: wr deep, wt wide
     for k in range(4): m=(k+1)%4; face([(*q[k],z0),(*q[m],z0),(*q[m],z1),(*q[k],z1)],h)
     face([(*p,z1) for p in q],h)
 BEI,BEI2,CON,DRK=0xd9c6a2,0xc9b48f,0xb3aca2,0x55555c; STL,RIB,COL=0x6b7a8e,0x444c58,0x64768e; FAB=0xeee2c6; GRI,SLA=0xb5652f,0x9aa7b4
-SEAT=[0x2257b4,0x1f4fa8,0x2a62c4]; SH=[0xe9e6de,0x2f6fd0,0xe0a93c,0xc8483a,0x272b36,0x5f8f6a]
+SEAT=[0x2b4c80,0x27477a,0x30558c]; SEATG=[0x3b6e47,0x37683f]; SEATY=[0x80868d,0x777d85]  # bucket seats in blue, green and grey, the green ones in a wave (2011 rebuild)
+SH=[0xe9e6de,0x2f6fd0,0xe0a93c,0xc8483a,0x272b36,0x5f8f6a]
 TALL=[(55,151),(221,347)]; LOW=[(151,221),(347,415)]
 def rows(a0,a1,r,z,n,tr,rh,gaps,aisle=8):
     for i in range(n):
@@ -42,21 +43,22 @@ def rows(a0,a1,r,z,n,tr,rh,gaps,aisle=8):
             a,b=a0+(a1-a0)*k/m,a0+(a1-a0)*(k+1)/m
             if any(g0<b%360 and a%360<g1 for g0,g1 in gaps): continue
             e=.28 if k%(aisle//2)==0 else .0
-            face([el(r0+tr*.4,a+e,z0+.12),el(r0+tr*.4,b,z0+.12),el(r0+tr*.85,b,z0+rh*1.45),el(r0+tr*.85,a+e,z0+rh*1.45)],random.choice(SEAT),.08)
-# ---- field: mown squares, square with nine strips, 30-yard line, rope
+            w=math.sin(R(a)*6+z0*.22); sc=random.choice(SEATG if w>.55 else SEATY if w<-.6 else SEAT)
+            face([el(r0+tr*.4,a+e,z0+.12),el(r0+tr*.4,b,z0+.12),el(r0+tr*.85,b,z0+rh*1.45),el(r0+tr*.85,a+e,z0+rh*1.45)],sc,.05)
+# ---- field: long mown stripes (the page shades them, blender/patch_wankhede.py), square with nine strips, 30-yard line, rope
 G=[0x5c8f3e,0x68994a,0x74a455]; S=8.7
 for i in range(-8,8):
     for j in range(-8,8):
         x0,x1,y0,y1=i*S,(i+1)*S,j*S,(j+1)*S; q=[]
         for x,y in ((x0,y0),(x1,y0),(x1,y1),(x0,y1)): l=math.hypot(x,y); f=min(1,70.4/l) if l else 1; q.append((x*f,y*f,.25))
-        if min(math.hypot(x,y) for x in (x0,x1) for y in (y0,y1))<70.4: face(q,G[(i%2)+(j%2)],.03)
+        if min(math.hypot(x,y) for x in (x0,x1) for y in (y0,y1))<70.4: face(q,[0x4f8236,0x5b8d40][i%2],.012)
 band(0,360,66,.22,71.4,.22,G[0],3); band(0,360,67.8,.30,68.15,.36,0xece8dc,3)
 for k in range(-4,5):
     x=k*3.1; face([(x-1.45,-11.2,.29),(x+1.45,-11.2,.29),(x+1.45,11.2,.29),(x-1.45,11.2,.29)],0xcdb589 if k in(0,-2,3) else 0x9b9a5c)
 for y in (-8.84,8.84,-10.06,10.06): face([(-1.4,y-.04,.31),(1.4,y-.04,.31),(1.4,y+.04,.31),(-1.4,y+.04,.31)],0xece8dc)
 for k in range(72):
     a=5*k; cy=10.06*(1 if a<180 else -1); f=lambda r,t:(math.cos(R(t))*r,math.sin(R(t))*r+cy,.31); face([f(27.3,a),f(27.3,a+2),f(27.7,a+2),f(27.7,a)],0xece8dc)
-AD=[0x1c3f8c,0xe6e0d2,0xb8322c,0x20242e,0x1f7fb8,0xd8a636]; band(0,360,70.9,.2,70.9,1.25,lambda k:AD[(k//4)%6],2); band(0,360,70.9,1.25,71.5,1.5,CON,4)
+AD=[0x1c3f8c,0xe6e0d2,0xb8322c,0x20242e,0x1f7fb8,0xd8a636]; band(0,360,70.9,.2,70.9,1.25,0x15181d,2)  # LED boards: dark frame, the lit picture is drawn by the page; band(0,360,70.9,1.25,71.5,1.5,CON,4)
 # ---- lower and middle tiers all the way round; sight screens and glass boxes behind the bowler at both ends
 SCR=[(81,99),(261,279)]; MED=[(77,103),(257,283)]
 for a0,a1 in TALL+LOW: rows(a0,a1,71.5,1.5,13,.88,.40,SCR); rows(a0+.5,a1-.5,82.5,9.6,10,.95,.52,MED)

@@ -39,6 +39,7 @@ Start here when picking the game up again (Sahil, or Claude Code). Deeper histor
 - PR 61: lighter traffic, both directions equally busy.
 - PR 62: graphics tiers for every platform and one 60 fps governor (details below).
 - PR 63: one action key. E taps punch (jab, cross, hook), hold kicks; next to a car, train or ferry it gets you in, inside it gets you out, flying it lands. F still gets in; R, T and the click no longer fight; X sits, H hugs. Phones: one round action button bottom right that says what it will do (Hit, Drive, Board, Out, Land); screen taps no longer fight; cars drive with the same floating stick (up go, down brake/reverse, sideways steer) plus Drift and View. `blender/real_act.js` + `patch_act.py`, last step of `md.sh`.
+- Wankhede inside (Sahil picked option B, "Match night"): match nights 6:30 to 11 pm on the game clock. Stands fill from 5 pm; striped grass, crowd in real kit colours, seats in blue, green and grey, LED boards with made-up sponsors, live score on both big screens (made-up teams), LED floodlight glare, faint beams (half on phones, none on low), crowd roar near the ground. Other times: covers on, empty stands, no players, dark boards. `blender/real_wankhede.js` + `patch_wankhede.py` (last in `md.sh`), colours in `blender/wankhede.py`. Options page with before/after frames: https://claude.ai/artifact/M6jtGL6Zxub9wQhdYHr1K3. Not done: ground staff on empty days, stumps still show through the covers.
 
 ## In progress
 Nothing open on GitHub as of 24 Dec, 10:50 PM IST. Everything from tonight (PRs 51–63) is on main. Neither PR 62 nor 63 has been tried on a real device yet: check `?fps` and the phone controls on the Windows laptop, a Mac, an iPhone and an Android.
@@ -59,7 +60,6 @@ Nothing open on GitHub as of 24 Dec, 10:50 PM IST. Everything from tonight (PRs 
 - Her fuller build and navy bikini.
 - A minimalist premium outfit lineup.
 - A deeper Marine Drive sea edge.
-- A realistic Wankhede interior.
 
 ## Sahil's own steps
 1. `cd server && npx wrangler deploy` so other players see the wings and the free store.
