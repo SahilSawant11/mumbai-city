@@ -381,7 +381,7 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
 <script>
 // ---- new look (blender/patch_newlook.py): the loading wall, made first thing so its pictures load before the city data
 {const D=document,B=D.body,ph=matchMedia('(max-width:700px)').matches;
- const TIPS=['High tide comes at 9 am and 9 pm. Sit on the sea wall then and the spray reaches you.',
+ const TIPS=['High tide comes at 1 pm and 1 am. Sit on the sea wall then and the spray reaches you.',
   'Stand still for a few seconds and the camera drifts off to show you the city.',
   'Jump twice to fly. Fly high enough and you can zoom out to the whole Earth.',
   'The crowd fights back. Pick your fights.',
@@ -594,11 +594,13 @@ vec3 swell(vec2 p){vec2 d0=uWnd.xy,d1=vec2(d0.x*.94-d0.y*.34,d0.x*.34+d0.y*.94),
  return sw1(p,d0,.55*a,.1745,1.3083,0.)+sw1(p,d1,.30*a,.2992,1.7124,1.7)+sw1(p,d2,.15*a,.5027,2.2195,4.1);}`;
 const swellH=(x,z,t)=>{const W=U.uWnd.value,a=.08+.55*W.z,X=W.x,Z=W.y;let h=0;
   for(const[dx,dz,A,k,w,o]of[[X,Z,.55,.1745,1.3083,0],[X*.94-Z*.34,X*.34+Z*.94,.30,.2992,1.7124,1.7],[X*.88+Z*.47,Z*.88-X*.47,.15,.5027,2.2195,4.1]]){const c=.5+.5*Math.cos(k*(dx*x+dz*z)-w*t+o);h+=A*a*(2*c*c-.75)}return h};
-// tide: 0.55 m either way, high at 9 am and 9 pm on the game clock. ?tide=high|low|metres holds it
+// tide: 0.55 m either way, high at 1 am and 1 pm, low at 7 am and 7 pm (dusk) on the game clock (blender/patch_edge.py). ?tide=high|low|metres holds it
+U.uEdge={value:new THREE.DataTexture(new Uint8Array(4),1,1)};U.uEdgeB={value:new THREE.Vector4(0,0,1,1)};
 const SEA={R:LITE?170:280,N:LITE?72:120,tideObjs:[],rough:/[?&]rough\b/.test(location.search),tide:null};
 {const q=location.search.match(/[?&]tide=([a-z0-9.-]+)/);if(q)SEA.tide=q[1]==='high'?.55:q[1]==='low'?-.55:Math.max(-.55,Math.min(.55,+q[1]||0))}
-const tideAt=h=>SEA.tide!=null?SEA.tide:.55*Math.cos((h-9)*Math.PI/6);
-const SEAF=`uniform vec3 uSun,uSunCol,uZen,uFog;uniform float uNight,uFogD,uT;uniform sampler2D uTex,uTex2;uniform vec4 uB,uB2;uniform vec4 uWnd,uSeaC;uniform vec3 uAmb;varying vec3 vW;
+const tideAt=h=>SEA.tide!=null?SEA.tide:.55*Math.cos((h-13)*Math.PI/6);
+const SEAF=`uniform sampler2D uEdge;uniform vec4 uEdgeB;float mdK(vec2 p){vec2 u=(p-uEdgeB.xy)/uEdgeB.zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;return texture2D(uEdge,u).r;}
+uniform vec3 uSun,uSunCol,uZen,uFog;uniform float uNight,uFogD,uT;uniform sampler2D uTex,uTex2;uniform vec4 uB,uB2;uniform vec4 uWnd,uSeaC;uniform vec3 uAmb;varying vec3 vW;
 #ifdef NEAR
 varying float vSf;
 #endif
@@ -628,7 +630,7 @@ for(int i=0;i<8;i++){float an=float(i)*.7854+.4,r=mod(float(i),2.)<.5?5.:11.;sh=
  vec2 fl=uWnd.xy*uT*.35;float m1=vn(vW.xz*.42-fl),m2=vn(vW.xz*1.3+fl*1.7+5.),eg=smoothstep(.12,.5,c0)*fd;
  float fm=smoothstep(.25,.8,sh)*fd*smoothstep(.62,.92,m1*.55+m2*.35+smoothstep(-.3,.9,hn)*.45+eg*.5-.25*(1.-uWnd.z))+eg*.65;
  fm+=smoothstep(.8,1.,hn)*smoothstep(.55,1.,uWnd.z)*smoothstep(.55,.8,m2)*fd*.8;
- vec3 fc=uAmb*.95+uSunCol*.55*clamp(uSun.y*2.+.15,0.,1.)+vec3(1.,.62,.28)*.06*uNight;c=mix(c,fc,clamp(fm,0.,1.)*.88);}
+ vec3 fc=uAmb*.95+uSunCol*.55*clamp(uSun.y*2.+.15,0.,1.)+vec3(1.,.62,.28)*.06*uNight;c=mix(c,fc,clamp(fm,0.,1.)*.88*(1.-.75*mdK(vW.xz)));c*=1.-.18*mdK(vW.xz);}
 #endif
 gl_FragColor=vec4(LIN(c),1.);}`;
 const seaBig=new THREE.Mesh(new THREE.PlaneGeometry(120000,120000).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:U,vertexShader:VS,fragmentShader:SEAF}));
@@ -1844,7 +1846,7 @@ const build=(C,img)=>{
     g.filter=`blur(${Math.max(1,Math.round(MG*sx*.6))}px)`;g.drawImage(img,(bx-M.x0)/MG,(bz-M.z0)/MG,bW/MG,bH/MG,0,0,TW,TH);g.filter='none';
     const id=g.getImageData(0,0,TW,TH),p=id.data;
     for(let i=0;i<p.length;i+=4){const a=p[i];p[i]=112;p[i+1]=100;p[i+2]=94;p[i+3]=a}
-    g.putImageData(id,0,0);g.globalCompositeOperation='source-atop';
+    g.putImageData(id,0,0);{const w=C.wall||[],n=w.length/2;if(n>2){const N=[];for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=w[2*b]-w[2*a],dz=w[2*b+1]-w[2*a+1],L=Math.hypot(dx,dz)||1;let nx=dz/L,nz=-dx/L;if(nx>0){nx=-nx;nz=-nz}N.push([w[2*i],w[2*i+1],nx,nz])}g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.beginPath();N.forEach(([x,z],i)=>{const X=(x-bx)*sx,Y=(z-bz)*sz;i?g.lineTo(X,Y):g.moveTo(X,Y)});for(let i=n-1;i>=0;i--){const[x,z,nx,nz]=N[i];g.lineTo((x+nx*60-bx)*sx,(z+nz*60-bz)*sz)}g.closePath();g.fill()}}g.globalCompositeOperation='source-atop';
     const path=(f,close)=>{g.beginPath();for(let i=0;i<f.length;i+=2){const X=(f[i]-bx)*sx,Y=(f[i+1]-bz)*sz;i?g.lineTo(X,Y):g.moveTo(X,Y)}if(close)g.closePath()};
     {const f=C.areas.sand[0];g.lineCap=g.lineJoin='round';g.strokeStyle='#c9a979';g.lineWidth=46*sx;const e=f.slice(2*(f.length/2-11));path(e.concat(f.slice(0,6)));g.stroke()}
     [['green','#3f5a3a'],['pitch','#587c46'],['sand','#c9a979'],['water','#2a3a55']].forEach(([k,c])=>{g.fillStyle=c;(C.areas[k]||[]).forEach(f=>{path(f,1);g.fill()})});
@@ -1853,7 +1855,7 @@ const build=(C,img)=>{
       g.strokeStyle=c;g.lineWidth=Math.max(1,w*sx);(C.roads[k]||[]).forEach(l=>{g.lineWidth=Math.max(1,(l.w||w)*sx);path(l);g.stroke()})});
     g.strokeStyle='#2c2428';g.lineWidth=Math.max(1,6*sx);C.rail.forEach(l=>{path(l);g.stroke()});
     const t=new THREE.CanvasTexture(gc);t.anisotropy=ren.capabilities.getMaxAnisotropy();return t};
-  U.uTex.value=paint(M.x0,M.z0,WX,WZ,LITE?1024:2048);U.uB.value.set(M.x0,M.z0,WX,WZ);
+  U.uTex.value=paint(M.x0,M.z0,WX,WZ,LITE?1024:2048);U.uB.value.set(M.x0,M.z0,WX,WZ);{const w=C.wall||[],n=w.length/2;if(n>44){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,w[2*i]);x1=Math.max(x1,w[2*i]);z0=Math.min(z0,w[2*i+1]);z1=Math.max(z1,w[2*i+1])}x0-=200;z0-=200;x1+=200;z1+=200;const TW=256,TH=Math.ceil(TW*(z1-z0)/(x1-x0)),cv=document.createElement('canvas');cv.width=TW;cv.height=TH;const g=cv.getContext('2d'),k=TW/(x1-x0);g.fillStyle='#000';g.fillRect(0,0,TW,TH);g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';g.strokeStyle='rgba(255,255,255,.17)';for(const m of[40,90,140,190,240,300]){g.lineWidth=m*k;g.beginPath();for(let i=20;i<n-20;i++){const X=(w[2*i]-x0)*k,Y=(w[2*i+1]-z0)*k;i>20?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke()}const t=new THREE.CanvasTexture(cv);t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.LinearFilter;U.uEdge.value=t;U.uEdgeB.value.set(x0,z0,x1-x0,z1-z0)}}
   if(M.core){const[c0,c1,c2,c3]=M.core;U.uTex2.value=paint(c0,c1,c2,c3,(LITE?1024:Math.min(3072,ren.capabilities.maxTextureSize)));U.uB2.value.set(c0,c1,c2,c3);if(M.core2){const A=U.uTex2.value,[d0,d1,d2,d3]=M.core2,B=paint(d0,d1,d2,d3,(LITE?1024:Math.min(3072,ren.capabilities.maxTextureSize)));let on=0;extra.push(()=>{const w=cam.position.z<-5200?1:0;if(w!==on){on=w;U.uTex2.value=w?B:A;U.uB2.value.set(...(w?M.core2:M.core))}})}}
   // Cricket ovals: the biggest circles that fit on each maidan and gymkhana ground, clear of buildings and roads. Read by the ground shader and by real_match.js
   const OVALS=[];{const X0=-450,X1=2050,Z0=1700,Z1=5600,inP=(q,x,z)=>{let r=false;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)if((q[i+1]>z)!==(q[j+1]>z)&&x<(q[j]-q[i])*(z-q[i+1])/(q[j+1]-q[i+1])+q[i])r=!r;return r},area=q=>{let a=0;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)a+=q[j]*q[i+1]-q[i]*q[j+1];return Math.abs(a)/2},
