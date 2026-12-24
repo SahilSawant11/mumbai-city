@@ -111,4 +111,23 @@ R("if(k.zz>18&&((x-cx)*cam.matrixWorld.elements[8]+(z-cz)*cam.matrixWorld.elemen
 R("if(n<NL&&k.w2>16&&(x-cx)*cam.matrixWorld.elements[8]+(z-cz)*cam.matrixWorld.elements[10]>0){k.far=true;k.w2=0}","if(n<NL&&k.w2>16&&carHid(x,z,260)){k.far=true;k.w2=0}")
 R("if(n<NL&&!k.far&&(!k.seen||d2>340*340))k.far=true;","if(n<NL&&!k.far&&(!k.seen||d2>340*340&&carHid(x,z,520)))k.far=true;")
 
+# ---- lighter traffic (Dec 2026): every car drives the streets round the player, so around Marine Lines and the promenade the roads
+# were packed (about 60 cars within 200 m at the evening peak). The busiest hour now puts a bit over half as many on the road.
+R("let carF=0,simT=0,carAll=1;","let carF=0,simT=0,carAll=1;const CAR_SHARE=.38;   // share of the cars on the road at the busiest hour")
+R("const cL=Math.round(NL*Math.max(.12,LIFE.c)),","const cL=Math.round(Math.min(NL,cars.length)*Math.max(.12,LIFE.c)*CAR_SHARE),")
+
+# ---- both directions equally busy: most cars came back close behind you already driving away, so wherever you looked the lane going
+# away was full and the oncoming one thin. Now cars come back heading towards you (out of view, or 250-430 m ahead), pass you and drive
+# on; cars driving off into the distance leave at 420 m instead of 520 m.
+R("carPts.userData.local=(k,x,z,first)=>{const A=GR.get(Math.floor(x/100+(Math.random()-.5)*6)+','+Math.floor(z/100+(Math.random()-.5)*6));",
+  "carPts.userData.local=(k,x,z,first)=>{const A=GR.get(Math.floor(x/100+(Math.random()-.5)*9)+','+Math.floor(z/100+(Math.random()-.5)*9));")
+R("if(d>310||d<(first?14:60)||!first&&!carHid(X,Z,250))return;const dr=c.l.one?1:Math.random()<.5?1:-1,",
+  """if(d>(first?310:430)||d<(first?14:60)||!first&&!carHid(X,Z,250))return;const dr=c.l.one?1:Math.random()<.5?1:-1,""")
+R("const dr=c.l.one?1:Math.random()<.5?1:-1,of=off(c);if(!free(c,of,dr,at,k)",
+  """const dr=c.l.one?1:Math.random()<.5?1:-1,of=off(c);
+     if(!first){let i=1;while(i<c.cum.length-1&&c.cum[i]<at)i++;const tx=(c.l[2*i]-c.l[2*i-2])*dr,tz=(c.l[2*i+1]-c.l[2*i-1])*dr,ap=(tx*(x-X)+tz*(z-Z))/((Math.hypot(tx,tz)||1)*(d||1));
+       if(ap<.2&&(d>310||Math.random()<.85))return}   // cars start heading towards you, so they pass you and both directions fill evenly
+     if(!free(c,of,dr,at,k)""")
+R("d2>340*340&&carHid(x,z,520)","d2>340*340&&carHid(x,z,420)")
+
 open(P,'w').write(s); print('patch_life ok',len(s))
