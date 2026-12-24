@@ -4560,7 +4560,7 @@ const PK=(()=>{
 const NET_URL='wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev';
 const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||NET_URL;
   if(!base||Q.has('solo')||!THREE.SkeletonUtils||!window.WebSocket)return null;
-  const lite=typeof LITE!=='undefined'&&LITE,MAXA=lite?6:12,SHA=lite?2:4,FAR=lite?160:260,DELAY=.12,SIZE=48,SAY=6,
+  const lite=typeof LITE!=='undefined'&&LITE,MAXA=lite?6:12,SHA=lite?2:4,FAR=lite?160:260,DELAY=.25,SIZE=48,SAY=6,
     CLIPS=['Idle','Walk','Run','Jump','Swing','Hover','Fly'],COL=[0xff7a59,0x4fc3f7,0x9ccc65,0xffd54f,0xba68c8,0x4db6ac,0xf06292,0xff9e40];
   let ws=null,me=0,wait=1,retryAt=0,sendT=0;
   // phones (LITE): join the room a few seconds after you start roaming, and build other players' avatars one at a time,
@@ -4659,7 +4659,11 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
       else if(m.t==='authed'&&!m.ok)SOCIAL.note('Couldn\'t confirm your sign-in, so others see you as a guest.');
       else if(m.t==='err'&&m.why==='slow')SOCIAL.note('Slow down a little, then try again.')};
     w.onclose=()=>{if(ws!==w)return;ws=null;me=0;clear();VOICE.reset();retryAt=performance.now()+wait*1000;wait=Math.min(30,wait*2)};w.onerror=()=>{}};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&ws){const w=ws;ws=null;me=0;clear();VOICE.reset();wait=1;retryAt=0;try{w.close()}catch(_){}}});
+  // leave the room (and come back straight away when you return, no growing wait)
+  const roomLeave=()=>{const w=ws;ws=null;me=0;clear();VOICE.reset();wait=1;retryAt=0;try{w.close()}catch(_){}};
+  let lastIn=performance.now(),menuAt=0;['keydown','pointerdown','pointermove','touchstart','wheel'].forEach(e=>addEventListener(e,()=>{lastIn=performance.now()},{passive:true,capture:true}));
+  const away=now=>{const menu=walk.pause||document.body.classList.contains('mapopen');if(!menu)menuAt=0;else if(!menuAt)menuAt=now;if(typeof VOICE!=='undefined'&&VOICE&&VOICE.on)return false;return now-lastIn>120000||(menuAt>0&&now-menuAt>30000)};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&ws)roomLeave()});
   Object.assign(SOCIAL.hooks,{send:tx,me:()=>me,col:()=>COL[me%COL.length],room:()=>room,list:()=>[...P.values()].filter(p=>p.snaps.length),changed:intro});
   // tap a player (or their tag) to open their card; on a computer this comes before the click that locks the mouse
   const near=[],pv3=new THREE.Vector3();
@@ -4685,8 +4689,8 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     if(c.rope){a.root.updateMatrixWorld(true);a.hand?a.hand.getWorldPosition(v1):v1.set(c.x,c.y+2.1,c.z);v2.set(c.ax,c.ay,c.az).sub(v1);const l=v2.length();a.rope.visible=l>.1;a.rope.position.copy(v1);a.rope.quaternion.setFromUnitVectors(UPv,v2.normalize());a.rope.scale.set(1,l,1)}else a.rope.visible=false;if(self.DRIVE)DRIVE.them(p,c,dt)};
   const hide=p=>{if(p.av){p.av.root.visible=false;p.av.rope.visible=false;p.av.tag.visible=p.av.bub.visible=false}};
   const step=dt=>{const now=performance.now(),rt=now/1000-DELAY,c=cam.position;if(!walk.started)return;
-    if(!t0)t0=now;if(!ws&&!document.hidden&&now>=retryAt&&(!lite||now-t0>6000))connect();
-    if(ws&&ws.readyState===1&&walk.on&&HA.m&&now-sendT>=100){sendT=now;pack();if(!sameAsLast()||now-lastSent>=1000){lastSent=now;lastB.set(new Uint8Array(buf));ws.send(buf)}}
+    if(!t0)t0=now;const aw=away(now);if(ws&&aw)roomLeave();if(!ws&&!aw&&!document.hidden&&now>=retryAt&&(!lite||now-t0>6000))connect();
+    if(ws&&ws.readyState===1&&walk.on&&HA.m&&now-sendT>=200){sendT=now;pack();if(!sameAsLast()||now-lastSent>=1000){lastSent=now;lastB.set(new Uint8Array(buf));ws.send(buf)}}
     near.length=0;for(const p of P.values()){if(!p.snaps.length||now/1000-p.last>3||SOCIAL.blocked(p.id)){hide(p);continue}sample(p,rt);p.d2=(p.cur.x-c.x)**2+(p.cur.z-c.z)**2;if(p.d2<FAR*FAR)near.push(p);else hide(p)}
     near.sort((a,b)=>a.d2-b.d2);near.forEach((p,i)=>{if(i>=MAXA||(!p.av&&(lite&&now-lastAv<1500||!(lastAv=now,mkAv(p))))){hide(p);return}pose(p,Math.min(dt,.1),now/1000)});
     // your own bubble, above your hero
