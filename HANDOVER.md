@@ -37,10 +37,11 @@ Start here when picking the game up again (Sahil, or Claude Code). Deeper histor
 - PR 59: steady street-lamp reflections on the wet road.
 - PR 60: Afterglow wings move with you.
 - PR 61: lighter traffic, both directions equally busy.
+- PR 62: graphics tiers for every platform and one 60 fps governor (details below).
+- PR 63: one action key. E taps punch (jab, cross, hook), hold kicks; next to a car, train or ferry it gets you in, inside it gets you out, flying it lands. F still gets in; R, T and the click no longer fight; X sits, H hugs. Phones: one round action button bottom right that says what it will do (Hit, Drive, Board, Out, Land); screen taps no longer fight; cars drive with the same floating stick (up go, down brake/reverse, sideways steer) plus Drift and View. `blender/real_act.js` + `patch_act.py`, last step of `md.sh`.
 
-## In progress tonight (merge to main when each is done, Sahil said so on 24 Dec)
-- **E-key fighting**: one action key — E fights, gets in cars and lands; phone action button and stick driving. Branch `fight-on-e`, no PR yet (still being worked on).
-- **Performance pass for every platform**: done, see "Speed and quality tiers" below (`blender/patch_tiers.py`).
+## In progress
+Nothing open on GitHub as of 24 Dec, 10:50 PM IST. Everything from tonight (PRs 51–63) is on main. Neither PR 62 nor 63 has been tried on a real device yet: check `?fps` and the phone controls on the Windows laptop, a Mac, an iPhone and an Android.
 
 ## Speed and quality tiers (24 Dec, `blender/patch_tiers.py`, runs last in `md.sh`)
 - Why it was slow on the Windows laptop: every computer got the full build at up to 2x pixels whatever its GPU, the slow-down fallback only shrank the 3D picture (the heavy last screen pass with outlines, reflections, corner shading, mist and glow stayed full size), and laptops with two GPUs ran the game on the weak one.

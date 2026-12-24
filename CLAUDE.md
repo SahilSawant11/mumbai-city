@@ -15,6 +15,6 @@ Free-roam multiplayer browser game in real South Mumbai at dusk (Three.js r128, 
 ## Build
 - `marine-drive.html` is generated: edit `blender/patch_*.py` and `blender/real_*.js`, then run `./blender/md.sh` (build order lives there). Never hand-edit the HTML.
 - `./blender/md_dist.sh` packs `dist/marine-drive` (what Vercel serves; `vercel.json` runs both scripts).
-- Local: `python3 -m http.server 8765 --bind 127.0.0.1`, open `/marine-drive.html`. `?fps` shows the frame rate, `?lite` the phone build, `?solo` turns multiplayer off.
+- Local: `python3 -m http.server 8765 --bind 127.0.0.1`, open `/marine-drive.html`. `?fps` shows the frame rate, `?q=0..3` forces a graphics tier (`?lite` the phone build), `?solo` turns multiplayer off.
 - Room server: `server/` (Cloudflare Worker `mumbai-dusk-rooms`), deployed by hand with `cd server && npx wrangler deploy`.
 - Syntax-check every inline script of the built page before committing.
