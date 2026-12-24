@@ -2,9 +2,9 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Marine Drive"><meta name="theme-color" content="#0f1626">
-<title>Marine Drive, Mumbai</title>
-<meta name="claude:search" content="Walk and fly around a realistic Marine Drive, Mumbai, in the browser.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Afterglow"><meta name="theme-color" content="#0f1626">
+<title>Afterglow</title>
+<meta name="claude:search" content="Afterglow: walk, drive and fly around a realistic Marine Drive, Mumbai, at dusk, in the browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;700;800&family=Teko:wght@600&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -307,6 +307,8 @@ body.lk-loading #hud,body.lk-loading #cred{visibility:hidden}
 /* loading: a wall of panels */
 #lk-load{position:fixed;inset:0;z-index:6;background:#0f1626;transition:opacity .6s}
 #lk-load.out{opacity:0;pointer-events:none}
+#lk-load .nm{position:absolute;z-index:1;left:max(48px,env(safe-area-inset-left));top:max(36px,env(safe-area-inset-top));margin:0;font:600 72px/1 var(--fh,Teko,sans-serif);letter-spacing:.04em;color:#f3ece0;text-shadow:0 2px 24px rgba(15,22,38,.7)}
+@media (max-width:700px){#lk-load .nm{left:24px;font-size:54px}}
 #lk-load .wall{position:absolute;inset:0;display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px}
 #lk-load .wall img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;background:#3a4458}
 #lk-load .wall img:first-child{grid-row:span 2}
@@ -388,7 +390,7 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
   'Add ?room= and a name to the link to play in your own room with friends.'];
  const L=D.createElement('div');L.id='lk-load';L.setAttribute('role','status');
  const pics=[0,1,2,3,4].sort(()=>Math.random()-.5).slice(0,ph?3:5);
- L.innerHTML='<div class="wall">'+pics.map(i=>'<img alt="" decoding="async" fetchpriority="high" src="assets/look/s'+i+'.jpg">').join('')+'</div>'+
+ L.innerHTML='<p class="nm">AFTERGLOW</p><div class="wall">'+pics.map(i=>'<img alt="" decoding="async" fetchpriority="high" src="assets/look/s'+i+'.jpg">').join('')+'</div>'+
   '<div class="band"><p class="tip"><b>DID YOU KNOW</b></p><p class="st"><span>Loading the city</span><i aria-hidden="true"></i></p></div>';
  L.querySelector('.tip').append(TIPS[Math.floor(Math.random()*TIPS.length)]);
  B.append(L);B.classList.add('lk-loading');
@@ -401,7 +403,7 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
 
 <canvas id="c"></canvas>
 <div id="labs"></div><div id="cut" aria-hidden="true"></div><div id="idl" aria-hidden="true"><b lang="mr"></b><span></span><small></small></div>
-<div id="hud"><h1 class="logo"><span lang="mr">मरीन ड्राइव्ह</span>Marine Drive</h1><p class="tag">Mumbai at dusk</p>
+<div id="hud"><h1 class="logo">Afterglow</h1><p class="tag">Marine Drive, Mumbai</p>
 <div class="row"><button id="walk" class="go">Play</button><button id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div>
 <p id="cred"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
 <div id="msg">Loading Marine Drive…</div>
@@ -455,7 +457,7 @@ const halfSky=t=>{const I=t.image,W=I.width,w=W>>1,h=I.height>>1,D=I.data,k=D.le
 let ren;try{const o={alpha:false,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'default'},gl=cv.getContext('webgl2',o);if(!gl)throw Error('no WebGL 2');
   // phones: report a 1024 px texture limit (2048 brought the iPhone reloads back), so three.js shrinks any image or canvas texture bigger than that before upload (the ground paint is held to 1024 below)
   if(LITE){const gp=gl.getParameter.bind(gl);gl.getParameter=q=>q===gl.MAX_TEXTURE_SIZE?Math.min(1024,gp(q)):gp(q)}
-  ren=new THREE.WebGLRenderer({canvas:cv,context:gl,antialias:false})}catch(e){msg.textContent='This browser or device cannot run Mumbai at dusk. It needs WebGL 2: try the latest Chrome, Safari or Firefox, and check that hardware acceleration is on.';throw e}
+  ren=new THREE.WebGLRenderer({canvas:cv,context:gl,antialias:false})}catch(e){msg.textContent='This browser or device cannot run Afterglow. It needs WebGL 2: try the latest Chrome, Safari or Firefox, and check that hardware acceleration is on.';throw e}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(document.getElementById('lost'))return;const d=document.createElement('div');d.id='lost';d.style.cssText='position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#2a1c48;color:#fff;font:700 18px/1.35 Mukta,system-ui,sans-serif';const p=document.createElement('p');p.style.margin='0';p.style.maxWidth='340px';p.textContent='The 3D view stopped, usually because the phone ran low on memory.';const b=document.createElement('button');b.className='go';b.textContent='Reload';b.onclick=()=>location.reload();d.append(p,b);document.body.append(d)});
 const LOWQ=(()=>{const q=location.search;if(/[?&]high\b/.test(q))return false;if(/[?&]low\b/.test(q))return true;if(!LITE)return false;const m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if(m&&m<=3||c&&c<=4)return true;try{const g=ren.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),r=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(4|T|G31|G51|G52|G57|G71|G72|G76)|Adreno \(TM\) ([2-5]\d\d|6[0-1]\d)\b|PowerVR/i.test(r))return true}catch(_){}return false})();
 console.log('Quality:',LOWQ?'weak-phone mode':LITE?'phone':'full');
@@ -5763,7 +5765,7 @@ let rzpJs=null;const rzpLoad=()=>rzpJs||(rzpJs=new Promise((ok,no)=>{const e=D.c
   e.onerror=()=>{rzpJs=null;no(new Error('Could not open the payment page. Check your connection.'))};D.head.append(e)}));
 const buy=async it=>{if(PAY.busy)return;PAY.busy=true;PAY.msg='';draw();
   try{const[o]=await Promise.all([api('order',{item:it.id}),rzpLoad()]);
-    await new Promise((done,fail)=>{const r=new Razorpay({key:o.key,order_id:o.order,amount:o.amount,currency:o.currency,name:'Mumbai at dusk',description:it.name+' by '+it.label,theme:{color:'#ffd21f'},
+    await new Promise((done,fail)=>{const r=new Razorpay({key:o.key,order_id:o.order,amount:o.amount,currency:o.currency,name:'Afterglow',description:it.name+' by '+it.label,theme:{color:'#ffd21f'},
       handler:res=>api('verify',{order:res.razorpay_order_id,payment:res.razorpay_payment_id,signature:res.razorpay_signature}).then(v=>{PAY.own=new Set(v.items||[it.id]);done()},fail),
       modal:{ondismiss:()=>fail(Object.assign(new Error(''),{quiet:1}))}});
       r.on('payment.failed',e=>{PAY.msg='That payment didn\'t go through'+(e&&e.error&&e.error.description?': '+e.error.description:'.')+' You can try again.';draw()});

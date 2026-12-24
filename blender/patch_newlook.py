@@ -7,6 +7,7 @@
 #    city, and the loading step with a small spinner. Nothing to press until the city is built; then it fades into the title.
 # 4. Pause menu in the style of Ghost of Tsushima: words only over the live city, no boxes. On a computer it sits on the right,
 #    on phones on the left. The one under the pointer or in focus turns orange and gets a short line.
+# 5. The game is called Afterglow: title, page title, home-screen name and the loading wall.
 import os
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P=ROOT+'/marine-drive.html'; s=open(P).read()
@@ -24,6 +25,14 @@ R("const C_={ink:'#111014',paper:'#fff6e0',yel:'#ffd21f',red:'#e8262a',","const 
 R("<meta name=\"theme-color\" content=\"#120c24\">","<meta name=\"theme-color\" content=\"#0f1626\">")
 R("html,body{margin:0;height:100%;background:#2a1c48;","html,body{margin:0;height:100%;background:#0f1626;")
 
+# ---- 5. the name: Afterglow
+R('<meta name="apple-mobile-web-app-title" content="Marine Drive">','<meta name="apple-mobile-web-app-title" content="Afterglow">')
+R('<title>Marine Drive, Mumbai</title>','<title>Afterglow</title>')
+R('<meta name="claude:search" content="Walk and fly around a realistic Marine Drive, Mumbai, in the browser.">','<meta name="claude:search" content="Afterglow: walk, drive and fly around a realistic Marine Drive, Mumbai, at dusk, in the browser.">')
+R('<h1 class="logo"><span lang="mr">मरीन ड्राइव्ह</span>Marine Drive</h1><p class="tag">Mumbai at dusk</p>','<h1 class="logo">Afterglow</h1><p class="tag">Marine Drive, Mumbai</p>')
+R('cannot run Mumbai at dusk.','cannot run Afterglow.')
+R("name:'Mumbai at dusk',description:","name:'Afterglow',description:")
+
 CSS=r"""<style>
 /* ---- new look (blender/patch_newlook.py) */
 body #msg{display:none!important}
@@ -31,6 +40,8 @@ body.lk-loading #hud,body.lk-loading #cred{visibility:hidden}
 /* loading: a wall of panels */
 #lk-load{position:fixed;inset:0;z-index:6;background:#0f1626;transition:opacity .6s}
 #lk-load.out{opacity:0;pointer-events:none}
+#lk-load .nm{position:absolute;z-index:1;left:max(48px,env(safe-area-inset-left));top:max(36px,env(safe-area-inset-top));margin:0;font:600 72px/1 var(--fh,Teko,sans-serif);letter-spacing:.04em;color:#f3ece0;text-shadow:0 2px 24px rgba(15,22,38,.7)}
+@media (max-width:700px){#lk-load .nm{left:24px;font-size:54px}}
 #lk-load .wall{position:absolute;inset:0;display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px}
 #lk-load .wall img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;background:#3a4458}
 #lk-load .wall img:first-child{grid-row:span 2}
@@ -114,7 +125,7 @@ EARLY=r"""<script>
   'Add ?room= and a name to the link to play in your own room with friends.'];
  const L=D.createElement('div');L.id='lk-load';L.setAttribute('role','status');
  const pics=[0,1,2,3,4].sort(()=>Math.random()-.5).slice(0,ph?3:5);
- L.innerHTML='<div class="wall">'+pics.map(i=>'<img alt="" decoding="async" fetchpriority="high" src="assets/look/s'+i+'.jpg">').join('')+'</div>'+
+ L.innerHTML='<p class="nm">AFTERGLOW</p><div class="wall">'+pics.map(i=>'<img alt="" decoding="async" fetchpriority="high" src="assets/look/s'+i+'.jpg">').join('')+'</div>'+
   '<div class="band"><p class="tip"><b>DID YOU KNOW</b></p><p class="st"><span>Loading the city</span><i aria-hidden="true"></i></p></div>';
  L.querySelector('.tip').append(TIPS[Math.floor(Math.random()*TIPS.length)]);
  B.append(L);B.classList.add('lk-loading');
