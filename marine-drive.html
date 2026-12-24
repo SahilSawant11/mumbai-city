@@ -5623,6 +5623,9 @@ ST.add=it=>{if(!it||!it.id||items.some(q=>q.cat===it.cat&&q.id===it.id))return;i
 ST.on=(cat,f)=>{(subs[cat]=subs[cat]||[]).push(f)};
 // ---- payments: the room server makes the order and checks the payment; the page only opens Razorpay's own checkout
 const PQ=new URLSearchParams(location.search),API=(PQ.get('net')||'wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev').replace(/^ws/,'http').replace(/\/ws\/?$/,'')+'/pay/';
+// everything in the store is free for everyone (creator items stay the creator's). Selling again: set FREE false here and PAID true
+// in server/worker.js; the Razorpay code below is kept, only switched off.
+const FREE=true;
 const PAY=ST.pay={on:false,prices:{},own:new Set(),busy:false,msg:''};
 const can=it=>it&&own(it)&&(!it.creator||ST.creator);
 ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:cat==='wings'?'none':cat==='outfits'?String(id||'').startsWith('her')?'her-tee':'him-tee':''};
@@ -5657,7 +5660,7 @@ const api=async(path,body)=>{const t=signedIn()&&SOCIAL.token?await SOCIAL.token
   let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw Object.assign(new Error(j.err||'Something went wrong. Try again in a moment.'),{status:r.status,j});return j};
 // what this signed-in player owns; asked on start and whenever the store opens
 const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);arm();if(open)draw();if([worn.outfits,worn.wings].some(id=>PAY.own.has(id)))wear(false)}catch(_){}};
-fetch(API+'prices').then(r=>r.json()).then(j=>{PAY.on=!!j.on;PAY.prices=j.prices||{};if(open)draw();return self.SOCIAL&&SOCIAL.ready}).then(()=>setTimeout(refresh,1500)).catch(()=>{});
+if(!FREE)fetch(API+'prices').then(r=>r.json()).then(j=>{PAY.on=!!j.on;PAY.prices=j.prices||{};if(open)draw();return self.SOCIAL&&SOCIAL.ready}).then(()=>setTimeout(refresh,1500)).catch(()=>{});
 let rzpJs=null;const rzpLoad=()=>rzpJs||(rzpJs=new Promise((ok,no)=>{const e=D.createElement('script');e.src='https://checkout.razorpay.com/v1/checkout.js';e.onload=ok;
   e.onerror=()=>{rzpJs=null;no(new Error('Could not open the payment page. Check your connection.'))};D.head.append(e)}));
 const buy=async it=>{if(PAY.busy)return;PAY.busy=true;PAY.msg='';draw();
@@ -5719,14 +5722,14 @@ const hex=c=>c.toString(16).padStart(6,'0'),riding=()=>!!(walk.drive||walk.ride|
 const seg=(L,on,label,f)=>{const s=mk('div','seg');s.setAttribute('role','group');s.setAttribute('aria-label',label);for(const[k,n]of L){const b=mk('button','',n);b.setAttribute('aria-pressed',k===on);b.addEventListener('click',()=>f(k));s.append(b)}return s};
 const price=it=>PAY.on&&PAY.prices[it.id],tagP=it=>rupees(PAY.prices[it.id]||LIST[it.id]);
 // the creator has everything
-function own(it){return!it.premium||PAY.own.has(it.id)||ST.creator}
+function own(it){return!it.premium||FREE&&!it.creator||PAY.own.has(it.id)||ST.creator}
 // the one button for something premium that isn't yours yet
 const sale=it=>{const b=mk('button','do');if(!price(it)){b.textContent=tagP(it)+', on sale soon';b.disabled=true}
   else if(!signedIn()){b.textContent='Sign in to buy, '+tagP(it);b.addEventListener('click',()=>{ST.close();if(SOCIAL.profile)SOCIAL.profile('Sign in to buy premium items. What you buy stays with your account on any device.')})}
   else{b.textContent=PAY.busy?'One moment':'Buy '+rupees(price(it));b.disabled=PAY.busy;b.addEventListener('click',()=>buy(it))}return b};
 const draw=()=>{const cars=tab==='cars',fw=tab==='fire';el.classList.toggle('cars',cars);el.classList.toggle('fw',fw);el.querySelectorAll('.ct button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===tab));
   const on=cars?car:fw?fwOn:trying||ST.worn(tab),it=items.find(i=>i.cat===tab&&i.id===on)||items[0];
-  q('h3').textContent=it.name;const ln=q('.ln');ln.textContent=it.line||it.label;ln.append(mk('em','',!it.premium?it.creator?'Yours':'Free':own(it)?'Yours':tagP(it)));
+  q('h3').textContent=it.name;const ln=q('.ln');ln.textContent=it.line||it.label;ln.append(mk('em','',!it.premium||FREE?it.creator?'Yours':'Free':own(it)?'Yours':tagP(it)));
   act.textContent='';q('.pm').textContent=PAY.msg;
   if(cars){const c=mk('div','co');c.setAttribute('role','group');c.setAttribute('aria-label','Colour');it.car.cols.forEach((k,i)=>{const b=mk('button');b.style.background='#'+hex(k);b.setAttribute('aria-label','Colour '+(i+1)+' of '+it.car.cols.length);b.setAttribute('aria-pressed',k===col);b.addEventListener('click',()=>{col=k;showCar();draw()});c.append(b)});act.append(c);
     if(!own(it))act.append(sale(it));else{const b=mk('button','do',riding()?'Get out first':'Drive it');b.disabled=riding();b.addEventListener('click',()=>{const k=it.car,c=col;try{localStorage.setItem('mdCar',JSON.stringify({id:it.id,col:c}))}catch(_){}ST.close(()=>CARS.drive(k,c))});act.append(b)}}
@@ -5737,7 +5740,7 @@ const draw=()=>{const cars=tab==='cars',fw=tab==='fire';el.classList.toggle('car
   const sl=strip.scrollLeft;strip.textContent='';
   for(const i of items){if(i.cat!==tab||i.off&&!(i.premium&&PAY.own.has(i.id))||tab==='outfits'&&who(i.id)!==side)continue;
     const b=mk('button','it'),im=mk('img');im.alt='';im.draggable=false;im.src='assets/real/shop/'+(i.id==='none'?'wing-none':i.id)+(cars?'-'+hex(i.id===car?col:i.car.cols[0]):'')+'.webp';b.setAttribute('aria-pressed',i.id===on);b.append(im,mk('b','',i.name));
-    if(i.premium)b.append(mk('em','',own(i)?'✓':tagP(i)));
+    if(i.premium&&!FREE)b.append(mk('em','',own(i)?'✓':tagP(i)));
     b.addEventListener('click',()=>pick(i));strip.append(b)}
   strip.scrollLeft=sl;const p=strip.querySelector('[aria-pressed=true]');if(p){const l=p.offsetLeft-strip.offsetLeft;if(l<strip.scrollLeft||l+p.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=l-12}};
 const pick=it=>{PAY.msg='';if(it.car){if(car!==it.id){car=it.id;col=it.car.cols[0]}showCar()}
