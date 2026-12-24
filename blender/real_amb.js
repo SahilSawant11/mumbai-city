@@ -12,8 +12,8 @@
 // every game sound), has its own City sound slider in the pause menu (remembered on this device), drops well under proximity voice while
 // anyone near you is talking, is softer in the pause menu, fades out as you fly high or zoom out, and stops while the tab is hidden.
 const AMB=(()=>{const LT=typeof LITE!=='undefined'&&LITE,R=Math.random,cl=(v,a,b)=>v<a?a:v>b?b:v;
-  const N={horn:0,caw:0,clack:0,splash:0,train:0};let x=null,bus=null,vol=.55,fade=0,ok=true,muted=false,chk=0,acc=0,NW=null,NP=null,NB=null,sea=null,surf=null,hum=null,roar=null,rail=null,voices=[],chat=null,lastSp=0,ph=0;
-  try{const v=localStorage.getItem('mdAmb');if(v!==null&&v!=='')vol=cl(+v||0,0,1)}catch(_){}
+  const N={horn:0,caw:0,clack:0,splash:0,train:0};let x=null,bus=null,vol=.28,fade=0,ok=true,muted=false,chk=0,acc=0,NW=null,NP=null,NB=null,sea=null,surf=null,hum=null,roar=null,rail=null,voices=[],chat=null,lastSp=0,ph=0;
+  try{const v=localStorage.getItem('mdAmb2');if(v!==null&&v!=='')vol=cl(+v||0,0,1)}catch(_){}
   const crv=(A,h)=>{let i=1;while(i<A.length-1&&A[i][0]<h)i++;const[a0,v0]=A[i-1],[a1,v1]=A[i];return v0+(v1-v0)*cl((h-a0)/(a1-a0||1),0,1)};
   // how much the crows call at each hour: up at dawn, quieter at midday, loudest just before they roost at sunset, silent at night
   const CROW=[[0,0],[5.8,0],[6.4,.35],[7.5,.55],[9.5,.22],[16,.22],[17.3,.6],[18.2,1],[18.8,.45],[19.4,0],[24,0]];
@@ -61,16 +61,16 @@ const AMB=(()=>{const LT=typeof LITE!=='undefined'&&LITE,R=Math.random,cl=(v,a,b
     const v=cl(pw,.2,1.3)*.2/(1+d*d/220),pn=side(dx,dz);
     hit(NW,t,{f0:kind?1800:2600,f1:kind?420:700,q:.7,v,at:.03,len:kind?1.1:.8+R()*.4,pan:pn,lp:dull(d)});
     if(kind||pw>1)hit(NB,t,{type:'lowpass',f0:200,q:.5,v:v*1.6,at:.015,len:.45,pan:pn})};
-  const horn=(d,pn)=>{N.horn++;const t=x.currentTime+.02,g=x.createGain(),f=x.createBiquadFilter(),p=pan(),v=.2*cl(14/(14+d),0,1);f.type='lowpass';f.frequency.value=dull(d)*.5+500;
+  const horn=(d,pn)=>{N.horn++;const t=x.currentTime+.02,g=x.createGain(),f=x.createBiquadFilter(),p=pan(),v=.11*cl(14/(14+d),0,1);f.type='lowpass';f.frequency.value=Math.min(1400,dull(d)*.3+450);
     const k=R();let hz,w='square';if(k<.4)hz=[700+R()*260];else if(k<.85){const a=360+R()*150;hz=[a,a*1.26]}else{const a=210+R()*60;hz=[a,a*1.19];w='sawtooth'}
     const q=R(),B=q<.45?[[0,.16+R()*.28]]:q<.75?[[0,.12],[.2,.14]]:q<.9?[[0,.55+R()*.5]]:[[0,.09],[.15,.09],[.3,.2]];g.gain.setValueAtTime(0,t);
-    for(const[s,l]of B){g.gain.setValueAtTime(0,t+s);g.gain.linearRampToValueAtTime(v,t+s+.015);g.gain.setValueAtTime(v,t+s+l);g.gain.linearRampToValueAtTime(0,t+s+l+.03)}
+    for(const[s,l]of B){g.gain.setValueAtTime(0,t+s);g.gain.linearRampToValueAtTime(v,t+s+.03);g.gain.setValueAtTime(v,t+s+l);g.gain.linearRampToValueAtTime(0,t+s+l+.06)}
     const end=t+B[B.length-1][0]+B[B.length-1][1]+.08,dt=1+(R()-.5)*.02;for(const h of hz){const o=x.createOscillator();o.type=w;o.frequency.value=h*dt;o.connect(f);o.start(t);o.stop(end)}
     f.connect(g);if(p)p.pan.value=pn;out(g,p)};
-  const trainHorn=(d,pn)=>{N.train++;const t=x.currentTime+.02,g=x.createGain(),f=x.createBiquadFilter(),p=pan(),v=.16*cl(60/(60+d),0,1),len=1.1+R()*.5;f.type='lowpass';f.frequency.value=dull(d)*.4+400;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.06);g.gain.setValueAtTime(v,t+len);g.gain.linearRampToValueAtTime(0,t+len+.25);
+  const trainHorn=(d,pn)=>{N.train++;const t=x.currentTime+.02,g=x.createGain(),f=x.createBiquadFilter(),p=pan(),v=.09*cl(60/(60+d),0,1),len=1.1+R()*.5;f.type='lowpass';f.frequency.value=Math.min(1100,dull(d)*.25+380);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.12);g.gain.setValueAtTime(v,t+len);g.gain.linearRampToValueAtTime(0,t+len+.25);
     for(const h of[311,370]){const o=x.createOscillator();o.type='sawtooth';o.frequency.value=h;o.connect(f);o.start(t);o.stop(t+len+.3)}f.connect(g);if(p)p.pan.value=pn;out(g,p)};
-  const caw=(d,pn)=>{N.caw++;const n=1+(R()*3|0),v=.13*cl(10/(10+d),0,1),base=560+R()*170,lp=dull(d);
+  const caw=(d,pn)=>{N.caw++;const n=1+(R()*3|0),v=.08*cl(10/(10+d),0,1),base=560+R()*170,lp=dull(d);
     for(let i=0;i<n;i++){const t=x.currentTime+.02+i*(.3+R()*.14),len=.17+R()*.12,o=x.createOscillator(),f1=x.createBiquadFilter(),f2=x.createBiquadFilter(),l=x.createBiquadFilter(),g=x.createGain(),p=pan();
       o.type='sawtooth';o.frequency.setValueAtTime(base*1.08,t);o.frequency.linearRampToValueAtTime(base,t+len*.3);o.frequency.exponentialRampToValueAtTime(base*.7,t+len);
       f1.type='bandpass';f1.frequency.value=1250;f1.Q.value=3;f2.type='bandpass';f2.frequency.value=2500;f2.Q.value=4;l.type='lowpass';l.frequency.value=lp;
@@ -80,7 +80,7 @@ const AMB=(()=>{const LT=typeof LITE!=='undefined'&&LITE,R=Math.random,cl=(v,a,b
   // ---- the pause menu: a City sound slider under the buttons
   const ui=()=>{const s=document.getElementById('snd');if(!s||document.getElementById('ambv'))return;const box=s.closest('.tiles')||s,d=document.createElement('div');d.id='ambv';
     d.innerHTML='<span>City sound</span><input id="ambr" type="range" min="0" max="100" step="1" aria-label="City sound volume">';box.after(d);const r=d.querySelector('input');r.value=Math.round(vol*100);
-    r.addEventListener('input',()=>{vol=r.value/100;try{localStorage.setItem('mdAmb',String(vol))}catch(_){}start()});
+    r.addEventListener('input',()=>{vol=r.value/100;try{localStorage.setItem('mdAmb2',String(vol))}catch(_){}start()});
     const st=document.createElement('style');st.textContent='#ambv{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:10px;width:min(300px,70vw);font:600 18px/1 var(--fh,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:inherit;opacity:.85}#ambv input{flex:1;accent-color:var(--yel,#ff8c2b);min-height:30px}';document.head.append(st)};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else setTimeout(ui,0);
   // ---- every frame: crowd syllables; ten times a second: where everything is
@@ -110,7 +110,7 @@ const AMB=(()=>{const LT=typeof LITE!=='undefined'&&LITE,R=Math.random,cl=(v,a,b
     const T=self.TRN;let td=1e9,tv=0,tx=0,tz=0;if(T)T.lines.forEach((L,li)=>L.R.forEach((q,r)=>{for(let k=0;k<T.N;k+=2){const o=T.coach(li,r,k),e=Math.hypot(o.x-c.x,o.z-c.z);if(e<td){td=e;tv=Math.abs(q.v||0);tx=o.x-c.x;tz=o.z-c.z}}
       const id=li+','+r,mv=Math.abs(q.v||0)>.6,was=H.get(id);H.set(id,mv);if(mv&&was===false&&R()<.8){const o=T.coach(li,r,0),d=Math.hypot(o.x-c.x,o.z-c.z);if(d<1100)trainHorn(d,side(o.x-c.x,o.z-c.z))}}));
     const tk=cl(tv/20,0,1),tn=1/(1+(td/110)**2);to(rail.g.gain,(.02+.5*tk)*tn*gnd,.4);to(rail.f.frequency,140+200*tk+400*tn*tk,.4);if(rail.p)to(rail.p.pan,side(tx,tz),.4);
-    if(tv>1&&td<450){ph+=tv*st/13;if(ph>=1){ph-=Math.floor(ph);N.clack++;const v=.11*tk*tn*gnd+.004,pn=side(tx,tz),lp=dull(td);hit(NW,t,{f0:1400,q:2,v,at:.003,len:.07,pan:pn,lp});hit(NW,t+.06+.4/tv,{f0:1200,q:2,v:v*.8,at:.003,len:.07,pan:pn,lp})}}
+    if(tv>1&&td<450){ph+=tv*st/13;if(ph>=1){ph-=Math.floor(ph);N.clack++;const v=.07*tk*tn*gnd+.003,pn=side(tx,tz),lp=dull(td);hit(NW,t,{f0:1400,q:2,v,at:.003,len:.07,pan:pn,lp});hit(NW,t+.06+.4/tv,{f0:1200,q:2,v:v*.8,at:.003,len:.07,pan:pn,lp})}}
     // crows: around you, more by the sea wall where they perch
     const cr=crv(CROW,h)*(.35+.65*(WL.length?1/(1+Math.sqrt(b)/60):.3))*gnd;if(R()<cr*.55*st)caw(12+R()*110,(R()-.5)*1.6);
     // the crowd: along the promenade with the hour's walkers, a little on any pavement
