@@ -4948,10 +4948,10 @@ trM.frustumCulled=false;trM.userData.noCast=true;trM.visible=false;scene.add(trM
 const trails=dt=>{const k=walk.fly?Math.max(0,Math.min(1,(walk.v.length()-16)/30)):0,u=trM.material.uniforms.uK,ms=MOVES.streak();u.value+=(Math.max(k*.55,ms*.9)-u.value)*Math.min(1,dt*(ms>0||u.value>k*.55+.05?24:4));trM.visible=u.value>.01;
   MOVES.limbs().forEach((n,s)=>{const b=HA[n]||(HA[n]=HA.pv&&HA.pv.getObjectByName(n));if(!b)return;b.getWorldPosition(trV);const H=trH[s];if(H.n!==n){H.length=0;H.n=n}H.unshift(trV.clone());if(H.length>TN)H.pop();
     for(let i=0;i<TN;i++){const q=H[Math.min(i,H.length-1)],o=(s*TN+i)*6,w=.035*(1-i/TN);trP[o]=trP[o+3]=q.x;trP[o+1]=q.y-w;trP[o+4]=q.y+w;trP[o+2]=trP[o+5]=q.z}});trG.attributes.position.needsUpdate=true};
-let wnd=null;const wind=sp=>{if(wnd){const k=Math.min(1,sp/78),t=wnd.c.currentTime;wnd.g.gain.setTargetAtTime(walk.on&&walk.fly?.02+k*k*.22:0,t,.15);wnd.f.frequency.setTargetAtTime(260+k*1300,t,.2)}};
+let wnd=null;const wind=sp=>{if(wnd){const k=Math.min(1,sp/78),t=wnd.c.currentTime,gu=.85+.15*Math.sin(t*.7)*Math.sin(t*.23+1);wnd.g.gain.setTargetAtTime(walk.on&&walk.fly?(.008+.05*k*Math.sqrt(k))*gu:0,t,.5);wnd.f.frequency.setTargetAtTime(220+k*420,t,.6)}};
 const setFly=on=>{if(walk.fly===on)return;walk.fly=on;walk.swing=null;walk.climb=walk.over=0;if(on){if(walk.onG)walk.v.y=13;walk.onG=false;look.dist=Math.max(look.dist,7.5);
-    if(!wnd)try{const c=new(window.AudioContext||window.webkitAudioContext)(),b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),a=b.getChannelData(0);let l=0;for(let i=0;i<a.length;i++){l=l*.96+(Math.random()*2-1)*.2;a[i]=l}
-      const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;f.type='lowpass';g.gain.value=0;s.connect(f);f.connect(g);g.connect(c.destination);s.start();wnd={c,f,g}}catch(_){}}
+    if(!wnd)try{const c=new(window.AudioContext||window.webkitAudioContext)(),b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),a=b.getChannelData(0);let l=0;for(let i=0;i<a.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;a[i]=l*3.5}
+      const s=c.createBufferSource(),f=c.createBiquadFilter(),h=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;f.type='lowpass';f.Q.value=.3;h.type='highpass';h.frequency.value=70;g.gain.value=0;s.connect(h);h.connect(f);f.connect(g);g.connect(c.destination);s.start();wnd={c,f,g}}catch(_){}}
   flying()};
 const askEl=$('#ask');let askT='';
 const ask=t=>{if(t===askT)return;askT=t;askEl.style.display=t?'flex':'none';askEl.textContent='';if(t){const k=document.createElement('kbd');k.textContent='E';askEl.append(k,t)}};

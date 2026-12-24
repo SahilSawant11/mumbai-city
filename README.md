@@ -92,3 +92,5 @@ People and their motion: [Microsoft Rocketbox](https://github.com/microsoft/Micr
 - the crowd: soft chatter along the promenade, as busy as the hour's crowd
 
 It starts on the first tap, click or key, goes through the pause menu's Sound switch (with sound off the audio sleeps and costs nothing), and has a City sound slider under the pause menu's buttons (remembered on this device; it starts at a low level). It drops to about a third while a player near you is talking on Voice, to about three quarters while your Voice is on, is softer in the pause menu, fades out as you fly high or zoom out to the Earth, and stops while the tab is hidden. `AMB.dbg()` in the console shows each layer's level and how many one-off sounds have played.
+
+The wind while flying (`blender/patch_fly.py`) is replaced by `patch_amb.py` with a soft, airy rush: dark noise whose cut-off only opens a little with speed, a slow gust swell, and about a quarter of the old top level.

@@ -18,4 +18,12 @@ R("trainAt=(li,r,k)=>{","self.TRN={lines,coach,N:NCc};trainAt=(li,r,k)=>{")
 # proximity voice: is anyone linked talking right now (city sound drops under them)
 R("get on(){return on}}})();","get on(){return on},get talking(){for(const l of L.values())if(l.talk>0)return true;return false}}})();")
 
+# flying: the old wind was a bright roar that got loud and hissy at speed. Now a soft, airy rush: darker noise, a gentle cut-off that
+# only opens a little with speed, a slow gust swell, and about a quarter of the old top level, easing in and out
+R("let wnd=null;const wind=sp=>{if(wnd){const k=Math.min(1,sp/78),t=wnd.c.currentTime;wnd.g.gain.setTargetAtTime(walk.on&&walk.fly?.02+k*k*.22:0,t,.15);wnd.f.frequency.setTargetAtTime(260+k*1300,t,.2)}};",
+  "let wnd=null;const wind=sp=>{if(wnd){const k=Math.min(1,sp/78),t=wnd.c.currentTime,gu=.85+.15*Math.sin(t*.7)*Math.sin(t*.23+1);"
+  "wnd.g.gain.setTargetAtTime(walk.on&&walk.fly?(.008+.05*k*Math.sqrt(k))*gu:0,t,.5);wnd.f.frequency.setTargetAtTime(220+k*420,t,.6)}};")
+R("for(let i=0;i<a.length;i++){l=l*.96+(Math.random()*2-1)*.2;a[i]=l}\n      const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;f.type='lowpass';g.gain.value=0;s.connect(f);f.connect(g);g.connect(c.destination);s.start();wnd={c,f,g}}catch(_){}}",
+  "for(let i=0;i<a.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;a[i]=l*3.5}\n      const s=c.createBufferSource(),f=c.createBiquadFilter(),h=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;f.type='lowpass';f.Q.value=.3;h.type='highpass';h.frequency.value=70;g.gain.value=0;s.connect(h);h.connect(f);f.connect(g);g.connect(c.destination);s.start();wnd={c,f,g}}catch(_){}}")
+
 open(P,'w').write(s); print('patch_amb ok',len(s))
