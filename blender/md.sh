@@ -1,5 +1,5 @@
 #!/bin/bash
 # Rebuilds core-real.html and marine-drive.html
 set -e; cd "$(dirname "$0")/.."; python3 blender/patch_real.py; python3 blender/patch_md.py; python3 blender/patch_day.py; python3 blender/patch_comicui.py; python3 blender/patch_life.py; python3 blender/patch_road.py; python3 blender/patch_deco.py; python3 blender/patch_waves.py; python3 blender/patch_moves.py; python3 blender/patch_getup.py; python3 blender/patch_anim.py; python3 blender/patch_sky.py; python3 blender/patch_hud.py; python3 blender/patch_voice.py; python3 blender/patch_speed.py; python3 blender/patch_flyfeel.py; python3 blender/patch_launch.py; python3 blender/patch_tut.py; python3 blender/patch_map.py; python3 blender/patch_style.py; python3 blender/patch_drive.py; python3 blender/patch_tetra.py; python3 blender/patch_walk.py; python3 blender/patch_cars.py; python3 blender/patch_earth.py; python3 blender/patch_lean.py; python3 blender/patch_parkour.py; python3 blender/patch_spawn.py
-python3 blender/patch_opt.py; python3 blender/patch_fresh.py; python3 blender/patch_fire.py; python3 blender/patch_netlite.py; python3 blender/patch_newlook.py
+python3 blender/patch_opt.py; python3 blender/patch_fresh.py; python3 blender/patch_fire.py; python3 blender/patch_netlite.py; python3 blender/patch_newlook.py; python3 blender/patch_feel.py
 python3 blender/patch_amb.py

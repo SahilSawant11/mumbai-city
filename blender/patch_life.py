@@ -79,4 +79,36 @@ R("cars.forEach((k,n)=>{k.g=k.g==null",
       co.position.set(0,-1e4,0);co.rotation.set(0,0,0);co.scale.set(1e-4,1e-4,1e-4);co.updateMatrix();carBody.setMatrixAt(n,co.matrix);carCab.setMatrixAt(n,co.matrix);a.array[n*3]=a.array[n*3+2]=0;a.array[n*3+1]=-1e4;return}
     k.g=k.g==null""")
 
+
+# ---- traffic never vanishes or pops up in view (Dec 2026). Cars were seen disappearing in the middle of Marine Drive:
+# 1. Road pieces under 40 m were left out of the network, so a car reaching one met a dead end mid-road and was moved away on the spot.
+#    They are part of the network now (nobody starts on them; they only join roads).
+# 2. A real dead end: on a two-way road the car turns round into the other lane; on a one-way road it waits there until it is out of view.
+# 3. Every other move (stuck in a jam, waiting too long, too far, fewer cars for the hour, coming back) happens only outside the camera's
+#    view (its frustum, with a margin) or far away; cars brought back appear outside the view or 250 m off.
+R("let carF=0,simT=0,carAll=1;","""let carF=0,simT=0,carAll=1;
+// is this spot out of the camera's sight: outside its view this frame (with a margin), or further than R (more when the camera is up high)
+const carFr=new THREE.Frustum(),carPM=new THREE.Matrix4(),carSp=new THREE.Sphere();let carFrF=-1;
+const carHid=(x,z,R)=>{const c=cam.position,X=x-c.x,Z=z-c.z,d=Math.sqrt(X*X+Z*Z);if(d>R+Math.max(0,c.y-30)*1.5)return true;if(d<14)return false;
+  if(carFrF!==carF){carFrF=carF;carPM.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix);carFr.setFromProjectionMatrix(carPM)}
+  carSp.center.set(x,carPts&&carPts.userData.isLand(x,z)?hgt(x,z)+1:17.5,z);carSp.radius=7+d*.1;return!carFr.intersectsSphere(carSp)};""")
+R("if(cum[cum.length-1]>40)LL.push({l,cum,len:cum[cum.length-1],q:[],sec:true})});",
+  """if(cum[cum.length-1]>40)LL.push({l,cum,len:cum[cum.length-1],q:[],sec:true})});
+   // the short pieces that join one road to the next belong to the network too, or a car meets a dead end in the middle of a road
+   {const inLL=new Set(LL.map(c=>c.l));['motorway','trunk','primary','secondary'].forEach(k=>(C.roads[k]||[]).forEach(l=>{const n=l.length;if(n<4||inLL.has(l)||l[0]===l[n-2]&&l[1]===l[n-1])return;
+     const cum=[0];for(let i=2;i<n;i+=2)cum.push(cum[cum.length-1]+Math.hypot(l[i]-l[i-2],l[i+1]-l[i-1]));if(cum[cum.length-1]>.5)LL.push({l,cum,len:cum[cum.length-1],q:[],sec:k==='secondary'})}))}""")
+R("carPts.userData.free=free;","""carPts.userData.free=free;
+   // a dead end on a two-way road: turn round into the other lane (the heading swings round through the turn, not flipped)
+   carPts.userData.turn=k=>{if(k.c.l.one)return false;const d=-k.dir;if(!free(k.c,k.off,d,k.s,k))return false;k.dir=d;if(k.hx!=null){k.hx-=k.hz*.2;k.hz+=k.hx*.2}return true};""")
+R("if(x*x+z*z<(420+c.len)**2||!free(c,of,d,at,k))continue;",
+  "if(x*x+z*z<(420+c.len)**2||!free(c,of,d,at,k))continue;{let i=1;while(i<c.cum.length-1&&c.cum[i]<at)i++;const t=(at-c.cum[i-1])/(c.cum[i]-c.cum[i-1]||1);if(!carHid(c.l[2*i-2]+(c.l[2*i]-c.l[2*i-2])*t,c.l[2*i-1]+(c.l[2*i+1]-c.l[2*i-1])*t,900))continue}")
+R("if(d>310||d<(first?14:behind?60:170))return;","if(d>310||d<(first?14:60)||!first&&!carHid(X,Z,250))return;")
+R("k.x!=null&&lifeOut(k.x,k.z,n<NL?200:260)","k.x!=null&&carHid(k.x,k.z,n<NL?200:260)")
+R("k.g=k.g==null?1:","if(k.out){k.stop=true;if((carF+n)%15===0&&(k.x==null||carHid(k.x,k.z,260))){k.out=0;if(n<NL)k.far=true;else if(!UD.away(k))k.out=1}}\n    k.g=k.g==null?1:")
+R("if(r!==1){k.s=k.dir>0?k.c.len:0;k.g=0;if(r===0){if(n<NL)k.far=true;else UD.away(k)}}}","if(r!==1){k.s=k.dir>0?k.c.len:0;k.g=0;if(r===0&&!UD.turn(k))k.out=1}}")
+R("if(k.far&&cam.position.y<260){const f=!k.seen;","if(k.far&&cam.position.y<260&&(!k.seen||k.x==null||carHid(k.x,k.z,300))){const f=!k.seen;")
+R("if(k.zz>18&&((x-cx)*cam.matrixWorld.elements[8]+(z-cz)*cam.matrixWorld.elements[10]>0||(x-cx)**2+(z-cz)**2>130*130))","if(k.zz>18&&carHid(x,z,260))")
+R("if(n<NL&&k.w2>16&&(x-cx)*cam.matrixWorld.elements[8]+(z-cz)*cam.matrixWorld.elements[10]>0){k.far=true;k.w2=0}","if(n<NL&&k.w2>16&&carHid(x,z,260)){k.far=true;k.w2=0}")
+R("if(n<NL&&!k.far&&(!k.seen||d2>340*340))k.far=true;","if(n<NL&&!k.far&&(!k.seen||d2>340*340&&carHid(x,z,520)))k.far=true;")
+
 open(P,'w').write(s); print('patch_life ok',len(s))
