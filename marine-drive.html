@@ -3375,14 +3375,14 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
   self.MAPSRC=C;self.MDMAP={get world(){return world},get hero(){return hero},get cam(){return cam},get walk(){return walk},get HERE(){return HERE},get edgeX(){return edgeX},get gAt(){return gAt},get cv(){return cv},get SOCIAL(){return SOCIAL}};world={OB,WL,ceilAt,objTop,blocked,spawn:best||[sp0.x,sp0.z,0],topAt,hitAt,anchor,isLand,roads:[].concat(...Object.values(C.roads))};
 };
 
-let carF=0,simT=0,carAll=1;
+let carF=0,simT=0,carAll=1;const CAR_SHARE=.55;   // share of the cars on the road at the busiest hour
 // is this spot out of the camera's sight: outside its view this frame (with a margin), or further than R (more when the camera is up high)
 const carFr=new THREE.Frustum(),carPM=new THREE.Matrix4(),carSp=new THREE.Sphere();let carFrF=-1;
 const carHid=(x,z,R)=>{const c=cam.position,X=x-c.x,Z=z-c.z,d=Math.sqrt(X*X+Z*Z);if(d>R+Math.max(0,c.y-30)*1.5)return true;if(d<14)return false;
   if(carFrF!==carF){carFrF=carF;carPM.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix);carFr.setFromProjectionMatrix(carPM)}
   carSp.center.set(x,carPts&&carPts.userData.isLand(x,z)?hgt(x,z)+1:17.5,z);carSp.radius=7+d*.1;return!carFr.intersectsSphere(carSp)};
 const moveCars=dt=>{if(!carPts)return;carF++;simT+=dt;const a=carPts.geometry.attributes.position,UD=carPts.userData,isLand=UD.isLand,NL=150,cx=cam.position.x,cz=cam.position.z,NR=UD.NR;NR.length=0;for(const k of cars)if(k.x!=null&&!k.far&&(k.x-cx)**2+(k.z-cz)**2<360*360)NR.push(k);vN.fill(0);vH.fill(0);
-  const cL=Math.round(NL*Math.max(.12,LIFE.c)),cD=Math.round((cars.length-NL)*Math.max(.12,LIFE.c)),cAll=carAll;carAll=0;let cBack=0;
+  const cL=Math.round(Math.min(NL,cars.length)*Math.max(.12,LIFE.c)*CAR_SHARE),cD=Math.round((cars.length-NL)*Math.max(.12,LIFE.c)),cAll=carAll;carAll=0;let cBack=0;
   cars.forEach((k,n)=>{const wn=n<NL?n<cL:n-NL<cD;
     if(k.gone){if(!wn||cBack>=6)return;cBack++;
       if(n<NL&&cam.position.y<260){const c0=k.c,s0=k.s;for(let t=0;t<4&&k.gone;t++){UD.local(k,cx,cz,false);if(k.c!==c0||k.s!==s0){k.gone=false;k.far=false;k.seen=true}}}

@@ -111,4 +111,9 @@ R("if(k.zz>18&&((x-cx)*cam.matrixWorld.elements[8]+(z-cz)*cam.matrixWorld.elemen
 R("if(n<NL&&k.w2>16&&(x-cx)*cam.matrixWorld.elements[8]+(z-cz)*cam.matrixWorld.elements[10]>0){k.far=true;k.w2=0}","if(n<NL&&k.w2>16&&carHid(x,z,260)){k.far=true;k.w2=0}")
 R("if(n<NL&&!k.far&&(!k.seen||d2>340*340))k.far=true;","if(n<NL&&!k.far&&(!k.seen||d2>340*340&&carHid(x,z,520)))k.far=true;")
 
+# ---- lighter traffic (Dec 2026): every car drives the streets round the player, so around Marine Lines and the promenade the roads
+# were packed (about 60 cars within 200 m at the evening peak). The busiest hour now puts a bit over half as many on the road.
+R("let carF=0,simT=0,carAll=1;","let carF=0,simT=0,carAll=1;const CAR_SHARE=.55;   // share of the cars on the road at the busiest hour")
+R("const cL=Math.round(NL*Math.max(.12,LIFE.c)),","const cL=Math.round(Math.min(NL,cars.length)*Math.max(.12,LIFE.c)*CAR_SHARE),")
+
 open(P,'w').write(s); print('patch_life ok',len(s))
