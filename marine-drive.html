@@ -4689,7 +4689,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     if(c.rope){a.root.updateMatrixWorld(true);a.hand?a.hand.getWorldPosition(v1):v1.set(c.x,c.y+2.1,c.z);v2.set(c.ax,c.ay,c.az).sub(v1);const l=v2.length();a.rope.visible=l>.1;a.rope.position.copy(v1);a.rope.quaternion.setFromUnitVectors(UPv,v2.normalize());a.rope.scale.set(1,l,1)}else a.rope.visible=false;if(self.DRIVE)DRIVE.them(p,c,dt)};
   const hide=p=>{if(p.av){p.av.root.visible=false;p.av.rope.visible=false;p.av.tag.visible=p.av.bub.visible=false}};
   const step=dt=>{const now=performance.now(),rt=now/1000-DELAY,c=cam.position;if(!walk.started)return;
-    if(!t0)t0=now;const aw=away(now);if(ws&&aw)roomLeave();if(!ws&&!aw&&!document.hidden&&now>=retryAt&&(!lite||now-t0>6000))connect();
+    if(!t0)t0=now;const aw=away(now);self.NET_AWAY=aw;if(ws&&aw)roomLeave();if(!ws&&!aw&&!document.hidden&&now>=retryAt&&(!lite||now-t0>6000))connect();
     if(ws&&ws.readyState===1&&walk.on&&HA.m&&now-sendT>=200){sendT=now;pack();if(!sameAsLast()||now-lastSent>=1000){lastSent=now;lastB.set(new Uint8Array(buf));ws.send(buf)}}
     near.length=0;for(const p of P.values()){if(!p.snaps.length||now/1000-p.last>3||SOCIAL.blocked(p.id)){hide(p);continue}sample(p,rt);p.d2=(p.cur.x-c.x)**2+(p.cur.z-c.z)**2;if(p.d2<FAR*FAR)near.push(p);else hide(p)}
     near.sort((a,b)=>a.d2-b.d2);near.forEach((p,i)=>{if(i>=MAXA||(!p.av&&(lite&&now-lastAv<1500||!(lastAv=now,mkAv(p))))){hide(p);return}pose(p,Math.min(dt,.1),now/1000)});
@@ -4719,7 +4719,7 @@ $('#resume').addEventListener('click',()=>pause(false));$('#menu').addEventListe
 {const B=document.body; const bar=()=>document.querySelector('.nt-bar'),pick=f=>{const b=bar();return b?[...b.querySelectorAll('button')].find(f):null},
   pl=()=>pick((b,i)=>i===0),ch=()=>pick(b=>/^chat/i.test(b.textContent)),vo=()=>pick(b=>/^voice/i.test(b.textContent)),
   M={mpl:pl,mch:ch,mvo:vo};
- const sync=()=>{const b=bar(),on=!!b&&b.style.display==='flex';for(const id in M){const e=$('#'+id),t=on&&M[id]();e.hidden=!t;
+ const sync=()=>{if(self.NET_AWAY)return;const b=bar(),on=!!b&&b.style.display==='flex';for(const id in M){const e=$('#'+id),t=on&&M[id]();e.hidden=!t;
    if(t&&id==='mpl')e.textContent=t.textContent;if(t&&id==='mvo')e.setAttribute('aria-pressed',t.getAttribute('aria-pressed')||'false')}};
  setInterval(()=>{if(walk.pause)sync()},400);
  $('#mpl').addEventListener('click',()=>{const t=pl();pause(false);if(t)t.click()});
