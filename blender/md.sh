@@ -7,3 +7,4 @@ python3 blender/patch_refl.py
 python3 blender/patch_tiers.py
 python3 blender/patch_act.py
 python3 blender/patch_wankhede.py
+python3 blender/patch_edge.py
