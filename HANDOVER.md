@@ -40,7 +40,18 @@ Start here when picking the game up again (Sahil, or Claude Code). Deeper histor
 
 ## In progress tonight (merge to main when each is done, Sahil said so on 24 Dec)
 - **E-key fighting**: one action key — E fights, gets in cars and lands; phone action button and stick driving. Branch `fight-on-e`, no PR yet (still being worked on).
-- **Performance pass for every platform** (not pushed yet). Sahil tried it on a friend's Windows laptop and it was very slow. Goal: smooth on Windows, Mac, iPhone and Android, not just phones. Check with `?fps`. The earlier phone LITE path and `patch_opt.py` / `glb_lean.py` are the place to start.
+- **Performance pass for every platform**: done, see "Speed and quality tiers" below (`blender/patch_tiers.py`).
+
+## Speed and quality tiers (24 Dec, `blender/patch_tiers.py`, runs last in `md.sh`)
+- Why it was slow on the Windows laptop: every computer got the full build at up to 2x pixels whatever its GPU, the slow-down fallback only shrank the 3D picture (the heavy last screen pass with outlines, reflections, corner shading, mist and glow stayed full size), and laptops with two GPUs ran the game on the weak one.
+- Tier picked at start from the GPU name: 0 low (software rendering), 1 medium (Intel HD/UHD, Iris Plus, Radeon Vega APUs: the light phone build), 2 high (Iris Xe, Arc, Apple M base, Radeon 680M/780M, GeForce MX: full build, pixel cap 1.75), 3 ultra (discrete GeForce/Radeon, Apple M Pro/Max: full build, cap 2). Phones keep the light build; weak phones low.
+- Computers ask for the fast GPU (`powerPreference: high-performance`).
+- One governor for every tier aims at 60 fps: steps the whole frame's resolution down, then cheaper corner shading and reflections, then more resolution, then the glow; when the processor is the limit it thins crowd and traffic first. It tries a step back up when frames hold at 60, undoes it if stutter returns and waits twice as long before trying again. If a computer can't keep up at the bottom of its tier, the next visit starts one tier lower (stored on the device, Auto only).
+- Pause menu: Graphics (Auto, Low, Medium, High, Ultra), remembered on the device, applies on the next start.
+- All shaders compile under the loading screen (no first-sight stalls on Windows).
+- Tiers below ultra skip frames over ~95 fps on 120/144 Hz screens (less heat).
+- Flags: `?q=0..3` forces a tier, `?low`, `?lite` (medium), `?high` (ultra). `?fps` shows tier, step, resolution, glow and crowd share.
+- Not measured on a real GPU yet (the cloud machine has none): check `?fps` on the Windows laptop, a Mac, an iPhone and an Android.
 
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.

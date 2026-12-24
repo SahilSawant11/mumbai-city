@@ -415,7 +415,7 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
 <button id="ask"></button>
 <div id="pause" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="sheet"><header><h2 id="pt">Paused</h2><button id="resume" class="go">Play</button></header>
-<footer><div class="tiles"><button id="store" type="button">Store</button><button id="mmp" type="button">Map</button><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="prof" type="button">Profile</button><button id="howto" type="button">Controls</button><button id="fs2" type="button">Full screen</button><button id="leave" type="button">Exit</button></div>
+<footer><div class="tiles"><button id="store" type="button">Store</button><button id="mmp" type="button">Map</button><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="gfx" type="button">Graphics: Auto</button><button id="prof" type="button">Profile</button><button id="howto" type="button">Controls</button><button id="fs2" type="button">Full screen</button><button id="leave" type="button">Exit</button></div>
 <label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -445,7 +445,22 @@ const hgt=(x,z)=>hgt0(x,z)-rampD(x,z),hgt0=(x,z)=>{const dx=rB.x-rA.x,dz=rB.z-rA
 
 THREE.ShaderChunk.fog_fragment='gl_FragColor.rgb=pow(max(gl_FragColor.rgb,vec3(0.)),vec3(2.2));';
 const cv=$('#c');
-const LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite\b/.test(location.search),SHR=LITE?1024:2048,NH=LITE?50:70;
+// quality tier (blender/patch_tiers.py): 0 low, 1 medium, 2 high, 3 ultra
+const TOUCH=matchMedia('(pointer:coarse)').matches,QK=(()=>{try{const k=localStorage.getItem('agQ')||'';return/^[0-3]$/.test(k)?k:''}catch(_){return''}})();self.QLIFE=1;
+const GPUN=(()=>{if(TOUCH)return'';try{const c=document.createElement('canvas'),o={powerPreference:'high-performance'},g=c.getContext('webgl2',o)||c.getContext('webgl',o);if(!g)return'';
+  const e=g.getExtension('WEBGL_debug_renderer_info'),r=String((e&&g.getParameter(e.UNMASKED_RENDERER_WEBGL))||g.getParameter(g.RENDERER)||''),l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext();return r}catch(_){return''}})();
+const QT=(()=>{const q=location.search,m=q.match(/[?&]q=([0-3])\b/);if(m)return+m[1];if(/[?&]low\b/.test(q))return 0;if(/[?&]lite\b/.test(q))return 1;if(/[?&](high|ultra)\b/.test(q))return 3;if(QK)return+QK;if(TOUCH)return 1;
+  const g=GPUN;let t=2;
+  if(/SwiftShader|llvmpipe|softpipe|Software|Basic Render|GDI Generic/i.test(g))t=0;
+  else if(/Intel/i.test(g))t=/Arc.*A\d{3}/i.test(g)?3:/Iris.*Xe|Arc|Intel\(R\) Graphics\b/i.test(g)?2:1;
+  else if(/NVIDIA|GeForce|Quadro|RTX|GTX/i.test(g))t=/\bMX ?\d|\bGT ?\d{3,4}\b|[89]\d0MX?\b|[789]\d0M\b/i.test(g)?2:3;
+  else if(/AMD|Radeon|ATI/i.test(g))t=/\bRX ?\d{3,4}|Radeon Pro|Vega (56|64)|Radeon VII|\bR9 /i.test(g)?3:/\b[6-9][89]0M\b/i.test(g)?2:1;
+  else if(/Apple M\d+ (Pro|Max|Ultra)/i.test(g))t=3;
+  else if(/Mali|Adreno|PowerVR/i.test(g))t=1;
+  // learnt on an earlier visit: this computer could not keep up even at the bottom of its tier
+  try{const a=JSON.parse(localStorage.getItem('agQauto')||'null');if(a&&a.g===g&&a.q<t)t=a.q}catch(_){}
+  return t})();
+const LITE=TOUCH||QT<2,SHR=LITE?1024:2048,NH=LITE?50:70;
 const gzBuf=u=>{const[a,b]=u.split('?'),raw=()=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()});if(typeof DecompressionStream==='undefined')return raw();return fetch(a+'.gz'+(b?'?'+b:'')).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(z=>{const v=new Uint8Array(z,0,2);return v[0]===31&&v[1]===139?new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():z}).catch(raw)};
 // phones: once a picture is on the GPU, drop the decoded copy kept in page memory
 if(LITE){const LD=THREE.TextureLoader.prototype.load,DOT=document.createElement('canvas');DOT.width=DOT.height=1;
@@ -454,15 +469,15 @@ if(LITE){const LD=THREE.TextureLoader.prototype.load,DOT=document.createElement(
 const halfSky=t=>{const I=t.image,W=I.width,w=W>>1,h=I.height>>1,D=I.data,k=D.length/(W*I.height),o=new D.constructor(w*h*k);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*2*W+x*2)*k,j=(y*w+x)*k;for(let c=0;c<k;c++)o[j+c]=D[i+c]}
   t.image={data:o,width:w,height:h};t.onUpdate=()=>{t.image={data:null,width:w,height:h};t.onUpdate=null}};
-let ren;try{const o={alpha:false,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'default'},gl=cv.getContext('webgl2',o);if(!gl)throw Error('no WebGL 2');
+let ren;try{const o={alpha:false,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:TOUCH?'default':'high-performance'},gl=cv.getContext('webgl2',o);if(!gl)throw Error('no WebGL 2');
   // phones: report a 1024 px texture limit (2048 brought the iPhone reloads back), so three.js shrinks any image or canvas texture bigger than that before upload (the ground paint is held to 1024 below)
   if(LITE){const gp=gl.getParameter.bind(gl);gl.getParameter=q=>q===gl.MAX_TEXTURE_SIZE?Math.min(1024,gp(q)):gp(q)}
   ren=new THREE.WebGLRenderer({canvas:cv,context:gl,antialias:false})}catch(e){msg.textContent='This browser or device cannot run Afterglow. It needs WebGL 2: try the latest Chrome, Safari or Firefox, and check that hardware acceleration is on.';throw e}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(document.getElementById('lost'))return;const d=document.createElement('div');d.id='lost';d.style.cssText='position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#2a1c48;color:#fff;font:700 18px/1.35 Mukta,system-ui,sans-serif';const p=document.createElement('p');p.style.margin='0';p.style.maxWidth='340px';p.textContent='The 3D view stopped, usually because the phone ran low on memory.';const b=document.createElement('button');b.className='go';b.textContent='Reload';b.onclick=()=>location.reload();d.append(p,b);document.body.append(d)});
-const LOWQ=(()=>{const q=location.search;if(/[?&]high\b/.test(q))return false;if(/[?&]low\b/.test(q))return true;if(!LITE)return false;const m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if(m&&m<=3||c&&c<=4)return true;try{const g=ren.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),r=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(4|T|G31|G51|G52|G57|G71|G72|G76)|Adreno \(TM\) ([2-5]\d\d|6[0-1]\d)\b|PowerVR/i.test(r))return true}catch(_){}return false})();
-console.log('Quality:',LOWQ?'weak-phone mode':LITE?'phone':'full');
+const LOWQ=(()=>{const q=location.search;if(QT===0)return true;if(QT>1||!TOUCH||QK||/[?&](high|lite|q=)/.test(q))return false;const m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if(m&&m<=3||c&&c<=4)return true;try{const g=ren.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),r=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(4|T|G31|G51|G52|G57|G71|G72|G76)|Adreno \(TM\) ([2-5]\d\d|6[0-1]\d)\b|PowerVR/i.test(r))return true}catch(_){}return false})();
+console.log('Quality: tier',QT,['low','medium','high','ultra'][QT],LOWQ?'(weak mode)':'',LITE?'light build':'full build','|',GPUN||'phone');
 if(LITE){const ma=ren.capabilities.getMaxAnisotropy();ren.capabilities.getMaxAnisotropy=()=>Math.min(ma,LOWQ?2:4)}
-ren.setPixelRatio(LOWQ?1:LITE?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,2));let noGlow=LOWQ?1:0;
+const PRC=LOWQ?1:TOUCH?(QT>2?2:1.5):[1,1,1.75,2][QT],PR0f=()=>Math.min(devicePixelRatio||1,PRC);ren.setPixelRatio(PR0f());let noGlow=LOWQ?1:0;
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x9a7396,FOGD);
 const cam=new THREE.PerspectiveCamera(50,1,2,60000);
@@ -661,7 +676,7 @@ const LIFE={p:1,w:1,c:1,win:.5,cart:1,jog:0},LIFE_K={
   win:[[0,.38],[1,.2],[2,.12],[4.5,.12],[6,.3],[8,.25],[17,.45],[19,.55],[22,.5],[24,.38]],
   jog:[[0,0],[4.5,0],[5.5,.35],[7.5,.3],[9,.05],[11,0],[24,0]]},LIFE_BUSY=/[?&]busy\b/.test(location.search);
 const lifeAt=h=>{h=((h%24)+24)%24;for(const k in LIFE_K){const A=LIFE_K[k];let i=1;while(i<A.length-1&&A[i][0]<h)i++;const[a0,v0]=A[i-1],[a1,v1]=A[i];LIFE[k]=v0+(v1-v0)*Math.max(0,Math.min(1,(h-a0)/(a1-a0||1)))}
-  LIFE.cart=h>=6.5||h<.75?1:0;if(LIFE_BUSY)Object.assign(LIFE,{p:1,w:1,c:1,win:.5,cart:1,jog:0});if(LOWQ){LIFE.p*=.6;LIFE.w*=.6;LIFE.c*=.6;LIFE.jog*=.6}U.uLit.value=LIFE.win};
+  LIFE.cart=h>=6.5||h<.75?1:0;if(LIFE_BUSY)Object.assign(LIFE,{p:1,w:1,c:1,win:.5,cart:1,jog:0});{const k=(LOWQ?.6:1)*(self.QLIFE||1);LIFE.p*=k;LIFE.w*=k;LIFE.c*=k;LIFE.jog*=k}U.uLit.value=LIFE.win};
 // somewhere the player can't see it appear or go: further than R, or behind the camera and not right next to it
 const lifeOut=(x,z,R)=>{const c=cam.position,X=x-c.x,Z=z-c.z,d2=X*X+Z*Z;if(d2>R*R)return true;const e=cam.matrixWorld.elements;return d2>14*14&&X*e[8]+Z*e[10]>.3*Math.sqrt(d2)};
 // ---- A real day: Mumbai's late-December sun, the look picked from the sun's height (setT: 0 day, .5 sunset, 1 night), a softer dawn in the morning
@@ -5650,9 +5665,9 @@ if(/[?&]fps\b/.test(location.search)){const FPSD=document.createElement('div'),g
   FPSD.style.cssText='position:fixed;left:6px;top:6px;z-index:99;font:11px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.6);padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre';document.body.append(FPSD);
   ren.info.autoReset=false;let n=0,cs=0,t1=performance.now(),cpu=0;const SL=ren.setAnimationLoop.bind(ren);
   ren.setAnimationLoop=cb=>SL(cb&&((t,f)=>{if(fSkip())return;ren.info.reset();const t0=performance.now();cb(t,f);cs+=performance.now()-t0;n++;if(t0-t1>500){const fps=n*1e3/(t0-t1);cpu=cs/n;n=0;cs=0;t1=t0;
-    FPSD.textContent=fps.toFixed(0)+' fps  frame '+(1e3/fps).toFixed(1)+' ms  script '+cpu.toFixed(1)+' ms\n'+Math.round(innerWidth*ren.getPixelRatio()*rs)+'x'+Math.round(innerHeight*ren.getPixelRatio()*rs)+'  scale '+rs.toFixed(2)+'  glow '+(noGlow?'off':'on')+'  low fx '+(LQ.on?'on':'off')+'  '+(LOWQ?'weak-phone':LITE?'phone':'full')+'\n'+ren.info.render.calls+' draws  '+(ren.info.render.triangles/1e3|0)+'k tris\n'+GPU}}))}
+    FPSD.textContent=fps.toFixed(0)+' fps  frame '+(1e3/fps).toFixed(1)+' ms  script '+cpu.toFixed(1)+' ms\n'+Math.round(innerWidth*ren.getPixelRatio())+'x'+Math.round(innerHeight*ren.getPixelRatio())+'  scale '+rs.toFixed(2)+'  glow '+(noGlow?'off':'on')+'  low fx '+(LQ.on?'on':'off')+'  '+('tier '+QT+(LOWQ?' weak':'')+' step '+QG.lv+(QLIFE<1?' crowd '+QLIFE.toFixed(2):''))+'\n'+ren.info.render.calls+' draws  '+(ren.info.render.triangles/1e3|0)+'k tris\n'+GPU}}))}
 const COMIC=true;mFinal.uniforms.uCo.value=1;document.body.classList.add('comic');dispatchEvent(new Event('mdcomic'));
-let bw=1,bh=1,rs=1,ftA=16,lastT=performance.now(),lastAdj=0;const fSkip=()=>LITE&&performance.now()-lastT<(self.IDLE&&self.IDLE.on?30:10.5);const adj={t:0,r:1,hold:0};
+let bw=1,bh=1,rs=1,ftA=16,lastT=performance.now(),lastAdj=0;const fSkip=()=>(LITE||QT<3)&&performance.now()-lastT<(self.IDLE&&self.IDLE.on?30:10.5);const adj={t:0,r:1,hold:0};
 const sRT=new THREE.WebGLRenderTarget(SHR,SHR,{depthBuffer:true,depthTexture:new THREE.DepthTexture(SHR,SHR,THREE.UnsignedIntType)});U.uSh.value=sRT.depthTexture;
 const sCam=new THREE.OrthographicCamera(-380,380,380,-380,10,4000),dMat=new THREE.MeshDepthMaterial({side:THREE.DoubleSide}),hid=[];
 const sRT2=new THREE.WebGLRenderTarget(SHR,SHR,{depthBuffer:true,depthTexture:new THREE.DepthTexture(SHR,SHR,THREE.UnsignedIntType)});U.uSh2.value=sRT2.depthTexture;
@@ -5677,8 +5692,8 @@ const post=()=>{if(EARTH.pre()){EARTH.draw();return}mdLOD();hedgeLOD();CELLS.ste
   {const w=rtC.width,h=rtC.height,B=(i,o,x,y)=>{mBlur.uniforms.tI.value=i.texture;mBlur.uniforms.uDir.value.set(x,y);quad.material=mBlur;ren.setRenderTarget(o);ren.render(qs,qc)};
     B(rtA,rtD,1/w,0);B(rtD,rtC,0,1/h);B(rtC,rtD,2.2/w,0);B(rtD,rtC,0,2.2/h)}}
   quad.material=mFinal;ren.setRenderTarget(null);ren.render(qs,qc);EARTH.draw();if(NET&&EARTH.far<200)NET.over()};
-const fit=()=>{ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
-  const pr=ren.getPixelRatio(),w=Math.floor(innerWidth*pr*rs),h=Math.floor(innerHeight*pr*rs);rtS.setSize(w,h);bw=Math.max(1,w>>2);bh=Math.max(1,h>>2);
+const fit=()=>{const er=Math.max(.3,PR0f()*rs);if(Math.abs(ren.getPixelRatio()-er)>1e-3)ren.setPixelRatio(er);U.uPR.value=er;ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+  const pr=ren.getPixelRatio(),w=Math.floor(innerWidth*pr),h=Math.floor(innerHeight*pr);rtS.setSize(w,h);bw=Math.max(1,w>>2);bh=Math.max(1,h>>2);
   rtA.setSize(bw,bh);rtB.setSize(bw,bh);{const a=Math.max(1,bw>>2),b=Math.max(1,bh>>2);rtC.setSize(a,b);rtD.setSize(a,b)}mFinal.uniforms.uPx.value.set(1/w,1/h);mBright.uniforms.uPx.value.set(1/w,1/h);if(noGlow){for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}};
 addEventListener('resize',fit);fit();
 
@@ -5773,16 +5788,41 @@ void main(){
    for(const p of document.querySelectorAll('p.credit'))if(!p.querySelector('.ecr')){const a=document.createElement('span');a.className='ecr';a.textContent='Earth pictures from NASA (Blue Marble, Earth at night) and coastlines from Natural Earth, both public domain.';p.append(' ',a)}};
    document.readyState==='loading'?addEventListener('DOMContentLoaded',add):add()}
   return{pre,draw,get far(){return Z.d}}})();
+// ---- automatic quality: one governor for every tier, aiming at 60 fps (blender/patch_tiers.py)
+const QG=(()=>{const FL=TOUCH?.75:[.5,.6,.7,.8][QT],S={lv:0,t0:0,last:0,hold:0,wait:15e3,probe:null,bad:0,cpu:4,learnt:false,n:0,sum:0,slow:0};
+  // best first: resolution steps, cheaper corner shading and reflections, more resolution steps, then no glow
+  const ladder=()=>{const fl=Math.min(1,FL/PR0f()),mid=Math.max(fl,.75),A=[];let r=1;while(r>mid+.005){A.push({r,lq:0,g:1});r=Math.max(mid,r*.88)}A.push({r:mid,lq:0,g:1},{r:mid,lq:1,g:1});
+    while(r>fl+.005){r=Math.max(fl,r*.88);A.push({r,lq:1,g:1})}A.push({r:fl,lq:1,g:0});return A};
+  const apply=A=>{const q=A[Math.min(S.lv,A.length-1)];if(Math.abs(rs-q.r)>.004){rs=q.r;fit()}LQ.set(LOWQ||q.lq?1:0);const ng=LOWQ||!q.g?1:0;
+    if(ng&&!noGlow){for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}noGlow=ng};
+  // the bottom of this tier was not enough: start one tier lower on the next visit (Auto only)
+  const learn=()=>{if(S.learnt||QK||TOUCH||QT===0)return;S.learnt=true;try{localStorage.setItem('agQauto',JSON.stringify({g:GPUN,q:QT-1}))}catch(_){}console.log('Quality: next start one tier lower')};
+  const K={get lv(){return S.lv},cpu(ms){S.cpu=S.cpu*.95+Math.min(ms,60)*.05},f(dt){if(dt>250)return;S.n++;S.sum+=dt;if(dt>21)S.slow++},
+    tick(now){if(!CELLS.go||document.hidden){S.t0=0;S.n=S.sum=S.slow=0;return}if(!S.t0){S.t0=now;S.last=now;S.n=S.sum=S.slow=0;return}if(now-S.t0<2500||now-S.last<1500||S.n<20)return;S.last=now;
+      // this window of frames: mean time and share of frames that missed 60 fps (one hitch alone moves nothing)
+      const A=ladder(),n=A.length-1,f=S.sum/S.n,sl=S.slow/S.n,cpuB=S.cpu>Math.max(10,f*.75);S.n=S.sum=S.slow=0;if(S.lv>n)S.lv=n;
+      // a step up is on trial for a few seconds: undone if the stutter comes back, and the next try waits twice as long
+      if(S.probe){if(f>17.9&&sl>.08||f>19){if(S.probe.life)self.QLIFE=S.probe.life;else{S.lv=S.probe.lv;apply(A)}S.wait=Math.min(S.wait*2,3e5);S.hold=now+S.wait;S.probe=null;return}if(now-S.probe.t<4500)return;S.probe=null;S.wait=15e3}
+      if(f>18.3&&sl>.12||f>21){if(cpuB&&self.QLIFE>.55){self.QLIFE=Math.max(.5,self.QLIFE-.15);S.hold=now+S.wait;return}
+        if(S.lv<n){S.lv=Math.min(n,S.lv+(f>30?2:1));apply(A);S.hold=now+S.wait}else if(f>25&&++S.bad>=5)learn();return}
+      S.bad=0;if(!(f<15.2||f<17.4&&sl<.05&&now>S.hold))return;
+      if(S.lv>0){S.probe={lv:S.lv,t:now};S.lv--;apply(A)}else if(self.QLIFE<1){S.probe={life:self.QLIFE,t:now};self.QLIFE=Math.min(1,self.QLIFE+.15)}S.hold=now+S.wait}};
+  apply(ladder());
+  // pause menu: Graphics, remembered on this device, used from the next start
+  {const b=document.getElementById('gfx'),N=['Low','Medium','High','Ultra'];if(b){const get=()=>{try{return localStorage.getItem('agQ')||''}catch(_){return''}},
+    lab=()=>{const k=get();b.textContent='Graphics: '+(k?N[+k]:'Auto')+(k!==QK?' (next start)':'')};lab();
+    b.addEventListener('click',()=>{const k=get(),n=k===''?'0':k==='3'?'':String(+k+1);try{n?localStorage.setItem('agQ',n):localStorage.removeItem('agQ')}catch(_){}lab()})}}
+  return K})();
 const clk=new THREE.Clock();
-ren.setAnimationLoop(()=>{if(fSkip())return;const dt=Math.min(clk.getDelta(),.05)*MOVES.ts(),nowT=performance.now();ftA=ftA*.95+(nowT-lastT)*.05;lastT=nowT;
-  if(nowT-lastAdj>2500&&nowT>(LITE?3500:6000)){lastAdj=nowT;if(adj.t&&ftA>adj.t*.93){rs=adj.r;adj.hold=nowT+9e4;adj.t=0;fit()}else if(LITE&&!noGlow&&ftA>(adj.cap||24)){noGlow=1;for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}else if(LITE&&!LQ.on&&ftA>(adj.cap||24)&&(rs<=1/ren.getPixelRatio()+.01||nowT<adj.hold)){LQ.set(1)}else if(ftA>(adj.cap||24)&&rs>(LITE?(LQ.on?.7:1)/ren.getPixelRatio()+.01:.66)&&nowT>adj.hold){adj.t=ftA;adj.r=rs;rs=Math.max(LITE?(LQ.on?.7:1)/ren.getPixelRatio():.65,rs-.12);fit()}else adj.t=0}U.uT.value+=dt;dayTick();seaFollow();moveCars(dt);if(peds)peds(dt);if(trains)trains(dt);if(walk.on)stepWalk(dt);if(NET)NET.step(dt);
+ren.setAnimationLoop(()=>{if(fSkip())return;const dt=Math.min(clk.getDelta(),.05)*MOVES.ts(),nowT=performance.now();ftA=ftA*.95+Math.min(nowT-lastT,100)*.05;QG.f(nowT-lastT);lastT=nowT;
+  QG.tick(nowT);U.uT.value+=dt;dayTick();seaFollow();moveCars(dt);if(peds)peds(dt);if(trains)trains(dt);if(walk.on)stepWalk(dt);if(NET)NET.step(dt);
   if(tw){let k=Math.min((performance.now()-tw.s)/2000,1);k=sm(k);cam.position.lerpVectors(tw.p0,tw.p,k);ctl.target.lerpVectors(tw.t0,tw.t,k);if(k===1)tw=null}
   if(!walk.on)ctl.update();
   const fd=.4*FOGD/(1+Math.max(0,cam.position.y)/600);U.uFogD.value=fd;scene.fog.density=fd;
   if(!walk.on){sunL.position.copy(ctl.target).addScaledVector(U.uSun.value,100);sunL.target.position.copy(ctl.target)}
   if(treeLOD)treeLOD();if(streetLOD)streetLOD();RAG.step(dt);if(crowd)crowd(dt);if(mdPeople)mdPeople(dt);if(birds)birds(Math.min(dt,.05),performance.now()/1e3);phys(dt);FW.tick(dt);AMB.tick(dt);WINGS.tick(dt);
   {const nr=walk.on||cam.position.y<600;for(const m of details)m.visible=nr}
-  sky.position.copy(cam.position);post();drawLabels()});
+  sky.position.copy(cam.position);post();drawLabels();QG.cpu(performance.now()-nowT)});
 
 let SHOPS=[],SHOPSET=[];const slim=()=>{scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry||!o.geometry.attributes.position)return;const g=o.geometry,p=g.attributes.position;if(p.count<3000||p.isInterleavedBufferAttribute)return;
   if(!g.boundingSphere)g.computeBoundingSphere();const drop=function(){this.array=new this.array.constructor(0)};for(const k in g.attributes){const a=g.attributes[k];if(a.usage===THREE.StaticDrawUsage&&!a.isInstancedBufferAttribute)a.onUpload(drop)}if(g.index&&p.count>3000)g.index.onUpload(drop)})};
@@ -5826,7 +5866,7 @@ const perfCull=()=>{let n=0;const seen=new WeakSet();scene.traverse(o=>{if(o.fru
 const getGLB=u=>(/\.glb\b/.test(u)?gzBuf(u):fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()})).then(b=>new Promise((ok,no)=>new THREE.GLTFLoader().parse(b,'',ok,no)));
 Promise.all([getJSON('data/md.json?v=2'),getImg('data/land.png?v=3'),getGLB('assets/real/hero/hero.glb?v=2'),getGLB('assets/real/veh/vehicles.glb?v=1'),Promise.all([pplLoad(),plantLoad(),getGLB('assets/real/prop/props.glb?v=1').then(g=>g.scene.children.forEach(o=>{if(o.geometry)PROPS[o.name]=o.geometry}))]),getGLB('models/street.gltf.json?v=8'),getGLB('models/roof.gltf.json?v=8'),getJSON('models/md-landmarks.json?v=4'),getJSON('data/shops-core.json?v=1')]).then(([C,img,HG,VG,PG,SG,RG,LJ,SJ])=>{LM3=LJ;SHOPS=SJ;
   msg.textContent='Building the city…';
-  setTimeout(()=>{try{heroLoad(HG);vehLoad(VG);streetLoad(SG);streetLoad(RG);leafInit();streetKit();build(C,img);scene.traverse(m=>{if(m.isInstancedMesh&&m.material.ppl&&!m.instanceColor)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3)});slim();perfCull();CELLS.go=true;msg.remove();if(location.hash==='#walk')enterWalk()}catch(e){msg.textContent='Could not build the city: '+e.message}},30)})
+  setTimeout(()=>{try{heroLoad(HG);vehLoad(VG);streetLoad(SG);streetLoad(RG);leafInit();streetKit();build(C,img);scene.traverse(m=>{if(m.isInstancedMesh&&m.material.ppl&&!m.instanceColor)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3)});slim();perfCull();CELLS.go=true;try{ren.compile(scene,cam)}catch(e){console.warn('shader warm-up',e)}msg.remove();if(location.hash==='#walk')enterWalk()}catch(e){msg.textContent='Could not build the city: '+e.message}},30)})
   .catch(e=>{msg.textContent=e.message});
 }</script>
 <script>

@@ -4,3 +4,4 @@ set -e; cd "$(dirname "$0")/.."; python3 blender/patch_real.py; python3 blender/
 python3 blender/patch_opt.py; python3 blender/patch_fresh.py; python3 blender/patch_fire.py; python3 blender/patch_netlite.py; python3 blender/patch_newlook.py; python3 blender/patch_feel.py
 python3 blender/patch_amb.py
 python3 blender/patch_refl.py
+python3 blender/patch_tiers.py
