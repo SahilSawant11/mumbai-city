@@ -3413,7 +3413,13 @@ const moveCars=dt=>{if(!carPts)return;carF++;simT+=dt;const a=carPts.geometry.at
     co.position.set(x-dx*.2,yb+S[1],z-dz*.2);co.scale.set(S[3]*q||1e-4,S[4]*q||1e-4,S[5]*q||1e-4);co.updateMatrix();carCab.setMatrixAt(n,co.matrix);
     a.array[n*3]=x+dx*S[2]*.5;a.array[n*3+1]=yb+.7;a.array[n*3+2]=z+dz*S[2]*.5});
   [[VM,vN],[VH,vH]].forEach(([A,n])=>A.forEach((m,i)=>{m.count=n[i];m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}));
-  if(self.DRIVE){DRIVE.idle(dt);DRIVE.draw()}a.needsUpdate=true;carBody.instanceMatrix.needsUpdate=carCab.instanceMatrix.needsUpdate=true};
+  if(/carcheck/.test(location.search)){const Q=self.CARCHK||(self.CARCHK={f:0,vanish:0,seen:0,fr:new THREE.Frustum(),m:new THREE.Matrix4(),sp:new THREE.Sphere(),t0:performance.now(),last:''});Q.f++;
+  Q.m.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix);Q.fr.setFromProjectionMatrix(Q.m);let nv=0;
+  for(const k of cars){const v=k.x!=null&&!k.gone;if(k.cv&&(!v||Math.hypot(k.x-k.cpx,k.z-k.cpz)>25)){Q.vanish++;Q.last=Math.round(k.cpx)+','+Math.round(k.cpz)}
+    let iv=false;if(v){const d=Math.hypot(k.x-cam.position.x,k.z-cam.position.z);if(d<250){Q.sp.center.set(k.x,cam.position.y*0+hgt(k.x,k.z)+1,k.z);Q.sp.radius=2.5;iv=Q.fr.intersectsSphere(Q.sp)}k.cpx=k.x;k.cpz=k.z}k.cv=iv;if(iv)nv++}
+  Q.seen=nv;if(!Q.el){Q.el=document.createElement('div');Q.el.id='carcheck';Q.el.style.cssText='position:fixed;z-index:2147483647;right:8px;top:8px;padding:6px 9px;font:15px monospace;color:#fff;background:rgba(0,0,0,.75);pointer-events:none;white-space:pre';document.body.append(Q.el)}
+  if(Q.f%20===0)Q.el.textContent='CARCHECK '+(window.__ccv||'before fix')+'\nin view now: '+nv+'\nvanished in view: '+Q.vanish+'\nminutes: '+((performance.now()-Q.t0)/6e4).toFixed(1)+'\nlast at: '+Q.last}
+if(self.DRIVE){DRIVE.idle(dt);DRIVE.draw()}a.needsUpdate=true;carBody.instanceMatrix.needsUpdate=carCab.instanceMatrix.needsUpdate=true};
 
 // ---- Playable hero: an original masked hero (midnight suit, saffron gauntlets and boots, glowing visor)
 // who runs, jumps, lands on rooftops and swings on a grapple line fired at roof corners.
