@@ -43,7 +43,7 @@ const SOC = {
   linkedin: /^[A-Za-z0-9-]{3,100}$/, youtube: /^[A-Za-z0-9._-]{3,30}$/, discord: /^[a-z0-9._]{2,32}$/
 };
 // ---- outfit: the id of what a player wears (blender/real_fit.js); the page draws it, so a short plain id is all that passes.
-// Creator outfits (ids starting creator-) pass only for the game's creator: a player whose Supabase sign-in id is CREATOR_UID
+// Creator outfits and wings (ids starting creator-, e.g. creator-wings) pass only for the game's creator: a player whose Supabase sign-in id is CREATOR_UID
 // (a plain var in wrangler.toml), or who sent the CREATOR_KEY secret (npx wrangler secret put CREATOR_KEY). Neither is set by default,
 // so nobody wears them until the creator sets one up (docs/store-plan.md, Creator outfit).
 // Premium items and their price in paise (₹1 = 100). The page shows these; the server charges these. Change prices here only.
@@ -240,7 +240,7 @@ export class Room {
     } else if (m.t === 'profile') {
       if (now - me.pt < 2000) return;
       me.pt = now;
-      me.s = socials(m.s); me.ow = typeof m.o === 'string' ? m.o.slice(0, 20) : ''; me.o = outfit(m.o, me); me.ww = typeof m.w === 'string' && m.w.startsWith('wing-') ? m.w.slice(0, 20) : ''; me.w = outfit(me.ww, me); this.save(ws, me);
+      me.s = socials(m.s); me.ow = typeof m.o === 'string' ? m.o.slice(0, 20) : ''; me.o = outfit(m.o, me); me.ww = typeof m.w === 'string' && (m.w.startsWith('wing-') || m.w === 'creator-wings') ? m.w.slice(0, 20) : ''; me.w = outfit(me.ww, me); this.save(ws, me);
       this.others(ws, JSON.stringify({ t: 'profile', id: me.id, s: me.s, o: me.o, w: me.w || '' }));
     } else if (m.t === 'chat') {
       // up to 5 messages in a burst, then one every 2 seconds

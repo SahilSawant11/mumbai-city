@@ -8,7 +8,7 @@ What is built now (no money involved), what a paid store needs, and the creator 
 - **Free:** one plain black tee each for Him and Her, and going without wings. Everything else is paid.
 - **Prices** (placeholders until Sahil decides): basics (white tee, shorts, tracks) ₹29, outfits ₹49, Noir Quilt ₹99, X1 and X3 ₹149, X2 ₹199, wings ₹149, Rocket ₹49, Golden Rain ₹79, New Year Show ₹149. Set in `server/worker.js` (`PRICES`) and `blender/real_store.js` (`LIST`); keep the two the same.
 - **X cars in the street** open the store unless you own them. Ordinary street cars stay free to drive.
-- **The creator** owns everything, and has one look nobody else can wear: Icarus, a black robe with long dark curls.
+- **The creator** owns everything, and has one look nobody else can wear: the Afterglow wings (`creator-wings`, `blender/real_afterglow.js`), worn over any outfit. Nothing shows on foot; they fly in when you take off and burn away when you land. (Icarus, the old robe-and-curls outfit, is no longer in the store.)
 
 No real brand names, logos, monograms or signature prints (no checks, stripes or monogram patterns that belong to a fashion house). Labels are invented. Keep it that way in the paid store: a paid item that copies a real brand invites a legal notice.
 
@@ -66,7 +66,7 @@ Supabase. Until the four secrets below exist, the store says "go on sale soon" a
 
 Prices: `PRICES` at the top of `server/worker.js`, in paise (9900 = ₹99). The page reads them from the server.
 
-## Creator outfit (only you)
+## Creator wings (only you)
 
 The room server decides who the creator is, not the page, so typing something in the address bar can't unlock it. Other players see it on you only after the server agrees.
 
@@ -76,7 +76,7 @@ Two ways, either works:
   1. In `server/`, run `npx wrangler secret put CREATOR_KEY` and paste the key.
   2. Deploy the server: `cd server && npx wrangler deploy`.
   3. Open the game once on each of your devices with `#creator=YOUR-KEY` at the end of the address. Because it comes after `#`, it never reaches the web host or its logs. The page saves it in that browser and removes it from the address bar at once.
-  4. Open Store: a "Creator" section shows up. Pick a version.
+  4. Open Store, Wings: "Afterglow" shows up. Pick it, then fly.
 - **Later, with sign-in on:** put your Supabase user id in `server/wrangler.toml` as `CREATOR_UID`, deploy, and you're the creator on any device where you sign in.
 
 To remove the key from a browser, open the game with `#creator=` (empty).

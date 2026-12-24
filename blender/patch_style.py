@@ -1,5 +1,5 @@
 # marine-drive.html: outfits and the store (blender/real_fit.js, blender/real_store.js). Run last (blender/md.sh does).
-# - WINGS (blender/real_wings.js) and FIT go in front of heroSkin; every hero skin material (yours and each other player's copy) gets the outfit shader and its own uniforms.
+# - AFTERGLOW (blender/real_afterglow.js), WINGS (blender/real_wings.js) and FIT go in front of heroSkin; every hero skin material (yours and each other player's copy) gets the outfit shader and its own uniforms.
 # - Other players: the outfit they wear comes with their profile (server/worker.js passes "o" along), and their avatar puts it on.
 #   Their wings come the same way ("w").
 # - "Store" in the pause menu; standby (the idle wallpaper) waits while the store is open.
@@ -11,7 +11,7 @@ def R(a,b,n=1):
     c=s.count(a)
     if c!=n: raise SystemExit('patch_style: expected %d, found %d: %r'%(n,c,a[:90]))
     s=s.replace(a,b)
-R("const heroSkin=n=>{",open(ROOT+'/blender/real_wings.js').read()+open(ROOT+'/blender/real_fit.js').read()+"self.FIT=FIT;\nconst heroSkin=n=>{")
+R("const heroSkin=n=>{",open(ROOT+'/blender/real_afterglow.js').read()+open(ROOT+'/blender/real_wings.js').read()+open(ROOT+'/blender/real_fit.js').read()+"self.FIT=FIT;\nconst heroSkin=n=>{")
 # the game's main script is one block (blender/patch_hud.py), so the store's own script reaches what it needs through self.MDX
 R("const exitWalk=","self.MDX={HA,walk,look,cam,cv,hero,world:()=>world,sun:()=>U.uSun.value};\nconst exitWalk=")
 # the camera looks at what the store is showing: you, or the car
