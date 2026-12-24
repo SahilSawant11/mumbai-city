@@ -3335,6 +3335,9 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
   carPts.userData.isLand=isLand;carPts.userData.NR=[];
   // Local traffic: cars carry on through junctions, and some always drive the streets around the player
   {const LL=carLines.slice();(C.roads.secondary||[]).forEach(l=>{const cum=[0];for(let i=2;i<l.length;i+=2)cum.push(cum[cum.length-1]+Math.hypot(l[i]-l[i-2],l[i+1]-l[i-1]));if(cum[cum.length-1]>40)LL.push({l,cum,len:cum[cum.length-1],q:[],sec:true})});
+   // the short pieces that join one road to the next belong to the network too, or a car meets a dead end in the middle of a road
+   {const inLL=new Set(LL.map(c=>c.l));['motorway','trunk','primary','secondary'].forEach(k=>(C.roads[k]||[]).forEach(l=>{const n=l.length;if(n<4||inLL.has(l)||l[0]===l[n-2]&&l[1]===l[n-1])return;
+     const cum=[0];for(let i=2;i<n;i+=2)cum.push(cum[cum.length-1]+Math.hypot(l[i]-l[i-2],l[i+1]-l[i-1]));if(cum[cum.length-1]>.5)LL.push({l,cum,len:cum[cum.length-1],q:[],sec:k==='secondary'})}))}
    const EN=new Map(),GR=new Map(),ek=(x,z)=>Math.round(x)+','+Math.round(z),put=(M2,k,v)=>{const A=M2.get(k);A?A.push(v):M2.set(k,[v])};
    LL.forEach(c=>{const l=c.l,n=l.length;c.q=c.q||[];put(EN,ek(l[0],l[1]),[c,1]);put(EN,ek(l[n-2],l[n-1]),[c,-1]);
      for(let i=1;i<c.cum.length;i++)for(let a=c.cum[i-1];a<c.cum[i];a+=20){const t=(a-c.cum[i-1])/(c.cum[i]-c.cum[i-1]||1),x=l[2*i-2]+(l[2*i]-l[2*i-2])*t,z=l[2*i-1]+(l[2*i+1]-l[2*i-1])*t;put(GR,Math.floor(x/100)+','+Math.floor(z/100),[c,a,x,z])}});
@@ -3354,10 +3357,12 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
      for(const[c,i]of VA.get(ek(x,z))||[])for(const d of[1,-1]){const m=c.l,j=i+d;if(c===k.c&&!c.l.one&&d===-k.dir||c.l.one&&d<0||j<0||j>=m.length/2||c===k.c&&d===k.dir&&i>0&&i<m.length/2-1)continue;const ux=m[2*j]-m[2*i],uz=m[2*j+1]-m[2*i+1],dt=(ux*hx+uz*hz)/(hl*(Math.hypot(ux,uz)||1));if(dt>-.75)B.push([dt>.1?dt+Math.random()*.5:dt-1,c,d,c.cum[i]])}
      if(!B.length)return 0;B.sort((a,b)=>b[0]-a[0]);for(const[,c,d,at]of B){const o1=off(c),of=c.l.one&&k.off?Math.abs(o1)*Math.sign(k.off):o1,a=Math.max(.01,Math.min(c.len-.01,at+d*.01));if(free(c,of,d,a,k)){hop(k,c,d,a);k.off=of;return 1}}return 2};
    // Nowhere left to drive: carry on somewhere out of sight
-   carPts.userData.away=k=>{for(let t=0;t<30;t++){const c=carLines[Math.random()*carLines.length|0],at=Math.random()*c.len,x=c.l[0]-cam.position.x,z=c.l[1]-cam.position.z,d=c.l.one||Math.random()<.5?1:-1,of=off(c);if(x*x+z*z<(420+c.len)**2||!free(c,of,d,at,k))continue;hop(k,c,d,at);k.off=of;k.rx=k.hx=null;k.ex=k.ez=0;return true}return false};carPts.userData.free=free;
+   carPts.userData.away=k=>{for(let t=0;t<30;t++){const c=carLines[Math.random()*carLines.length|0],at=Math.random()*c.len,x=c.l[0]-cam.position.x,z=c.l[1]-cam.position.z,d=c.l.one||Math.random()<.5?1:-1,of=off(c);if(x*x+z*z<(420+c.len)**2||!free(c,of,d,at,k))continue;{let i=1;while(i<c.cum.length-1&&c.cum[i]<at)i++;const t=(at-c.cum[i-1])/(c.cum[i]-c.cum[i-1]||1);if(!carHid(c.l[2*i-2]+(c.l[2*i]-c.l[2*i-2])*t,c.l[2*i-1]+(c.l[2*i+1]-c.l[2*i-1])*t,900))continue}hop(k,c,d,at);k.off=of;k.rx=k.hx=null;k.ex=k.ez=0;return true}return false};carPts.userData.free=free;
+   // a dead end on a two-way road: turn round into the other lane (the heading swings round through the turn, not flipped)
+   carPts.userData.turn=k=>{if(k.c.l.one)return false;const d=-k.dir;if(!free(k.c,k.off,d,k.s,k))return false;k.dir=d;if(k.hx!=null){k.hx-=k.hz*.2;k.hz+=k.hx*.2}return true};
    for(const k of cars)for(let t=0;t<12&&!free(k.c,k.off,k.dir,k.s,k);t++)k.s=Math.random()*k.c.len;
    carPts.userData.local=(k,x,z,first)=>{const A=GR.get(Math.floor(x/100+(Math.random()-.5)*6)+','+Math.floor(z/100+(Math.random()-.5)*6));if(!A)return;const[c,at,X,Z]=A[Math.random()*A.length|0],d=Math.hypot(X-x,Z-z),e=cam.matrixWorld.elements,behind=(X-x)*e[8]+(Z-z)*e[10]>0;
-     if(d>310||d<(first?14:behind?60:170))return;const dr=c.l.one?1:Math.random()<.5?1:-1,of=off(c);if(!free(c,of,dr,at,k)||c.J&&c.J.some(j=>at>j[0]-7&&at<j[1]+7))return;for(const o of carPts.userData.NR)if(o!==k&&(o.x-X)**2+(o.z-Z)**2<(SZ[o.ty][2]+SZ[k.ty][2]+4)**2/4&&o.c!==c||o===k&&0)return;for(let m=0;m<XP.length;m+=2)if((XP[m]-X)**2+(XP[m+1]-Z)**2<100)return;k.x=X;k.z=Z;k.w=0;k.rx=k.hx=null;k.ex=k.ez=0;carPts.userData.NR.push(k);hop(k,c,dr,at);k.off=of;k.g=1}}
+     if(d>310||d<(first?14:60)||!first&&!carHid(X,Z,250))return;const dr=c.l.one?1:Math.random()<.5?1:-1,of=off(c);if(!free(c,of,dr,at,k)||c.J&&c.J.some(j=>at>j[0]-7&&at<j[1]+7))return;for(const o of carPts.userData.NR)if(o!==k&&(o.x-X)**2+(o.z-Z)**2<(SZ[o.ty][2]+SZ[k.ty][2]+4)**2/4&&o.c!==c||o===k&&0)return;for(let m=0;m<XP.length;m+=2)if((XP[m]-X)**2+(XP[m+1]-Z)**2<100)return;k.x=X;k.z=Z;k.w=0;k.rx=k.hx=null;k.ex=k.ez=0;carPts.userData.NR.push(k);hop(k,c,dr,at);k.off=of;k.g=1}}
   const lam=()=>new THREE.MeshLambertMaterial({color:0xffffff}),bx1=()=>new THREE.BoxGeometry(1,1,1).translate(0,.5,0);
   carBody=new THREE.InstancedMesh(bx1(),lam(),NC);carCab=new THREE.InstancedMesh(bx1(),lam(),NC);
   const CP=[0xe9e9e6,0xe4e3de,0xb4b8bc,0x8d9196,0x55595f,0x1f3552,0x6d1f24,0xe9e9e6,0xa9a294,0x2a2d31];
@@ -3371,6 +3376,11 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
 };
 
 let carF=0,simT=0,carAll=1;
+// is this spot out of the camera's sight: outside its view this frame (with a margin), or further than R (more when the camera is up high)
+const carFr=new THREE.Frustum(),carPM=new THREE.Matrix4(),carSp=new THREE.Sphere();let carFrF=-1;
+const carHid=(x,z,R)=>{const c=cam.position,X=x-c.x,Z=z-c.z,d=Math.sqrt(X*X+Z*Z);if(d>R+Math.max(0,c.y-30)*1.5)return true;if(d<14)return false;
+  if(carFrF!==carF){carFrF=carF;carPM.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix);carFr.setFromProjectionMatrix(carPM)}
+  carSp.center.set(x,carPts&&carPts.userData.isLand(x,z)?hgt(x,z)+1:17.5,z);carSp.radius=7+d*.1;return!carFr.intersectsSphere(carSp)};
 const moveCars=dt=>{if(!carPts)return;carF++;simT+=dt;const a=carPts.geometry.attributes.position,UD=carPts.userData,isLand=UD.isLand,NL=150,cx=cam.position.x,cz=cam.position.z,NR=UD.NR;NR.length=0;for(const k of cars)if(k.x!=null&&!k.far&&(k.x-cx)**2+(k.z-cz)**2<360*360)NR.push(k);vN.fill(0);vH.fill(0);
   const cL=Math.round(NL*Math.max(.12,LIFE.c)),cD=Math.round((cars.length-NL)*Math.max(.12,LIFE.c)),cAll=carAll;carAll=0;let cBack=0;
   cars.forEach((k,n)=>{const wn=n<NL?n<cL:n-NL<cD;
@@ -3378,10 +3388,11 @@ const moveCars=dt=>{if(!carPts)return;carF++;simT+=dt;const a=carPts.geometry.at
       if(n<NL&&cam.position.y<260){const c0=k.c,s0=k.s;for(let t=0;t<4&&k.gone;t++){UD.local(k,cx,cz,false);if(k.c!==c0||k.s!==s0){k.gone=false;k.far=false;k.seen=true}}}
       else if(UD.away(k)){k.gone=false;k.x=null;if(n<NL){k.far=true;k.seen=true}}
       if(k.gone)return}
-    else if(!wn&&(cAll||k.x!=null&&lifeOut(k.x,k.z,n<NL?200:260))){const q=k.c.q,i=q.indexOf(k);if(i>=0)q.splice(i,1);k.gone=true;k.x=k.dx=null;k.g=0;k.stop=false;
+    else if(!wn&&(cAll||k.x!=null&&carHid(k.x,k.z,n<NL?200:260))){const q=k.c.q,i=q.indexOf(k);if(i>=0)q.splice(i,1);k.gone=true;k.x=k.dx=null;k.g=0;k.stop=false;
       co.position.set(0,-1e4,0);co.rotation.set(0,0,0);co.scale.set(1e-4,1e-4,1e-4);co.updateMatrix();carBody.setMatrixAt(n,co.matrix);carCab.setMatrixAt(n,co.matrix);a.array[n*3]=a.array[n*3+2]=0;a.array[n*3+1]=-1e4;return}
-    k.g=k.g==null?1:k.g+((k.stop?0:1)-k.g)*Math.min(1,dt*(k.stop?6:1.5));k.s+=k.dir*k.v*k.g*dt;if(k.s>k.c.len||k.s<0){const r=UD.next(k);if(r!==1){k.s=k.dir>0?k.c.len:0;k.g=0;if(r===0){if(n<NL)k.far=true;else UD.away(k)}}}
-    if(k.far&&cam.position.y<260){const f=!k.seen;for(let t=0;t<(f?12:2)&&k.far;t++){const c0=k.c,s0=k.s;UD.local(k,cam.position.x,cam.position.z,f);if(k.c!==c0||k.s!==s0){k.far=false;k.seen=true}}}
+    if(k.out){k.stop=true;if((carF+n)%15===0&&(k.x==null||carHid(k.x,k.z,260))){k.out=0;if(n<NL)k.far=true;else if(!UD.away(k))k.out=1}}
+    k.g=k.g==null?1:k.g+((k.stop?0:1)-k.g)*Math.min(1,dt*(k.stop?6:1.5));k.s+=k.dir*k.v*k.g*dt;if(k.s>k.c.len||k.s<0){const r=UD.next(k);if(r!==1){k.s=k.dir>0?k.c.len:0;k.g=0;if(r===0&&!UD.turn(k))k.out=1}}
+    if(k.far&&cam.position.y<260&&(!k.seen||k.x==null||carHid(k.x,k.z,300))){const f=!k.seen;for(let t=0;t<(f?12:2)&&k.far;t++){const c0=k.c,s0=k.s;UD.local(k,cam.position.x,cam.position.z,f);if(k.c!==c0||k.s!==s0){k.far=false;k.seen=true}}}
     const{l,cum,len}=k.c;
     let i=1;while(i<cum.length-1&&cum[i]<k.s)i++;
     const ax=l[2*i-2],az=l[2*i-1],bx=l[2*i],bz=l[2*i+1],sl=cum[i]-cum[i-1]||1,t=(k.s-cum[i-1])/sl,dx0=(bx-ax)/sl*k.dir,dz0=(bz-az)/sl*k.dir,rx=ax+(bx-ax)*t+dz0*k.off,rz=az+(bz-az)*t-dx0*k.off;
@@ -3401,12 +3412,12 @@ const moveCars=dt=>{if(!carPts)return;carF++;simT+=dt;const a=carPts.geometry.at
         if(!ok&&me.t>5+(n%5)&&!(J.g>simT)){ok=true;J.g=simT+1.6}
         if(ok&&!J.h.has(k))for(const o of NR){if(o===k||o.dx==null||o.g>.25)continue;const X=o.x-x,Z=o.z-z,f=X*dx+Z*dz;if(f>en&&f<xt+hl*2+SZ[o.ty][2]/2&&Math.abs(X*dz-Z*dx)<1.6&&o.dx*dx+o.dz*dz>.5){ok=false;break}}
         if(ok&&!k.stop){J.h.set(k,carF);J.q.delete(k)}else{me.t+=dt;me.f=carF;J.q.set(k,me);if(!ok&&en<hl+1.6+k.v*k.g*.34){k.stop=true;k.jw=carF}}break}
-      k.zz=k.g<.1?(k.zz||0)+dt:0;if(k.zz>18&&((x-cx)*cam.matrixWorld.elements[8]+(z-cz)*cam.matrixWorld.elements[10]>0||(x-cx)**2+(z-cz)**2>130*130)){k.zz=0;if(n<NL)k.far=true;else UD.away(k)}
-      k.pu=Math.max(0,(k.pu||0)-dt);k.w=k.jw===carF?0:k.stop?wt+dt:Math.max(0,wt-dt*2);if(k.w>1.5+(n%9)*.7&&!(k.pu>0)){k.pu=2.6;k.w2=(k.w2||0)+k.w;k.w=0}if(!k.stop&&k.g>.8)k.w2=0;if(n<NL&&k.w2>16&&(x-cx)*cam.matrixWorld.elements[8]+(z-cz)*cam.matrixWorld.elements[10]>0){k.far=true;k.w2=0}}
+      k.zz=k.g<.1?(k.zz||0)+dt:0;if(k.zz>18&&carHid(x,z,260)){k.zz=0;if(n<NL)k.far=true;else UD.away(k)}
+      k.pu=Math.max(0,(k.pu||0)-dt);k.w=k.jw===carF?0:k.stop?wt+dt:Math.max(0,wt-dt*2);if(k.w>1.5+(n%9)*.7&&!(k.pu>0)){k.pu=2.6;k.w2=(k.w2||0)+k.w;k.w=0}if(!k.stop&&k.g>.8)k.w2=0;if(n<NL&&k.w2>16&&carHid(x,z,260)){k.far=true;k.w2=0}}
     if(!k.stop&&XP.length&&(x-cam.position.x)**2+(z-cam.position.z)**2<240*240)for(let m=0;m<XP.length;m+=2){const ex=XP[m]-x,ez=XP[m+1]-z,lf=ex*dx+ez*dz;if(lf>0&&lf<S[2]/2+10&&Math.abs(ex*dz-ez*dx)<S[0]/2+1.5){k.stop=true;break}}
     if(self.DRIVE)DRIVE.block(k,x,z,dx,dz,S);if(walk.on&&!walk.drive){const hp=hero.position,hx=hp.x-x,hz=hp.z-z,lf=hx*dx+hz*dz,ls=hx*dz-hz*dx,hw=S[0]/2+.3,hl=S[2]/2+.3;if(Math.abs(lf)<hl+9&&Math.abs(ls)<hw+.7&&hp.y<yb+S[1]+.6&&hp.y>yb-2){if(lf>0)k.stop=true;
       if(Math.abs(lf)<hl&&Math.abs(ls)<hw){const q=(ls<0?-1:1)*(hw-Math.abs(ls)),px=hp.x+dz*q,pz=hp.z-dx*q;if(!world.blocked(px,pz)){hp.x=px;hp.z=pz}}}}
-    const d2=(x-cam.position.x)**2+(z-cam.position.z)**2+(yb-cam.position.y)**2,hi=d2<38*38&&vH[k.ty]<VHC,V=(hi?VH:VM)[k.ty],near=V&&(hi||vN[k.ty]<VCAP)&&d2<260*260,q=near?1e-4:1;if(n<NL&&!k.far&&(!k.seen||d2>340*340))k.far=true;
+    const d2=(x-cam.position.x)**2+(z-cam.position.z)**2+(yb-cam.position.y)**2,hi=d2<38*38&&vH[k.ty]<VHC,V=(hi?VH:VM)[k.ty],near=V&&(hi||vN[k.ty]<VCAP)&&d2<260*260,q=near?1e-4:1;if(n<NL&&!k.far&&(!k.seen||d2>340*340&&carHid(x,z,520)))k.far=true;
     co.position.set(x,yb,z);co.rotation.set(0,Math.atan2(dx,dz),0);
     if(near){const j=(hi?vH:vN)[k.ty]++;co.scale.set(1,1,1);co.updateMatrix();V.setMatrixAt(j,co.matrix);if(k.ty!==1&&k.ty!==2)V.setColorAt(j,vc.set(k.col))}
     co.scale.set(S[0]*q,S[1]*q,S[2]*q);co.updateMatrix();carBody.setMatrixAt(n,co.matrix);
