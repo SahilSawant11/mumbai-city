@@ -39,8 +39,8 @@ Start here when picking the game up again (Sahil, or Claude Code). Deeper histor
 - PR 61: lighter traffic, both directions equally busy.
 
 ## In progress tonight (merge to main when each is done, Sahil said so on 24 Dec)
-- **E-key fighting**: one action key — E fights, gets in cars and lands; phone action button and stick driving. Branch `fight-on-e` (commit d8036ba).
-- **Performance pass for every platform.** Sahil tried it on a friend's Windows laptop and it was very slow. Goal: smooth on Windows, Mac, iPhone and Android, not just phones. Check with `?fps`. The earlier phone LITE path and `patch_opt.py` / `glb_lean.py` are the place to start.
+- **E-key fighting**: one action key — E fights, gets in cars and lands; phone action button and stick driving. Branch `fight-on-e`, no PR yet (still being worked on).
+- **Performance pass for every platform** (not pushed yet). Sahil tried it on a friend's Windows laptop and it was very slow. Goal: smooth on Windows, Mac, iPhone and Android, not just phones. Check with `?fps`. The earlier phone LITE path and `patch_opt.py` / `glb_lean.py` are the place to start.
 
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
