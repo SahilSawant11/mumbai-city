@@ -3,9 +3,9 @@
 // The basics (blender/basics_build.py) are a pack with its clothes repainted plain: only their body picture is their own.
 // Noir Quilt recolours one pack in the shader: the hoodie's main colour, light panels, dark trim, trousers and shoes each get a colour,
 // keeping the folds and weave; regions come from the picture's layout and colours. Each body material has its own uniforms.
-// Icarus (id creator-icarus; blender/icarus_build.py) is the creator's own: a black robe and dark curls. Only the game's creator can wear
-// it: the room server (server/worker.js) says who that is and drops the id for anyone else.
-// Wings (blender/real_wings.js) are a separate thing to wear, with any outfit.
+// Wings (blender/real_wings.js) are a separate thing to wear, with any outfit. The creator's own look is a pair of wings (creator-wings,
+// blender/real_afterglow.js) over any outfit; the room server (server/worker.js) says who the creator is and drops creator- ids for anyone
+// else. (Icarus, the old creator outfit with a robe and curls, blender/icarus_build.py, is no longer worn.)
 const FIT=(()=>{
   // id, name, label, premium, [hoodie, panels, trim, trousers, shoes], pattern (0 none, 1 pinstripe, 2 quilted), pattern on trousers, jacket roughness (0 keeps)
   const L=[
@@ -18,7 +18,7 @@ const FIT=(()=>{
   [['her-tee','Her: Black Tee',0],['her-white','Her: White Tee',1,'her-tee'],['her-shorts','Her: Shorts',1,'her'],['her-tracks','Her: Tracks',1,'her-sport'],
    ['her','Her: Hoodie',1],['her-shirt','Her: Pink Shirt',1],['her-jacket','Her: Jacket',1],['her-dress','Her: Dress',1],['her-sport','Her: Tank',1],['her-suit','Her: Suit',1],
    ['him-tee','Him: Black Tee',0],['him-white','Him: White Tee',1,'him-tee'],['him-shorts','Him: Shorts',1,'him-track'],['him-tracks','Him: Tracks',1,'him-hood'],
-   ['him-smart','Him: Blazer',1],['him-denim','Him: Denim',1],['him-track','Him: Football Kit',1],['him-suit','Him: Black Suit',1],['creator-icarus','Icarus',0,'icarus']]
+   ['him-smart','Him: Blazer',1],['him-denim','Him: Denim',1],['him-track','Him: Football Kit',1],['him-suit','Him: Black Suit',1]]
     .forEach(([id,name,sold,from])=>{const cr=id==='creator-icarus',f={id,name,label:cr?'Creator':'the store',premium:!!sold,creator:cr,c:null,pt:0,pp:0,ro:0,pack:from||id,skin:cr?'icarus':id,sc:id.startsWith('her')?.93:1};list.push(f);by.set(id,f)});
   // anything unknown (an outfit that has gone, or none said) is the starter tee
   const pick=id=>by.get(id)||by.get(String(id||'').startsWith('her')?'her-tee':'him-tee'); // the room server has already dropped a creator id from anyone else

@@ -10,8 +10,7 @@
 const FIT=self.FIT,{HA,walk,look,cam,cv}=self.MDX;
 const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars'],['wings','Wings'],['fire','Fireworks']],items=[],subs={},CARS=self.MD_CARS;
 const KEEP={'him-tee':'Plain black tee and jeans','him-white':'Plain white tee and jeans','him-shorts':'Olive tee, dark shorts','him-tracks':'Grey tracksuit, white stripe','him-smart':'Grey blazer, open shirt','him-denim':'Easy everyday denim','him-track':'Full kit, boots and all','him-suit':'Black suit, red tie',noirquilt:'Quilted black, gold trim',
-  'her-tee':'Plain black tee and jeans','her-white':'Plain white tee and jeans','her-shorts':'Cream hoodie, black shorts','her-tracks':'White tank, dark track pants',her:'Zip hoodie and denim shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt',
-  'creator-icarus':'Only you can wear it'};
+  'her-tee':'Plain black tee and jeans','her-white':'Plain white tee and jeans','her-shorts':'Cream hoodie, black shorts','her-tracks':'White tank, dark track pants',her:'Zip hoodie and denim shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt'};
 // prices to show until the room server answers with its own (server/worker.js PRICES, which is what it charges)
 const LIST={'him-white':2900,'him-shorts':2900,'him-tracks':2900,'her-white':2900,'her-shorts':2900,'her-tracks':2900,'wing-dawn':14900,'wing-raven':14900,'wing-ember':14900,her:4900,'her-shirt':4900,'her-jacket':4900,'her-dress':4900,'her-sport':4900,'her-suit':4900,'him-smart':4900,'him-denim':4900,'him-track':4900,'him-suit':4900,noirquilt:9900,vayu:14900,sahyadri:14900,shahi:19900,'fw-rocket':4900,'fw-golden':7900,'fw-newyear':14900};
 const ORDER=Object.keys(KEEP),who=id=>id.startsWith('creator-')?'creator':id.startsWith('her')?'her':'him';
@@ -35,6 +34,8 @@ const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e
 FIT.list.slice().sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99).forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name.replace(/^(Her|Him): /,''),label:f.label,line:KEEP[f.id]||'',off:!KEEP[f.id],premium:f.premium,creator:f.creator}));
 CARS.catalog.forEach(c=>ST.add({cat:'cars',id:c.id,name:CARS.name(c),label:'the store',line:c.line,premium:true,car:c}));
 [['','No wings','Just you'],['wing-dawn','Dawn','Cream and gold feathers'],['wing-raven','Raven','Black, with a blue sheen'],['wing-ember','Ember','Deep red, burning at the tips']].forEach(([id,name,line])=>ST.add({cat:'wings',id:id||'none',name,line,label:'the store',premium:!!id}));
+// the creator's own: wings that come only when you fly and burn away when you land (blender/real_afterglow.js)
+ST.add({cat:'wings',id:'creator-wings',name:'Afterglow',line:'Only you can wear it. They come when you fly',label:'Creator',premium:false,creator:true});
 [['fw-rocket','Rocket','One big colour burst'],['fw-golden','Golden Rain','Three gold willows'],['fw-newyear','New Year Show','20 seconds over the bay']].forEach(([id,name,line])=>ST.add({cat:'fire',id,name,line,label:'the store',premium:true}));
 // the fireworks you light with Q or the button: the last pack you chose, while you own it
 const arm=()=>{const it=items.find(i=>i.cat==='fire'&&i.id===worn.fire);self.FW.own(it&&own(it)?it.id:'')};
@@ -135,9 +136,9 @@ const draw=()=>{const cars=tab==='cars',fw=tab==='fire';el.classList.toggle('car
   else if(fw){const w=mk('button','do','Watch');w.addEventListener('click',()=>demo(it.id));act.append(w);
     if(!own(it))act.append(sale(it));else{const b=mk('button','do','Light it');b.addEventListener('click',()=>ST.close(()=>setTimeout(self.FW.light,300)));act.append(b)}}
   else if(tab==='wings'){if(!own(it))act.append(sale(it))}
-  else{const L=[['her','Her'],['him','Him']];if(ST.creator)L.push(['creator','Creator']);act.append(seg(L,side,'Who',k=>{side=k;strip.scrollLeft=0;draw()}));if(!own(it))act.append(sale(it))}
+  else{const L=[['her','Her'],['him','Him']];if(ST.creator&&items.some(i=>i.cat==='outfits'&&i.creator))L.push(['creator','Creator']);act.append(seg(L,side,'Who',k=>{side=k;strip.scrollLeft=0;draw()}));if(!own(it))act.append(sale(it))}
   const sl=strip.scrollLeft;strip.textContent='';
-  for(const i of items){if(i.cat!==tab||i.off&&!(i.premium&&PAY.own.has(i.id))||tab==='outfits'&&who(i.id)!==side)continue;
+  for(const i of items){if(i.cat!==tab||i.creator&&!ST.creator||i.off&&!(i.premium&&PAY.own.has(i.id))||tab==='outfits'&&who(i.id)!==side)continue;
     const b=mk('button','it'),im=mk('img');im.alt='';im.draggable=false;im.src='assets/real/shop/'+(i.id==='none'?'wing-none':i.id)+(cars?'-'+hex(i.id===car?col:i.car.cols[0]):'')+'.webp';b.setAttribute('aria-pressed',i.id===on);b.append(im,mk('b','',i.name));
     if(i.premium&&!FREE)b.append(mk('em','',own(i)?'✓':tagP(i)));
     b.addEventListener('click',()=>pick(i));strip.append(b)}

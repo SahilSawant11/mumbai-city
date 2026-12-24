@@ -2,7 +2,8 @@
 // Each wing is an arm (shoulder, elbow, wrist, tip) with flight feathers along it and rows of smaller ones over their roots, front and
 // back. uP: how open (0 folded behind you, 1 spread), the beat, how fast the air goes by. They hang from the chest bone, so they go with
 // every move, for you and for other players: folded on foot, half open in a jump, spread and beating in the air.
-// WINGS.wear(root, id): put a pair on a hero model ('' takes them off). Ids: wing-dawn, wing-raven, wing-ember (blender/real_store.js sells them).
+// WINGS.wear(root, id): put a pair on a hero model ('' takes them off). Ids: wing-dawn, wing-raven, wing-ember (blender/real_store.js sells them),
+// and creator-wings, the creator's own (AFTERGLOW, blender/real_afterglow.js).
 const WINGS=(()=>{
   // colours: near the root, at the tip, the shaft and the light through them
   const LOOK={'wing-dawn':[0xe8c795,0x9a5c2c,0xffe9bf],'wing-raven':[0x1b1c24,0x07080c,0x39415c],'wing-ember':[0x8e1a12,0xf0a030,0xffd27a]};
@@ -46,11 +47,11 @@ const WINGS=(()=>{
       vec3 c=d*(uAmb*(.86+.28*N.y)+vec3(.02)+uSunCol*(df*1.0+th*.5)*sh)+uSunCol*c2*pow(max(dot(normalize(S+V),N),0.),24.)*.16*sh;
       float nt=smoothstep(.2,.9,uNight);c+=d*vec3(1.,.66,.38)*nt*(.20+.25*max(N.y,0.)+.10*pow(1.-abs(dot(N,V)),2.));gl_FragColor=vec4(c,1.);}`})};
   const live=new Set();
-  const wear=(root,id,ch,L)=>{const old=root.userData.wings;if(old&&old.id===id)return;if(old){old.m.parent&&old.m.parent.remove(old.m);old.m.material.dispose();live.delete(old);root.userData.wings=null}if(!LOOK[id]||!ch)return;
+  const wear=(root,id,ch,L)=>{AFTERGLOW.wear(root,id==='creator-wings',ch,L);const old=root.userData.wings;if(old&&old.id===id)return;if(old){old.m.parent&&old.m.parent.remove(old.m);old.m.material.dispose();live.delete(old);root.userData.wings=null}if(!LOOK[id]||!ch)return;
     const m=new THREE.Mesh(make(),mat(id));m.frustumCulled=false;m.userData.noCast=true;m.matrixAutoUpdate=false;m.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(0,1.34,-.125));ch.add(m);const w={id,m,root,o:0,ph:0,b:0,sp:0,p:new THREE.Vector3(),n:0};root.userData.wings=w;live.add(w)};
   const wp=new THREE.Vector3();
   // how open and how hard they beat comes from the clips playing on that model (acts: name -> action)
-  const tick=dt=>{for(const w of live){let r=w.root;while(r.parent)r=r.parent;if(!r.isScene){if(++w.n>600)live.delete(w);continue}w.n=0;const A=w.root.userData.acts||{},g=k=>A[k]&&A[k].getEffectiveWeight?A[k].getEffectiveWeight():0,fly=g('Fly'),hov=g('Hover'),jmp=g('Jump')+g('Swing');
+  const tick=dt=>{AFTERGLOW.tick(dt);for(const w of live){let r=w.root;while(r.parent)r=r.parent;if(!r.isScene){if(++w.n>600)live.delete(w);continue}w.n=0;const A=w.root.userData.acts||{},g=k=>A[k]&&A[k].getEffectiveWeight?A[k].getEffectiveWeight():0,fly=g('Fly'),hov=g('Hover'),jmp=g('Jump')+g('Swing');
     w.m.getWorldPosition(wp);const v=w.p.lengthSq()?wp.distanceTo(w.p)/Math.max(dt,1e-3):0,up=(wp.y-w.p.y)/Math.max(dt,1e-3);w.p.copy(wp);w.sp+=(Math.min(v,60)-w.sp)*Math.min(1,dt*4);
     const show=w.root.userData.wingShow?.86:0,O=Math.max(show,Math.min(1,fly+hov+jmp*.75)),B=hov*.62+fly*(up>1?.55:.20)+jmp*.22+(show?.07:0);w.o+=(O-w.o)*Math.min(1,dt*(O>w.o?6:3));w.b+=(B-w.b)*Math.min(1,dt*4);w.ph+=dt*(show&&!hov&&!fly?1.6:hov*7.5+fly*(up>1?8:3.2)+jmp*6+1.2);
     w.m.material.uniforms.uP.value.set(w.o+.015*Math.sin(w.ph*.5),w.ph%6.28318,w.b+.012,Math.min(1,w.sp/30))}};
