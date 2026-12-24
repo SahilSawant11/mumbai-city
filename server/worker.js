@@ -52,8 +52,12 @@ const PRICES = { 'fw-rocket': 4900, 'fw-golden': 7900, 'fw-newyear': 14900, vayu
   'wing-dawn': 14900, 'wing-raven': 14900, 'wing-ember': 14900,
   her: 4900, 'her-shirt': 4900, 'her-jacket': 4900, 'her-dress': 4900, 'her-sport': 4900, 'her-suit': 4900,
   'him-smart': 4900, 'him-denim': 4900, 'him-track': 4900, 'him-suit': 4900, noirquilt: 9900 };
+// PAID false: everything in PRICES is free for everyone (creator items stay the creator's), /pay/ says payments are off.
+// Set it true (and FREE false in blender/real_store.js) to sell again.
+const PAID = false;
+const has = (me, k) => !PAID || me.cr || (me.own || []).includes(k);
 const outfit = (o, me) => (typeof o === 'string' && /^[a-z0-9-]{1,20}$/.test(o) && (!o.startsWith('creator-') || me.cr) &&
-  (!PRICES[o] || me.cr || (me.own || []).includes(o)) ? o : '');
+  (!PRICES[o] || has(me, o)) ? o : '');
 // compare without stopping at the first different character, so timing says nothing about the key
 const same = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 const socials = o => {
@@ -81,7 +85,7 @@ const hmac = async (secret, data) => {
   const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(data)))].map(b => b.toString(16).padStart(2, '0')).join('');
 };
-const payOn = env => !!(env.RZP_KEY_ID && env.RZP_KEY_SECRET && env.SB_URL && env.SB_KEY && env.SB_SERVICE_KEY);
+const payOn = env => PAID && !!(env.RZP_KEY_ID && env.RZP_KEY_SECRET && env.SB_URL && env.SB_KEY && env.SB_SERVICE_KEY);
 const sbAdmin = (env, path, init = {}) => fetch(env.SB_URL + '/rest/v1/' + path, { ...init,
   headers: { apikey: env.SB_SERVICE_KEY, Authorization: 'Bearer ' + env.SB_SERVICE_KEY, 'Content-Type': 'application/json', ...(init.headers || {}) } });
 const rzp = (env, path, init = {}) => fetch('https://api.razorpay.com/v1/' + path, { ...init,
@@ -249,7 +253,7 @@ export class Room {
       this.all(JSON.stringify({ t: 'chat', id: me.id, text }));
     } else if (m.t === 'fire') {
       // fireworks: only packs this player owns (the creator has them all), one every 2.5 seconds, the long show every 20
-      if (typeof m.k !== 'string' || !m.k.startsWith('fw-') || !PRICES[m.k] || !(me.cr || (me.own || []).includes(m.k)) || now < (me.ft || 0)) return;
+      if (typeof m.k !== 'string' || !m.k.startsWith('fw-') || !PRICES[m.k] || !has(me, m.k) || now < (me.ft || 0)) return;
       if (![m.x, m.y, m.z, m.a].every(v => Number.isFinite(v) && Math.abs(v) < 1e5)) return;
       me.ft = now + (m.k === 'fw-newyear' ? 19000 : 2400); this.save(ws, me);
       this.others(ws, JSON.stringify({ t: 'fire', id: me.id, k: m.k, x: m.x, y: m.y, z: m.z, a: m.a }));
