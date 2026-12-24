@@ -65,7 +65,7 @@ R("  if(e.code==='KeyG'&&!e.repeat)board();","""  if(e.code==='KeyE'&&!e.repeat)
   if(e.code==='Space'&&!e.repeat&&!walk.fly&&!walk.onG&&!walk.ride&&!walk.boat&&!walk.drive&&!PK.wall()&&!PK.on()){e.preventDefault();walk.spPrev=true;setFly(true);return}
   if(e.code==='KeyG'&&!e.repeat)board();""")
 R("'W drive, S brake, A D steer, Space drift, H horn, G gets you out'","'W A S D to drive, Space to drift, E to get out'")
-R("'Joystick to drive. Hold the right side to drift. Tap Get out to leave.'","'Stick to drive. Hold the right side to drift.'")
+R("'Slide the left pad to steer. Hold Go to drive, Brake to stop or back up.'","'Slide the left pad to steer. Hold Go or Brake.'")
 
 # the comic look is always on: no switch
 cut("let COMIC=false;{const cb=","let bw=1,bh=1,","const COMIC=true;mFinal.uniforms.uCo.value=1;document.body.classList.add('comic');dispatchEvent(new Event('mdcomic'));\n")

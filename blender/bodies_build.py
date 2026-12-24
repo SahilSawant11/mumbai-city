@@ -6,19 +6,18 @@
 # Steps per pack: blender/real_hero.py moves each person onto the skeleton (in a temp folder); the head and hair come from the head
 # person; the bare skin on the body (hands, neck, arms, legs) is shifted to the face's skin tone so the two match at the neck.
 import bpy,sys,os,subprocess,tempfile,shutil,numpy as np
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,ROOT+'/blender')
+from body_lib import img,save,skin_mask,skin_mean,blur
 A=sys.argv[sys.argv.index('--')+1:];SRC=A[0].rstrip('/');ONLY=set(A[1:])
-# pack id: (body person, head person). her-*: the female hero (Female_Adult_12's face and hair) in different clothes
-PACKS={'her':('Female_Adult_12','Female_Adult_12'),'her-shirt':('Female_Adult_01','Female_Adult_12'),'her-jacket':('Female_Adult_07','Female_Adult_12'),
-  'her-dress':('Female_Adult_11','Female_Adult_12'),'her-sport':('Sports_Female_02','Female_Adult_12'),'her-suit':('Business_Female_01','Female_Adult_12'),
-  # him-*: the hero (Male_Adult_17, his face exactly as in assets/real/hero) in other clothes
-  'him-suit':('Business_Male_01','Male_Adult_17'),'him-blazer':('Business_Male_03','Male_Adult_17'),'him-track':('Sports_Male_02','Male_Adult_17'),
-'him-a01':('Male_Adult_01','Male_Adult_17'),'him-a05':('Male_Adult_05','Male_Adult_17'),
-  'him-a08':('Male_Adult_08','Male_Adult_17'),'him-a11':('Male_Adult_11','Male_Adult_17')}
-# a face picture to use as it is instead of tinting the head person's own (the hero's, so his face doesn't change with his clothes)
-FACE={'Male_Adult_17':ROOT+'/assets/real/hero/head_c.webp'}
-# a warm, medium skin tone for the face (multiplies the face texture's skin, keeps its detail)
-FACE_TINT=np.array([.92,.80,.70],'f4')
+# pack id: (body person, head person). Her: Female_Adult_08's face and long hair; him: Male_Adult_07's. her-tee and him-tee are what
+# everyone starts in; him-hood is the track hoodie that Noir Quilt recolours (blender/real_fit.js)
+F,M='Female_Adult_08','Male_Adult_07'
+PACKS={'her-tee':(F,F),'her':('Female_Adult_12',F),'her-shirt':('Female_Adult_01',F),'her-jacket':('Female_Adult_07',F),
+  'her-dress':('Female_Adult_11',F),'her-sport':('Sports_Female_02',F),'her-suit':('Business_Female_01',F),
+  'him-tee':('Male_Adult_09',M),'him-hood':('Male_Adult_17',M),'him-suit':('Business_Male_01',M),'him-track':('Sports_Male_02',M),
+  'him-smart':(M,M),'him-denim':('Male_Adult_12',M)}
+# skin tone for each face (multiplies the skin in the face texture, keeps its detail)
+TINT={F:np.array([.97,.87,.79],'f4'),M:np.array([1.,.97,.93],'f4')}
 TMP=tempfile.mkdtemp();BL=bpy.app.binary_path
 def retarget(person):
     out=f'{TMP}/{person}/'
@@ -27,31 +26,10 @@ def retarget(person):
     r=subprocess.run([BL,'-b','--factory-startup','-P',ROOT+'/blender/real_hero.py','--',f'{SRC}/{person}'],env=env,capture_output=True,text=True)
     if not os.path.exists(out+'hero.glb'):print(r.stdout[-2000:],r.stderr[-2000:]);raise SystemExit('retarget failed: '+person)
     return out
-def img(p):
-    i=bpy.data.images.load(p);w,h=i.size;a=np.array(i.pixels[:],'f4').reshape(h,w,4);bpy.data.images.remove(i);return a
-def save(a,p,phone=True):
-    h,w=a.shape[:2]
-    for path,sz in((p+'.webp',w),(p+'-phone.webp',w//2)):
-        if path.endswith('-phone.webp') and not phone:continue
-        i=bpy.data.images.new('x',w,h,alpha=True);i.colorspace_settings.name='Non-Color';i.pixels=a.ravel();
-        if sz!=w:i.scale(sz,sz)
-        i.filepath_raw=path;i.file_format='WEBP';i.save(quality=88);bpy.data.images.remove(i)
-def skin_mask(a):
-    # bare skin: reddish, not grey, mid brightness, red over blue
-    r,g,b=a[...,0],a[...,1],a[...,2];mx=np.maximum(r,np.maximum(g,b));mn=np.minimum(r,np.minimum(g,b));sat=(mx-mn)/(mx+1e-4)
-    return ((r>b*1.18)&(r>g*1.03)&(r>.30)&(r<.98)&(sat>.12)&(sat<.62)&(g>b*.95)).astype('f4')
-def skin_mean(a,m):
-    w=m.sum()
-    return (a[...,:3]*m[...,None]).reshape(-1,3).sum(0)/max(w,1)
-def blur(m,r=2):
-    o=m.copy()
-    for _ in range(r):o=(o+np.roll(o,1,0)+np.roll(o,-1,0)+np.roll(o,1,1)+np.roll(o,-1,1))/5
-    return o
 def build(pid,bp,hp):
     B=retarget(bp);H=retarget(hp);out=f'{ROOT}/assets/real/bodies/{pid}/';os.makedirs(out,exist_ok=True)
     # ---- textures: face tinted; body skin moved to the face's skin colour
-    if hp in FACE:hc=img(FACE[hp])
-    else:hc=img(H+'head_c.webp');hm=skin_mask(hc);hc[...,:3]=hc[...,:3]*(1-hm[...,None]*(1-FACE_TINT))
+    hc=img(H+'head_c.webp');hm=skin_mask(hc);hc[...,:3]=hc[...,:3]*(1-hm[...,None]*(1-TINT[hp]))
     face=skin_mean(hc,skin_mask(hc))
     bc=img(B+'body_c.webp');bm=blur(skin_mask(bc));src=skin_mean(bc,skin_mask(bc))
     k=np.clip(face/np.maximum(src,1e-3),.4,1.6);bc[...,:3]=bc[...,:3]*(1+bm[...,None]*(k-1))

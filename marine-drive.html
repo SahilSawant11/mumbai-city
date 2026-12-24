@@ -371,7 +371,7 @@ ctl.enableDamping=true;ctl.maxPolarAngle=1.5;ctl.minDistance=30;ctl.maxDistance=
 
 const C3=()=>new THREE.Color();
 // Sun low in the west-south-west, as at a December sunset
-const U={uSun:{value:new THREE.Vector3(-.80,.25,.54).normalize()},uSunCol:{value:C3()},uAmb:{value:C3()},uFog:{value:C3()},
+const U={uHide:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3(-.80,.25,.54).normalize()},uSunCol:{value:C3()},uAmb:{value:C3()},uFog:{value:C3()},
   uZen:{value:C3()},uHor:{value:C3()},uNight:{value:0},uDay:{value:1},uLit:{value:.5},uWnd:{value:new THREE.Vector4(1,0,.6,0)},uTide:{value:0},uSeaC:{value:new THREE.Vector4()},uFogD:{value:FOGD},uT:{value:0},uTex:{value:null},uB:{value:new THREE.Vector4()},uTex2:{value:null},uB2:{value:new THREE.Vector4()},uSh:{value:null},uSM:{value:new THREE.Matrix4()},uSh2:{value:null},uSM2:{value:new THREE.Matrix4()},uPR:{value:ren.getPixelRatio()}};
 for(const[k,f,c]of[['tRd','road_d',0x5a5a55],['tR2','road2_d',0x86817e],['tPr','prom_d',0x806c56],['tFo','foot_d',0x726050],['tPl','plaster_d',0xaba3a0],['tSt','stain_d',0x8d816c],['tCo','conc_d',0x898378],['tGr','grass_d',0x6e603e],['nRd','road_n',0x8080ff],['nPr','prom_n',0x8080ff],['nFo','foot_n',0x8080ff],['nPl','plaster_n',0x8080ff],['nCo','conc_n',0x8080ff]]){
   const t=new THREE.DataTexture(new Uint8Array([c>>16,c>>8&255,c&255,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;U[k]={value:t};   // plain average colour until the scan arrives
@@ -669,9 +669,9 @@ const pplMat=g=>{const i=parseInt(g.name.slice(1));if(PPM[i])return PPM[i];const
  const m=PPM[i]=new THREE.ShaderMaterial({uniforms:{...U,...PPU,uHd:{value:new THREE.Vector4(...PPJ.neck[i].map((v,q)=>q===3?v+1:v))},vD:D,uTn:{value:[0,6,10,13].includes(i)?0:1},uTs:{value:i===7?-1:.06}},side:THREE.DoubleSide,vertexShader:`#ifndef USE_INSTANCING_COLOR
 attribute vec3 instanceColor;
 #endif
-`+PPV+`varying vec3 vW,vN,vC;varying vec2 vT;varying float vH,vS;varying vec4 vQ;void main(){vec3 q,n;pose(q,n);vec4 p=instanceMatrix*vec4(q,1.);vC=vec3(1.);
+`+PPV+`uniform vec3 uHide;varying vec3 vW,vN,vC;varying vec2 vT;varying float vH,vS;varying vec4 vQ;void main(){vec3 q,n;pose(q,n);vec4 p=instanceMatrix*vec4(q,1.);vC=vec3(1.);
   vC=instanceColor;if(dot(vC,vC)<1e-5){float e=length(instanceMatrix[0].xyz)*61.;vC=mix(vec3(.5),.5+.4*cos(6.283*(e+vec3(0.,.33,.67))),.55)*(.45+.8*fract(e*3.7));}
-  vS=fract(dot(vC,vec3(7.31,3.17,5.73))+length(instanceMatrix[0].xyz)*37.);{float e=floor(vS*4096.);vQ=fract(vec4(.6180,.7549,.5698,.8191)*e+vec4(.1,.3,.7,.9));}vH=position.y;p=modelMatrix*p;vW=p.xyz;vN=mat3(modelMatrix)*mat3(instanceMatrix)*n;vT=uv;gl_Position=projectionMatrix*viewMatrix*p;}`,
+  vS=fract(dot(vC,vec3(7.31,3.17,5.73))+length(instanceMatrix[0].xyz)*37.);{float e=floor(vS*4096.);vQ=fract(vec4(.6180,.7549,.5698,.8191)*e+vec4(.1,.3,.7,.9));}vH=position.y;p=modelMatrix*p;vW=p.xyz;vN=mat3(modelMatrix)*mat3(instanceMatrix)*n;vT=uv;gl_Position=projectionMatrix*viewMatrix*p;if(distance(vW.xz,uHide.xy)<uHide.z)gl_Position=vec4(2.,2.,2.,1.);}`,
  fragmentShader:`uniform sampler2D vD;uniform vec3 uSun,uSunCol,uAmb;uniform float uNight,uT,uTn,uTs;varying vec3 vW,vN,vC;varying vec2 vT;varying float vH,vS;varying vec4 vQ;${FOG}${NOISE}${SHF}
  vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float q=cos(a);return max(c*q+cross(k,c)*sin(a)+k*dot(k,c)*(1.-q),0.);}
  void main(){vec4 t=vT.x>.9997?vec4(mix(vec3(.02),vec3(.25,.3,.36)*(.25+uNight*3.),step(.5,vT.y)),1.):texture2D(vD,vT);if(t.a<.45||distance(cameraPosition,vW)<.75+.7*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;vec3 N=normalize(vN),V=normalize(cameraPosition-vW),S=normalize(uSun),d=t.rgb;if(!gl_FrontFacing)N=-N;float body=step(vT.x,.664),cl=body*(1.-smoothstep(.8,.95,t.a));
@@ -1648,7 +1648,12 @@ const LUX=(()=>{
   const cache={};
   const geo=(k,far)=>cache[k+far]||(cache[k+far]=build(k,!!far));
   // material: the downloaded cars' shader with this palette in place of their pictures
-  let mats={};const mat=(base,v='')=>{const k=base.uuid+v;if(mats[k])return mats[k];const[d,m]=textures(v);return mats[k]=new THREE.ShaderMaterial({uniforms:{...base.uniforms,vD:{value:d},vM:{value:m}},side:THREE.DoubleSide,vertexShader:base.vertexShader,fragmentShader:base.fragmentShader})};
+  let mats={};const mat=(base,v='')=>{const k=base.uuid+v;if(mats[k])return mats[k];const[d,m]=textures(v);return mats[k]=new THREE.ShaderMaterial({uniforms:{...base.uniforms,vD:{value:d},vM:{value:m}},side:THREE.DoubleSide,vertexShader:base.vertexShader,fragmentShader:show(base.fragmentShader)})};
+  // showroom finish on the same shader: clean, a deep clear coat over the paint, dark tinted glass, lamps that glow
+  const show=f=>[['(1.-gs);d=mix(d,vec3(.40,.36,.31)','(1.-gs)*.12;d=mix(d,vec3(.014,.016,.02),gs);d=mix(d,vec3(.40,.36,.31)'],
+    ['F=mix(F,max(F,.10),gs);','ro=mix(ro,.05,pt);g=mix(g,.95,pt);F=mix(F,.05+.75*pow(1.-nv,4.),pt);F=mix(F,.05+.6*pow(1.-nv,4.),gs);'],
+    ['c=mix(c,envR(R,S,uNight)*mix(1.,.8,du),F*g);','{vec3 e=envR(R,S,uNight);e=mix(e,vec3(dot(e,vec3(.33))),.45*gs+.25*pt);c=mix(c,e,F*g);c+=d*LIN(uSunCol)*pt*pow(max(dot(R,S),0.),14.)*.5*sh;c+=vec3(1.,.93,.80)*(1.-step(.03,abs(vT.x-.34375)))*(1.-pt)*(1.-gs)*(.22+2.2*smoothstep(.25,.8,uNight));}']]
+    .reduce((s,[a,b])=>{if(s.indexOf(a)<0)console.warn('car finish',a);return s.replace(a,b)},f);
   // a car of its own, for the shop and for driving: separate wheels, nose to +z
   const car=(k,col,base,v)=>{const M=mat(base,v),G=new THREE.Group(),b=new THREE.InstancedMesh(hiBody(k)||geoNoWheels(k),M,1);b.setMatrixAt(0,new THREE.Matrix4());b.setColorAt(0,new THREE.Color(col));G.add(b);const W=[],wg=glbWheel(k)||wheelGeo(k,false).g.geo();
     for(let i=0;i<4;i++){const P=wheelAt(k,i),w=new THREE.InstancedMesh(P[0]<0&&GL[k+'_wheel']?glbWheel(k,1):wg,M,1);w.setMatrixAt(0,new THREE.Matrix4());w.setColorAt(0,new THREE.Color(col));w.position.set(...P);G.add(w);W.push(w)}
@@ -2806,10 +2811,7 @@ uniform vec4 uRa[8],uRb[8];
       vQ=vec2(position.x*2.,position.y*2.);vW=vec3(c.x,.34+uTide,c.y);vF=exp(-pow(D*uFogD*.5,2.))*mix(1.,.85,hk)/(1.+D/2600.);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
     fragmentShader:`uniform sampler2D uTex,uTex2;uniform vec4 uB,uB2;uniform float uDay,uNight,uT;varying vec2 vQ;varying vec3 vW;varying float vF;${NOISE}float lnd(vec2 p){if(uB.z<=0.)return 0.;vec2 tu=vec2((p.x-uB.x)/uB.z,1.-(p.y-uB.y)/uB.w),cu=vec2((p.x-uB2.x)/uB2.z,1.-(p.y-uB2.y)/uB2.w);float ic=step(0.,uB2.z-.5)*step(0.,cu.x)*step(cu.x,1.)*step(0.,cu.y)*step(cu.y,1.);return mix(texture2D(uTex,clamp(tu,0.,1.)).a,texture2D(uTex2,clamp(cu,0.,1.)).a,ic);}void main(){if(lnd(vW.xz)>.6)discard;float qx=vQ.x+(vn(vec2(vW.x*.5-uT*.4,vW.z*1.4+uT*.3))-.5)*.9*(1.-vQ.x*vQ.x),a=exp(-qx*qx*5.)*pow(max(0.,1.-vQ.x*vQ.x),1.5)*pow(max(0.,1.-vQ.y*vQ.y),1.6),r=smoothstep(.30,.72,vn(vec2(vW.x*.35+uT*.35,vW.z*.9-uT*.5))*.6+vn(vW.xz*vec2(1.3,.5)+uT*.6)*.4);gl_FragColor=vec4((1.-uDay)*vec3(1.,.60,.24)*a*(.03+r*r*.42)*vF*(.10+1.25*smoothstep(0.,.6,uNight)),1.);}`}));
    m.frustumCulled=false;m.renderOrder=3;m.userData.noCast=true;scene.add(m);
-   const hp=[];twin.forEach(([x,z,a])=>hp.push(x,11.9,z));mkPts(hp,()=>new THREE.Color(1,.60,.24),ptsMat(13,0,.36));{const far=ptsMat(52,0,.8);far.vertexShader=far.vertexShader.replace('vF=exp(-pow(d*uFogD*.6,2.))','vF=exp(-pow(d*uFogD*.4,2.))*smoothstep(250.,1100.,d)');mkPts(hp,()=>new THREE.Color(1,.62,.26),far)}{const bp=[],wp=[],CB=[[1,.62,.22],[1,.30,.16],[1,.72,.30],[.95,.22,.55],[1,.62,.22],[.20,.85,.75]].map(q=>new THREE.Color(...q));
-    for(let i=1;i<twin.length;i++){const[a,b]=[twin[i-1],twin[i]],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>70||d<8)continue;const n=Math.round(d/1.5);let L=null;for(let k=0;k<=n;k++){const t=k/n,p=[a[0]+(b[0]-a[0])*t,11.4-Math.min(2.6,d*.06)*4*t*(1-t),a[1]+(b[1]-a[1])*t];if(L)wp.push(...L,...p);L=p;if(k&&k<n)bp.push(p[0],p[1]-.12,p[2])}}
-    if(bp.length){mkPts(bp,i=>CB[i%CB.length],ptsMat(1.5,0,1.5));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));const w=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x15131a}));w.userData.noCast=true;scene.add(w)}}
-   mkPts(MDlamp,()=>new THREE.Color(1,.8,.5),ptsMat(3,0,1.1));
+   const hp=[];twin.forEach(([x,z,a])=>hp.push(x,11.9,z));mkPts(hp,()=>new THREE.Color(1,.60,.24),ptsMat(13,0,.36));{const far=ptsMat(52,0,.8);far.vertexShader=far.vertexShader.replace('vF=exp(-pow(d*uFogD*.6,2.))','vF=exp(-pow(d*uFogD*.4,2.))*smoothstep(250.,1100.,d)');mkPts(hp,()=>new THREE.Color(1,.62,.26),far)}mkPts(MDlamp,()=>new THREE.Color(1,.8,.5),ptsMat(3,0,1.1));
    // distance slabs set into the paving, every 200 m from Nariman Point
    const cv=document.createElement('canvas');cv.width=1024;cv.height=1024;const c=cv.getContext('2d');c.fillStyle='#b9b4ac';c.fillRect(0,0,1024,1024);const SP=[],SU=[],SI=[];let run=0,nx=200,n=0;
    WL.forEach((p,i)=>{if(!i)return;run+=Math.hypot(p.x-WL[i-1].x,p.z-WL[i-1].z);if(run<nx||n>15||!p.road)return;const X=(n%2)*512,Y=(n>>1)*128;c.strokeStyle='#8f8a84';c.lineWidth=5;c.strokeRect(X+9,Y+9,494,110);c.fillStyle='#5b5650';c.textAlign='center';c.textBaseline='middle';c.font='600 66px Georgia,serif';c.fillText(nx+' m',X+256,Y+68);
@@ -3338,229 +3340,123 @@ const heroMat=()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,ski
     {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(hB),hy=dFdy(hB),nf=1.-smoothstep(3.,10.,length(vWs-cameraPosition));vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gr=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-nf*gr);}`)
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {float s=shF(vWs+vec3(0.,.04,0.));reflectedLight.directDiffuse*=s;reflectedLight.directSpecular*=s;vec3 V=normalize(vViewPosition);float rm=pow(1.-max(dot(V,normal),0.),3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*uZen*.12+rm*(uZen*.28+directionalLights[0].color*.20*s)*(.35+.65*smoothstep(-.3,.6,normal.y));}`)};return m};
+// ---- wings (put after FIT by blender/patch_wings.py): feather by feather, drawn in one go and moved by the graphics chip.
+// Each wing is an arm (shoulder, elbow, wrist, tip) with flight feathers along it and rows of smaller ones over their roots, front and
+// back. uP: how open (0 folded behind you, 1 spread), the beat, how fast the air goes by. They hang from the chest bone, so they go with
+// every move, for you and for other players: folded on foot, half open in a jump, spread and beating in the air.
+// WINGS.wear(root, id): put a pair on a hero model ('' takes them off). Ids: wing-dawn, wing-raven, wing-ember (blender/real_store.js sells them).
+const WINGS=(()=>{
+  // colours: near the root, at the tip, the shaft and the light through them
+  const LOOK={'wing-dawn':[0xe8c795,0x9a5c2c,0xffe9bf],'wing-raven':[0x1b1c24,0x07080c,0x39415c],'wing-ember':[0x8e1a12,0xf0a030,0xffd27a]};
+  let geo=null;const make=()=>{if(geo)return geo;const F=[],rnd=(()=>{let s=11;return()=>(s=(s*16807)%2147483647)/2147483647})();
+    // a feather: where on the arm (0 shoulder, 1 elbow, 2 wrist, 3 tip), its direction open and folded (degrees, 0 out, -90 down), length, width, layer, tone
+    const f=(u,o,c,l,w,z,t)=>F.push([u,o*Math.PI/180,c*Math.PI/180,l*(.96+rnd()*.08),w,z,t+(rnd()-.5)*.16]);
+    const n=(k,g)=>{for(let i=0;i<k;i++)g(i/(k-1))},j=a=>(rnd()-.5)*a;
+    n(11,t=>f(2+t,-84+t*78,-96+t*9,.80+.34*Math.sin(t*2.2+.35),.062,-.004-t*.008,.0));          // primaries
+    n(15,t=>f(.55+t*1.45,-101+t*17,-99+t*4,.58+.24*t,.066,-.002,.05));                            // secondaries
+    n(7,t=>f(.05+t*.6,-104,-101+t*2,.44+.14*t,.066,.004,.1));                                     // next to the body
+    for(const s of[1,-1]){ // over their roots, on both faces
+      n(26,t=>f(t*2.9,-100+t*t*72+j(4),-98+t*8+j(4),.36+.10*Math.sin(t*3),.052,s*.016,.22));
+      n(30,t=>f(t*2.85,-98+t*t*66+j(6),-97+t*8+j(6),.23,.044,s*.026,.36));
+      n(34,t=>f(t*2.8,-94+t*t*58+j(9),-95+t*9+j(9),.145,.037,s*.035,.5));
+      n(38,t=>f(t*2.75,-84+t*t*50+j(14),-88+t*9+j(14),.095,.032,s*.038,.62))}
+    n(44,t=>f(t*2.75,-60+t*t*40+j(24),-60+j(24),.07,.032,0,.72));n(44,t=>f(t*2.75,-20+t*t*22+j(30),10+j(30),.045,.030,j(.05),.8)); // the rounded front edge
+    const q=new THREE.PlaneGeometry(2,1,2,typeof LITE!=='undefined'&&LITE?4:7),g=new THREE.InstancedBufferGeometry(),N=F.length*2,A=new Float32Array(N*4),B=new Float32Array(N*4);
+    F.forEach((a,i)=>{for(const s of[0,1]){const k=(i*2+s)*4;A.set([a[0],a[1],a[2],a[3]],k);B.set([a[4],a[5],a[6],s?-1:1],k)}});
+    g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('aA',new THREE.InstancedBufferAttribute(A,4));g.setAttribute('aB',new THREE.InstancedBufferAttribute(B,4));g.instanceCount=N;return geo=g};
+  const mat=id=>{const c=LOOK[id].map(h=>new THREE.Color(h));return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...U,uP:{value:new THREE.Vector4(0,0,0,0)},c0:{value:c[0]},c1:{value:c[1]},c2:{value:c[2]}},
+    vertexShader:`attribute vec4 aA,aB;uniform vec4 uP;varying vec3 vW,vN;varying vec2 vF;varying float vT2,vL;
+     vec2 d(float a){return vec2(cos(a),sin(a));}
+     void main(){float o=uP.x,u=aA.x,y=position.y+.5,x=position.x,s=aB.w;
+      // the arm, folded to open: lengths then angles
+      vec3 L=vec3(.40,.54,.52),a=mix(vec3(1.30,-1.02,-1.50),vec3(.72,.16,-.20),o);
+      vec2 p=d(a.x)*L.x*min(u,1.)+d(a.y)*L.y*clamp(u-1.,0.,1.)+d(a.z)*L.z*clamp(u-2.,0.,1.);
+      // the feather: widest past the middle, a round tip, bending with the air
+      float an=mix(aA.z,aA.y,o),l=aA.w*mix(.93,1.,o),w=aB.x*mix(.80,1.12,o)*sqrt(max(0.,1.-pow(max(y-.62,0.)/.38,2.)))*(.62+.38*smoothstep(0.,.45,y));vec2 f=d(an-.10*y*y),e=vec2(-f.y,f.x);
+      p+=f*l*y+e*x*w;float z=aB.y*(1.-.75*y)+(1.-x*x)*.010+y*y*l*(.05+.05*sin(u*7.+aB.z*30.)*(1.-o));
+      // the beat turns each wing about the shoulder, the tip a little behind; folded, they lie back
+      float lag=p.x*.55,ph=uP.y,b=mix(.60,.24,o)+uP.z*sin(ph-lag)*(.55+.25*p.x)-uP.w*.10*p.x;z+=uP.z*cos(ph-lag)*y*l*.16;
+      vec3 q=vec3(p.x*cos(b)+z*sin(b),p.y,-p.x*sin(b)+z*cos(b)),n=normalize(vec3(sin(b)-e.x*x*.5*cos(b),-e.y*x*.5,cos(b)));q.x*=s;n.x*=s;q.x+=s*.055;
+      vF=vec2(x,y);vT2=aB.z;vL=u;vec4 wp=modelMatrix*vec4(q,1.);vW=wp.xyz;vN=mat3(modelMatrix)*n;gl_Position=projectionMatrix*viewMatrix*wp;}`,
+    fragmentShader:`uniform vec3 uSun,uSunCol,uAmb,c0,c1,c2;uniform float uNight,uT;varying vec3 vW,vN;varying vec2 vF;varying float vT2,vL;${FOG}${NOISE}${SHF}
+     void main(){float ax=abs(vF.x),y=vF.y;
+      // barbs slant from the shaft; a few splits at the edge
+      float br=sin((y*46.+ax*9.)+vT2*40.),sp=vn(vec2(y*9.+vT2*31.,sign(vF.x)*3.+vT2*17.));if(ax>1.-.32*smoothstep(.66,.80,sp)*smoothstep(.25,.6,y))discard;
+      vec3 N=normalize(vN),V=normalize(cameraPosition-vW),S=normalize(uSun);if(dot(N,V)<0.)N=-N;
+      float t=clamp(y*.85-vT2*.5+.1,0.,1.);vec3 d=mix(c0,c1,t*t);d=mix(d,c2,(1.-smoothstep(.03,.10,ax))*.55);d*=(.88+.12*br)*(.34+.66*smoothstep(.05,.62,y))*(.55+.45*smoothstep(1.02,.62,ax))*(1.+.22*sign(vF.x)*smoothstep(0.,.5,ax))*(.93+.14*vn(vW.xy*7.+vT2*9.));
+      float sh=shF(vW+N*.10+vec3(0.,.04,0.)),nd=dot(N,S),df=max((nd+.3)/1.3,0.),th=pow(max(dot(-V,S),0.),3.)*.8+max(-nd,0.)*.35;
+      vec3 c=d*(uAmb*(.86+.28*N.y)+vec3(.02)+uSunCol*(df*1.0+th*.5)*sh)+uSunCol*c2*pow(max(dot(normalize(S+V),N),0.),24.)*.16*sh;
+      float nt=smoothstep(.2,.9,uNight);c+=d*vec3(1.,.66,.38)*nt*(.20+.25*max(N.y,0.)+.10*pow(1.-abs(dot(N,V)),2.));gl_FragColor=vec4(c,1.);}`})};
+  const live=new Set();
+  const wear=(root,id,ch,L)=>{const old=root.userData.wings;if(old&&old.id===id)return;if(old){old.m.parent&&old.m.parent.remove(old.m);old.m.material.dispose();live.delete(old);root.userData.wings=null}if(!LOOK[id]||!ch)return;
+    const m=new THREE.Mesh(make(),mat(id));m.frustumCulled=false;m.userData.noCast=true;m.matrixAutoUpdate=false;m.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(0,1.34,-.125));ch.add(m);const w={id,m,root,o:0,ph:0,b:0,sp:0,p:new THREE.Vector3(),n:0};root.userData.wings=w;live.add(w)};
+  const wp=new THREE.Vector3();
+  // how open and how hard they beat comes from the clips playing on that model (acts: name -> action)
+  const tick=dt=>{for(const w of live){let r=w.root;while(r.parent)r=r.parent;if(!r.isScene){if(++w.n>600)live.delete(w);continue}w.n=0;const A=w.root.userData.acts||{},g=k=>A[k]&&A[k].getEffectiveWeight?A[k].getEffectiveWeight():0,fly=g('Fly'),hov=g('Hover'),jmp=g('Jump')+g('Swing');
+    w.m.getWorldPosition(wp);const v=w.p.lengthSq()?wp.distanceTo(w.p)/Math.max(dt,1e-3):0,up=(wp.y-w.p.y)/Math.max(dt,1e-3);w.p.copy(wp);w.sp+=(Math.min(v,60)-w.sp)*Math.min(1,dt*4);
+    const show=w.root.userData.wingShow?.86:0,O=Math.max(show,Math.min(1,fly+hov+jmp*.75)),B=hov*.62+fly*(up>1?.55:.20)+jmp*.22+(show?.07:0);w.o+=(O-w.o)*Math.min(1,dt*(O>w.o?6:3));w.b+=(B-w.b)*Math.min(1,dt*4);w.ph+=dt*(show&&!hov&&!fly?1.6:hov*7.5+fly*(up>1?8:3.2)+jmp*6+1.2);
+    w.m.material.uniforms.uP.value.set(w.o+.015*Math.sin(w.ph*.5),w.ph%6.28318,w.b+.012,Math.min(1,w.sp/30))}};
+  return{wear,tick,ids:Object.keys(LOOK),LOOK}})();
 // ---- outfits (blender/real_fit.js, put in front of heroSkin by blender/patch_style.py)
-// Every outfit recolours the one hero texture (assets/real/hero/body_c.webp) in the shader: the hoodie's main colour, its light
-// panels, its dark trim, the jeans and the sneakers each get a colour of their own, keeping the cloth's folds and weave from the
-// texture. Skin, face and cap are untouched. Some outfits add a pattern: pinstripe or quilting. Nothing new to download.
-// Regions come from the texture's layout and colours (side columns = sleeves and legs, legs in the top 43%, saturated blue = hoodie,
-// near black = trim, light grey = panels). blender/fit_shots.js draws the outfits with this same shader for the pictures in docs/store.
-// Each body material (yours and every other player's) gets its own uniforms, so everyone can wear something different.
-// Free outfits: anyone. Premium outfits (made-up labels, no real brands): shown and tried on in the store, not worn yet; see docs/store-plan.md.
-// Creator outfits (ids starting creator-): a hero suit on a body of its own. Only the game's creator can wear them: the room server
-// (server/worker.js) says who that is and drops the id for anyone else, so others never see it on a pretender.
-// The body is Rocketbox's Sports_Male_01 (MIT; fair, clean-shaven, short hair) moved onto the hero skeleton by blender/real_hero.py, so
-// every move plays on it; blender/creator_bake.py paints the suit into its textures (armour plates, weave, gloves, boots, belt, collar,
-// a made-up chest emblem, glowing seams) and paints out the beard. assets/real/creator: hero.glb (no clips) and the maps, loaded the
-// first time anyone wears a creator look; the body and head swap their geometry and maps and swap back when the look comes off.
-// A slim visor across the eyes rides the head bone. The cape is cloth: a grid of points pinned along the shoulders, pulled by gravity
-// and the air as you move, kept off the body (torso, arms, legs, head), and solved every frame (blender/real_fit.js, cloth below);
-// a stand-up collar and two clasps sit on the chest.
+// Nearly every outfit is a body pack (blender/bodies_build.py): a whole body on the hero skeleton with its own clothes, head and hair.
+// The basics (blender/basics_build.py) are a pack with its clothes repainted plain: only their body picture is their own.
+// Noir Quilt recolours one pack in the shader: the hoodie's main colour, light panels, dark trim, trousers and shoes each get a colour,
+// keeping the folds and weave; regions come from the picture's layout and colours. Each body material has its own uniforms.
+// Icarus (id creator-icarus; blender/icarus_build.py) is the creator's own: a black robe and dark curls. Only the game's creator can wear
+// it: the room server (server/worker.js) says who that is and drops the id for anyone else.
+// Wings (blender/real_wings.js) are a separate thing to wear, with any outfit.
 const FIT=(()=>{
   // id, name, label, premium, [hoodie, panels, trim, trousers, shoes], pattern (0 none, 1 pinstripe, 2 quilted), pattern on trousers, jacket roughness (0 keeps)
   const L=[
-    ['orig','Original','Dusk Basics',0,null],
-    ['monsoon','Monsoon','Dusk Basics',0,['#56603a','#ebe3cc','#26261f','#1d1d20','#f2efe6'],0,0,0],
-    ['chowpatty','Chowpatty','Dusk Basics',0,['#b0502a','#f0dcc0','#2b1a14','#c4b08a','#f4f0e8'],0,0,0],
-    ['nightshift','Night Shift','Dusk Basics',0,['#1d1d21','#3b3b41','#0c0c0e','#19191c','#26262a'],0,0,0],
-    ['marigold','Marigold','Dusk Basics',0,['#dfa226','#fbf6ea','#1a1814','#55575c','#f5f2ea'],0,0,0],
-    ['seaface','Sea Face','Dusk Basics',0,['#ece4d4','#d2c0a0','#7c5c3e','#efeae0','#b07e52'],0,0,0],
-    ['noirquilt','Noir Quilt','Maison Kaali',1,['#151518','#202024','#a8853c','#141416','#121214'],2,0,.5],
-    ['velvettide','Velvet Tide','Velour Saagar',1,['#5c1426','#2a0c12','#a8853c','#1a1a1c','#f4efe6'],0,0,.95],
-    ['ivorypin','Ivory Pinstripe','Noor Atelier',1,['#eee5d0','#e0d2b6','#4a3a2a','#b99d74','#5a3a22'],1,1,0],
-    ['emerald','Emerald Hour','Kajal & Co.',1,['#0f4a38','#0b2c22','#a8853c','#111113','#111113'],2,0,.55],
-    // creator only: glow (visor and suit seams), cape [outside, lining, embroidery and clasps], the painted suit (assets/real/creator/*_<look>.webp)
-    ['creator-regent','Night Regent','Creator',2,null,0,0,0,'#ff2418',['#111319','#5c0b10','#9aa0a8'],'regent'],
-    ['creator-ember','Ember Sovereign','Creator',2,null,0,0,0,'#ff3a1a',['#0d0d0f','#6e100b','#c8361f'],'ember'],
-    ['creator-gold','Black Throne','Creator',2,null,0,0,0,'#ffb02a',['#101012','#2a2110','#c9a24a'],'gold']];
-  const list=L.map(([id,name,label,premium,c,pt,pp,ro,visor,cape,hero])=>({id,name,label,premium:premium===1,creator:premium===2,c,pt:pt||0,pp:pp||0,ro:ro||0,suit:pt===3,visor:visor||null,cape:cape||null,hero:hero||null})),by=new Map(list.map(f=>[f.id,f]));
-  // body packs (blender/bodies_build.py -> assets/real/bodies/<id>/): a whole other body on the hero skeleton, with its own clothes,
-  // head and hair. The female hero (Rocketbox Female_Adult_12's face and hair, MIT) in different clothes; free for everyone.
-  // sw: the store card's colours; sc: the body's scale (the packs are fitted to the hero's 1.84 m skeleton, she stands about 1.71 m)
-  [['her','Her: Hoodie','Her',['#17171b','#3a3a40','#7a2bd0','#24324a','#e8e8e8']],['her-shirt','Her: Pink Shirt','Her',['#e07aa0','#f3c4d4','#2a2a30','#3a5a8a','#2a2a2a']],
-   ['her-jacket','Her: Jacket','Her',['#4a2c22','#2a1c18','#7c8aa0','#5a3a2a','#202020']],['her-dress','Her: Dress','Her',['#4a2e22','#2a1c16','#6a4a3a','#3a2418','#1a1a1a']],
-   ['her-sport','Her: Tank','Her',['#a8aab0','#1c1e26','#e6e6e6','#40444e','#202020']],['her-suit','Her: Suit','Her',['#1a1c24','#f0f0f0','#2a2c36','#0e0e12','#3a3a40']],
-   // him-*: the hero himself (his own face) in other clothes, full height
-   ['him-suit','Him: Black Suit','Him',['#15161a','#f0f0f0','#c8202a','#15161a','#202020'],1],['him-blazer','Him: Grey Suit','Him',['#3a3c38','#e8e8e8','#9cc8c0','#3a3c38','#202020'],1],
-   ['him-track','Him: Football Kit','Him',['#f0f0f0','#15161a','#e0662a','#15161a','#f0f0f0'],1],['him-a01','Him: Polo','Him',['#f0f0ea','#3a3a40','#c8a868','#c8a868','#5a4a3a'],1],
-   ['him-a05','Him: Field Jacket','Him',['#d8a468','#4a6a3a','#5a3424','#5a3424','#2a2a2a'],1],['him-a08','Him: Oxford Shirt','Him',['#b8cce0','#e8eef4','#24304a','#24304a','#202020'],1],
-   ['him-a11','Him: Work Shirt','Him',['#3a3024','#2a2418','#8aa0b8','#8aa0b8','#202020'],1]]
-    .forEach(([id,name,label,sw,sc])=>{const f={id,name,label,premium:false,creator:false,c:null,pt:0,pp:0,ro:0,suit:false,visor:null,cape:null,hero:null,pack:id,sc:sc||.93,sw};list.push(f);by.set(id,f)});
+    ['noirquilt','Noir Quilt','Maison Kaali',1,['#151518','#202024','#a8853c','#141416','#121214'],2,0,.5]];
+  const list=L.map(([id,name,label,premium,c,pt,pp,ro])=>({id,name,label,premium:!!premium,creator:false,c,pt:pt||0,pp:pp||0,ro:ro||0,pack:'him-hood',skin:'him-hood',sc:1})),by=new Map(list.map(f=>[f.id,f]));
+  // body packs (blender/bodies_build.py -> assets/real/bodies/<id>/): a whole body on the hero skeleton with its own clothes, head and
+  // hair (Rocketbox, MIT). One face for her and one for him. The two tees are free, what everyone starts in; the rest are sold.
+  // sc: the body's scale (the packs are fitted to the hero's 1.84 m skeleton, she stands about 1.71 m)
+  // the last entry: the pack a basic takes its shape, face and hair from
+  [['her-tee','Her: Black Tee',0],['her-white','Her: White Tee',1,'her-tee'],['her-shorts','Her: Shorts',1,'her'],['her-tracks','Her: Tracks',1,'her-sport'],
+   ['her','Her: Hoodie',1],['her-shirt','Her: Pink Shirt',1],['her-jacket','Her: Jacket',1],['her-dress','Her: Dress',1],['her-sport','Her: Tank',1],['her-suit','Her: Suit',1],
+   ['him-tee','Him: Black Tee',0],['him-white','Him: White Tee',1,'him-tee'],['him-shorts','Him: Shorts',1,'him-track'],['him-tracks','Him: Tracks',1,'him-hood'],
+   ['him-smart','Him: Blazer',1],['him-denim','Him: Denim',1],['him-track','Him: Football Kit',1],['him-suit','Him: Black Suit',1],['creator-icarus','Icarus',0,'icarus']]
+    .forEach(([id,name,sold,from])=>{const cr=id==='creator-icarus',f={id,name,label:cr?'Creator':'the store',premium:!!sold,creator:cr,c:null,pt:0,pp:0,ro:0,pack:from||id,skin:cr?'icarus':id,sc:id.startsWith('her')?.93:1};list.push(f);by.set(id,f)});
+  // anything unknown (an outfit that has gone, or none said) is the starter tee
+  const pick=id=>by.get(id)||by.get(String(id||'').startsWith('her')?'her-tee':'him-tee'); // the room server has already dropped a creator id from anyone else
   const U=new WeakMap();
   const u=m=>{let x=U.get(m);if(!x){x={uFA:{value:new THREE.Color()},uFB:{value:new THREE.Color()},uFC:{value:new THREE.Color()},uFP:{value:new THREE.Color()},uFS:{value:new THREE.Color()},uFX:{value:new THREE.Vector4()}};U.set(m,x)}return x};
   // put an outfit on one body material (unknown or Original: the texture as it is)
   const set=(m,id)=>{const x=u(m),f=by.get(id);if(!f||!f.c){x.uFX.value.set(0,0,0,0);return}
     ['uFA','uFB','uFC','uFP','uFS'].forEach((k,i)=>x[k].value.set(f.c[i]));x.uFX.value.set(1,f.pt,f.pp,f.ro)};
-  // ---- the visor: built once in the model's bind pose (eyes at 1.735 m, face forward +z), then hung on each skeleton's head bone
-  let GV=null;
-  const grid=(nu,nv,f)=>{const p=[],uv=[],ix=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu,v=j/nv;p.push(...f(u,v));uv.push(u,v)}
-    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;ix.push(a,c,b,b,c,d)}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g};
-  // round the head from temple to temple, clear of the nose bridge; deepest at the front, narrowing and dipping a little towards the ears
-  const visorGeo=()=>grid(48,8,(u,v)=>{const a=(u-.5)*2*1.85,c=Math.cos(a),h=.0068+.0052*Math.max(0,c),bend=(v-.5)*2;
-    const r=1+.01*(1-bend*bend);return[Math.sin(a)*.107*r,1.735-.005*(1-c)+bend*h,.014+c*.139*r]});
-  const visorMat=f=>{const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,color:0x101114,roughness:.22,metalness:.55,emissive:new THREE.Color(f.visor)});
-    m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>
-      {float y=abs(vUv.y-.5)*2.,lens=1.-smoothstep(.5,.62,y),core=1.-smoothstep(0.,.42,y),ends=smoothstep(0.,.06,vUv.x)*smoothstep(1.,.94,vUv.x);
-       float scan=.86+.14*sin(vUv.y*60.);totalEmissiveRadiance*=lens*ends*(.55+1.6*core)*scan;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.3+emissive*.25,lens);}`)};
-    m.defines={USE_UV:''};m.customProgramCacheKey=()=>'fitvisor';return m};
-  // ---- the cape's rest shape in the bind pose: its top row round the back of the neck, the corners wrapping forward over the shoulders,
-  // widening as it falls, gentle folds deepening towards the hem. The cloth starts from it and keeps its seam lengths.
-  const CP=[0,1.52,-.1],NU=17,NV=24,CL=1.24;let GK=null,GQ=null,GI=null;
-  const capeRest=(u,v)=>{const top=1-Math.min(1,v/.1),sp=Math.PI*(.8+.26*top*top),a=(u-.5)*sp,fo=(Math.sin(a*9)*.018+Math.sin(a*4.5+.6)*.01)*Math.pow(v,1.4),
-      rx=.205+v*.21+fo,rz=.178+v*.1+fo;return[Math.sin(a)*rx,1.52-v*CL,-Math.cos(a)*rz-v*.03]};
-  // stand-up collar: a half ring behind the neck, flaring out as it rises
-  const collarGeo=()=>grid(28,6,(u,v)=>{const a=(u-.5)*Math.PI*1.05,w=1-v,r=.178+w*.04;return[Math.sin(a)*r*1.05-CP[0],1.505+w*.1-CP[1],-Math.cos(a)*r-.004-CP[2]]});
-  const capeMat=f=>{const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.62,metalness:0,color:0xffffff}),c=f.cape.map(x=>new THREE.Color(x)),U2={cO:{value:c[0]},cL:{value:c[1]},cE:{value:c[2]},uT:{value:0},uA:{value:0}};
-    m.onBeforeCompile=q=>{Object.assign(q.uniforms,U2);
-      q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nuniform float uT,uA;').replace('#include <begin_vertex>',
-      `#include <begin_vertex>
-      {float v=uv.y*uv.y,w=sin(uT*2.6+uv.x*7.5+uv.y*6.)*.6+sin(uT*4.1-uv.x*13.+uv.y*9.)*.4;transformed+=normal*v*w*(.002+uA*.006);}`);
-      q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 cO,cL,cE;').replace('#include <color_fragment>',
-      `#include <color_fragment>
-      {vec2 p=vUv;float e=min(min(p.x,1.-p.x)*2.2,1.-p.y);
-       // twill weave, a little sheen across the folds, the embroidered border: two fine lines with a run of diamonds between them
-       float tw=.93+.07*sin((p.x*520.+p.y*560.)),bd=1.-smoothstep(.034,.04,e),l1=1.-smoothstep(.0,.0025,abs(e-.006)),l2=1.-smoothstep(.0,.0025,abs(e-.031));
-       float t=fract(((p.x>.12&&p.x<.88)?p.x*56.:p.y*44.)),dm=1.-smoothstep(.0,.004,abs(t-.5)*.05+abs(e-.0185)-.008);
-       vec3 k=gl_FrontFacing?cL:cO;k*=tw;float orn=bd*max(max(l1,l2),dm)*step(.001,p.y);
-       diffuseColor.rgb*=mix(k,cE,orn);}`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      {vec2 p=vUv;float e=min(min(p.x,1.-p.x)*2.2,1.-p.y);roughnessFactor=mix(roughnessFactor,.32,1.-smoothstep(.034,.04,e));}`)};
-    m.defines={USE_UV:''};m.customProgramCacheKey=()=>'fitcape2';m.userData.U=U2;return m};
-  // the clasps: a polished disc with a raised ring, where the cape's corners meet the shoulders
-  const claspMat=f=>new THREE.MeshStandardMaterial({color:new THREE.Color(f.cape[2]).lerp(new THREE.Color(0xffffff),.15),roughness:.22,metalness:.75});
-  const claspGeo=()=>{GK=GK||new THREE.CylinderGeometry(.03,.03,.009,32).rotateX(Math.PI/2);GQ=GQ||new THREE.TorusGeometry(.021,.0032,10,32);return[GK,GQ]};
   const bone=(root,n)=>{let b=null,sm=null;root.traverse(o=>{if(o.name===n&&o.isBone)b=o;if(o.isSkinnedMesh&&!sm)sm=o});return b&&sm?{b,sm,i:sm.skeleton.bones.indexOf(b)}:null};
   // bind-pose point in bone space: boneInverse x bindMatrix (both from the skinned mesh), so the piece moves exactly like the skin under it
   const local=x=>new THREE.Matrix4().multiplyMatrices(x.sm.skeleton.boneInverses[x.i],x.sm.bindMatrix);
-  const gear=(root,f)=>{const old=root.userData.fitGear;if(old){old.forEach(o=>{o.parent&&o.parent.remove(o);capes.delete(o);if(o.userData.cl)o.geometry.dispose();o.traverse(q=>{if(q.material)q.material.dispose()})});root.userData.fitGear=null}
-    if(!f)return;const out=[];
-    if(f.visor){const hd=bone(root,'head');if(hd){GV=GV||visorGeo();const vm=new THREE.Mesh(GV,visorMat(f));vm.matrixAutoUpdate=false;vm.matrix.copy(local(hd));vm.frustumCulled=false;hd.b.add(vm);out.push(vm)}}
-    if(f.cape){const ch=bone(root,'chest');if(ch){const GL=collarGeo(),m=capeMat(f),L=local(ch);
-      const cm=cloth(root,ch,m,L);out.push(cm);
-      // collar and clasps sit still on the chest; the cape is cloth
-      const st=new THREE.Group();st.matrixAutoUpdate=false;st.matrix.copy(L).multiply(new THREE.Matrix4().makeTranslation(...CP));
-      const cl=new THREE.Mesh(GL,m);cl.frustumCulled=false;st.add(cl);const[gk,gq]=claspGeo(),km=claspMat(f);
-      for(const sx of[-1,1]){const g=new THREE.Group();g.position.set(sx*.168-CP[0],1.497-CP[1],.03-CP[2]);g.rotation.set(-.35,sx*.95,0);
-        const d=new THREE.Mesh(gk,km),r=new THREE.Mesh(gq,km);r.position.z=.006;g.add(d,r);st.add(g)}
-      ch.b.add(st);out.push(st)}}
-    root.userData.fitGear=out.length?out:null};
-  // ---- the cape as cloth (position-based): NU x NV points, the top row pinned to the shoulders through the chest bone, the rest pulled
-  // by gravity and by the air (drag grows with speed, so it streams out behind when you run or fly), held together by its seams (along,
-  // across, diagonal, and every other point for stiffness: a heavy cloth), the hem heavier, a flutter at speed, and pushed off the body:
-  // capsules on the torso, shoulders, neck and head, arms and legs, each riding its own bone. Solved in the world each frame, written into
-  // the chest bone's space so the cape stays on the shoulders exactly as the body moves. A jump of more than 3 m (respawn) starts it afresh.
-  const J0={arm:[.185,1.469,.005],fore:[.249,1.165,-.004],hand:[.291,.893,.042],thigh:[.094,.956,.005],shin:[.107,.511,-.009],foot:[.107,.113,-.059]};
-  const mir=p=>[-p[0],p[1],p[2]];
-  const BODY=[['spine',[0,1.0,-.02],[0,1.3,-.02],.15],['chest',[0,1.28,-.02],[0,1.42,-.03],.155],['chest',[-.16,1.43,-.02],[.16,1.43,-.02],.085],
-    ['head',[0,1.56,-.01],[0,1.74,.01],.105],['hips',[-.1,.95,-.02],[.1,.95,-.02],.14],
-    ['armL',J0.arm,J0.fore,.065],['foreL',J0.fore,J0.hand,.052],['armR',mir(J0.arm),mir(J0.fore),.065],['foreR',mir(J0.fore),mir(J0.hand),.052],
-    ['thighL',J0.thigh,J0.shin,.09],['shinL',J0.shin,J0.foot,.068],['thighR',mir(J0.thigh),mir(J0.shin),.09],['shinR',mir(J0.shin),mir(J0.foot),.068]];
-  const capeIdx=()=>{if(GI)return GI;const ix=[],uv=[];for(let j=0;j<NV;j++)for(let i=0;i<NU;i++)uv.push(i/(NU-1),j/(NV-1));
-    for(let j=0;j<NV-1;j++)for(let i=0;i<NU-1;i++){const a=j*NU+i,b=a+1,c=a+NU,d=c+1;ix.push(a,c,b,b,c,d)}return GI={ix,uv}};
-  const capes=new Set(),tv=new THREE.Vector3(),M4=new THREE.Matrix4(),IV=new THREE.Matrix4();
-  const cloth=(root,ch,mat,L)=>{const n=NU*NV,B=[],C=[],W=new Float32Array(n);
-    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){B.push(new THREE.Vector3(...capeRest(i/(NU-1),j/(NV-1))));W[j*NU+i]=j===0?0:1/(1+1.2*j/(NV-1))}
-    const add=(a,b,k)=>C.push(a,b,B[a].distanceTo(B[b]),k);
-    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const k=j*NU+i;if(i<NU-1)add(k,k+1,1);if(j<NV-1)add(k,k+NU,1);
-      if(i<NU-1&&j<NV-1){add(k,k+NU+1,.5);add(k+1,k+NU,.5)}if(i<NU-2)add(k,k+2,.1);if(j<NV-2)add(k,k+2*NU,.3)}
-    // tethers: no point further from its column's pin than the cloth between them (holds its length at any speed)
-    const T=new Float32Array(n);for(let i=0;i<NU;i++){let d=0;for(let j=1;j<NV;j++){d+=B[j*NU+i].distanceTo(B[(j-1)*NU+i]);T[j*NU+i]=d*1.02}}
-    const g=new THREE.BufferGeometry(),I=capeIdx(),pa=new THREE.Float32BufferAttribute(new Float32Array(n*3),3);pa.setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position',pa);g.setAttribute('uv',new THREE.Float32BufferAttribute(I.uv,2));g.setIndex(I.ix);
-    const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;ch.b.add(mesh);
-    const col=BODY.map(([bn,a,b,r])=>{const x=bone(root,bn);return x?{x,L:local(x),a:new THREE.Vector3(...a),b:new THREE.Vector3(...b),r:r+.014,A:new THREE.Vector3(),B:new THREE.Vector3()}:null}).filter(Boolean);
-    mesh.userData.cl={root,ch,L,X:new Float32Array(n*3),Q:new Float32Array(n*3),PP:new Float32Array(NU*3),PN:new Float32Array(NU*3),W,B,T,C:new Float32Array(C),col,mat,init:false,t:Math.random()*9,sp:0};
-    capes.add(mesh);return mesh};
-  const step=(mesh,dt,gap)=>{const c=mesh.userData.cl,X=c.X,Q=c.Q,W=c.W,PN=c.PN,PP=c.PP,n=NU*NV;
-    M4.multiplyMatrices(c.ch.b.matrixWorld,c.L);
-    for(let i=0;i<NU;i++){tv.copy(c.B[i]).applyMatrix4(M4);PN[i*3]=tv.x;PN[i*3+1]=tv.y;PN[i*3+2]=tv.z}
-    const mx=NU>>1,e0=NU-1,jump=Math.hypot(PN[mx*3]-PP[mx*3],PN[mx*3+1]-PP[mx*3+1],PN[mx*3+2]-PP[mx*3+2]);
-    const ax=PN[e0*3]-PN[0],az=PN[e0*3+2]-PN[2],bx=PP[e0*3]-PP[0],bz=PP[e0*3+2]-PP[2],turn=Math.abs(Math.atan2(ax*bz-az*bx,ax*bx+az*bz));
-    if(!c.init||gap>.5||jump>3||turn>.7){for(let k=0;k<n;k++){tv.copy(c.B[k]).applyMatrix4(M4);X[k*3]=Q[k*3]=tv.x;X[k*3+1]=Q[k*3+1]=tv.y;X[k*3+2]=Q[k*3+2]=tv.z}PP.set(PN);c.init=true}
-    else if(dt>0){const sp=jump/dt;c.sp+=(sp-c.sp)*Math.min(1,dt*4);c.t+=dt;
-      for(const o of c.col){const m=new THREE.Matrix4().multiplyMatrices(o.x.b.matrixWorld,o.L);o.A.copy(o.a).applyMatrix4(m);o.B.copy(o.b).applyMatrix4(m)}
-      const e=M4.elements,rl=Math.hypot(e[0],e[1],e[2])||1,rx=e[0]/rl,ry=e[1]/rl,rz=e[2]/rl,fl=Math.min(c.sp,30)*.9;
-      const fl2=Math.hypot(e[8],e[9],e[10])||1,fx=e[8]/fl2,fy=e[9]/fl2,fz=e[10]/fl2,ox=e[12],oy=e[13],oz=e[14];
-      const ns=Math.min(4,Math.max(1,Math.ceil(dt*90))),h=dt/ns,it=typeof LITE!=='undefined'&&LITE?4:6,C=c.C,nc=C.length;
-      for(let s=0;s<ns;s++){const f=(s+1)/ns;
-        for(let i=0;i<NU;i++)for(let q=0;q<3;q++){X[i*3+q]=PP[i*3+q]+(PN[i*3+q]-PP[i*3+q])*f;Q[i*3+q]=X[i*3+q]}
-        // the air: a little drag along the cloth, strong drag across it (the faster the air hits its face, the harder), so it flies
-        // like a flag; at speed it fans out from the middle and ripples
-        for(let k=NU;k<n;k++){const j=(k/NU)|0,i=k-j*NU,o=k*3,il=i>0?o-3:o,ir=i<NU-1?o+3:o,ju=o-NU*3,jd=j<NV-1?o+NU*3:o;
-          const ux=X[ir]-X[il],uy=X[ir+1]-X[il+1],uz=X[ir+2]-X[il+2],wx=X[jd]-X[ju],wy=X[jd+1]-X[ju+1],wz=X[jd+2]-X[ju+2];
-          let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
-          let vx=(X[o]-Q[o])/h,vy=(X[o+1]-Q[o+1])/h,vz=(X[o+2]-Q[o+2])/h;const v=Math.hypot(vx,vy,vz),vn=vx*nx+vy*ny+vz*nz,dn=Math.sign(vn)*Math.min(Math.abs(vn),.9*vn*vn*h);
-          vx-=nx*dn;vy-=ny*dn;vz-=nz*dn;const dr=Math.min(.5,(.2+.035*v)*h);vx*=1-dr;vy*=1-dr;vz*=1-dr;
-          const jv=j/(NV-1),fw=Math.sin(c.t*14+j*.7+i*.5)*fl*jv*.8,fo=(i/(NU-1)-.5)*2*Math.min(c.sp,40)*1.1*jv,h2=h*h;
-          Q[o]=X[o];Q[o+1]=X[o+1];Q[o+2]=X[o+2];
-          X[o]+=vx*h+(nx*fw+rx*fo)*h2;X[o+1]+=vy*h+(ny*fw+ry*fo-9.8)*h2;X[o+2]+=vz*h+(nz*fw+rz*fo)*h2}
-        for(let r=0;r<it;r++){for(let q=0;q<nc;q+=4){const a=C[q]*3,b=C[q+1]*3,wa=W[C[q]],wb=W[C[q+1]],ws=wa+wb;if(!ws)continue;
-            const dx=X[b]-X[a],dy=X[b+1]-X[a+1],dz=X[b+2]-X[a+2],l=Math.hypot(dx,dy,dz)||1e-6,d=(l-C[q+2])/l*C[q+3]/ws;
-            X[a]+=dx*d*wa;X[a+1]+=dy*d*wa;X[a+2]+=dz*d*wa;X[b]-=dx*d*wb;X[b+1]-=dy*d*wb;X[b+2]-=dz*d*wb}
-          for(const o of c.col){const ax=o.A.x,ay=o.A.y,az=o.A.z,bx=o.B.x-ax,by=o.B.y-ay,bz=o.B.z-az,bb=bx*bx+by*by+bz*bz||1e-9,r2=o.r*o.r;
-            for(let k=NU;k<n;k++){const p=k*3,px=X[p]-ax,py=X[p+1]-ay,pz=X[p+2]-az;let t=(px*bx+py*by+pz*bz)/bb;t=t<0?0:t>1?1:t;
-              const dx=px-bx*t,dy=py-by*t,dz=pz-bz*t,d2=dx*dx+dy*dy+dz*dz;if(d2<r2&&d2>1e-10){const s2=o.r/Math.sqrt(d2);X[p]=ax+bx*t+dx*s2;X[p+1]=ay+by*t+dy*s2;X[p+2]=az+bz*t+dz*s2}}}
-          for(let k=NU;k<n;k++){const i=k%NU,p=k*3,q=i*3,dx=X[p]-X[q],dy=X[p+1]-X[q+1],dz=X[p+2]-X[q+2],l=Math.hypot(dx,dy,dz),m=c.T[k];
-            if(l>m){const f=m/l;X[p]=X[q]+dx*f;X[p+1]=X[q+1]+dy*f;X[p+2]=X[q+2]+dz*f}}
-          // never in front of the chest: z (bind, forward) at most -.05, up to +.07 at the side edges, from the third row down
-          for(let k=NU*3;k<n;k++){const i=k%NU,p=k*3,lim=-.05+.12*Math.abs(i/(NU-1)-.5)*2,z=(X[p]-ox)*fx+(X[p+1]-oy)*fy+(X[p+2]-oz)*fz-lim*fl2;
-            if(z>0){X[p]-=fx*z;X[p+1]-=fy*z;X[p+2]-=fz*z}}}}
-      PP.set(PN)}
-    IV.copy(c.ch.b.matrixWorld).invert();const pa=mesh.geometry.attributes.position,A=pa.array;
-    for(let k=0;k<n;k++){tv.set(X[k*3],X[k*3+1],X[k*3+2]).applyMatrix4(IV);A[k*3]=tv.x;A[k*3+1]=tv.y;A[k*3+2]=tv.z}
-    pa.needsUpdate=true;mesh.geometry.computeVertexNormals();const U2=c.mat.userData.U;if(U2){U2.uT.value=c.t;U2.uA.value=Math.min(1,c.sp/20)}};
-  let lt=0;
-  const tick=t=>{const gap=lt?(t-lt)/1000:0,dt=Math.min(.05,gap);lt=t;for(const m of capes){let o=m;while(o.parent)o=o.parent;if(!o.isScene){capes.delete(m);continue}step(m,dt,gap)}requestAnimationFrame(tick)};requestAnimationFrame(tick);
   // put an outfit on a whole model: yours (col null) or another player's (col: their colour; with Original they keep a touch of it
   // on the suit, as before). root: the skinned model, for the visor; with a suit the cap becomes hair.
-  // ---- the creator's body: loaded once, then each wearer's body and head meshes take its geometry and maps (same skeleton, same bind)
-  const CR={p:null,tx:{}};
-  const crGeo=()=>CR.p||(CR.p=new Promise((ok,no)=>gzBuf('assets/real/creator/hero.glb?v=1').then(b=>new THREE.GLTFLoader().parse(b,'',g=>{const G={};g.scene.traverse(o=>{if(o.isSkinnedMesh)G[o.material.name]=o.geometry});ok(G)},no)).catch(no)));
-  const crTex=n=>CR.tx[n]||(CR.tx[n]=(()=>{const t=new THREE.TextureLoader().load('assets/real/creator/'+n+(typeof LITE!=='undefined'&&LITE?'-phone':'')+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t})());
   const part=m=>m.userData.fitPart||(m.userData.fitPart=m.roughness>.7?'body':'head');
   const keep=m=>m.userData.fit0||(m.userData.fit0={map:m.map,normalMap:m.normalMap,ns:m.normalScale.clone(),r:m.roughness,c:m.color.getHex()});
   // ---- body packs: loaded the first time anyone wears one; the body and head take its geometry and maps, and a hair mesh is added
   const PK={},PT={};
-  const pkGeo=id=>PK[id]||(PK[id]=new Promise((ok,no)=>gzBuf('assets/real/bodies/'+id+'/hero.glb?v=1').then(b=>new THREE.GLTFLoader().parse(b,'',g=>{const G={};g.scene.traverse(o=>{if(o.isSkinnedMesh)G[o.material.name]=o.geometry});ok(G)},no)).catch(no)));
-  const pkTex=(id,n)=>PT[id+n]||(PT[id+n]=(()=>{const t=new THREE.TextureLoader().load('assets/real/bodies/'+id+'/'+n+(typeof LITE!=='undefined'&&LITE?'-phone':'')+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t})());
-  const hair=(root,ms,G,id)=>{let h=root.userData.fitHair;const bm=ms.find(o=>part(o.material)==='body');
-    if(!G||!G.hair||!bm){if(h)h.visible=false;return}
-    if(!h){h=new THREE.SkinnedMesh(G.hair,new THREE.MeshStandardMaterial({alphaTest:.45,side:THREE.DoubleSide,roughness:.55,metalness:0}));h.frustumCulled=false;h.castShadow=true;
-      bm.parent.add(h);h.bind(bm.skeleton,bm.bindMatrix);root.userData.fitHair=h}
-    h.geometry=G.hair;h.material.map=pkTex(id,'hair_c');h.material.needsUpdate=true;h.visible=true};
-  const hero=(root,f)=>{const want=f&&(f.hero||f.pack)||null,ms=[];root.userData.fitHero=want;root.traverse(o=>{if(o.isSkinnedMesh&&!o.material.isMeshBasicMaterial&&o!==root.userData.fitHair)ms.push(o)});
-    root.scale.setScalar(f&&f.sc||1);if(!(f&&f.pack))hair(root,ms,null);
-    if(f&&f.pack){pkGeo(f.pack).then(G=>{if(root.userData.fitHero!==want)return;for(const o of ms){const m=o.material,pt=part(m);if(!G[pt])continue;const k=keep(m);if(!o.userData.fitG0)o.userData.fitG0=o.geometry;o.geometry=G[pt];
-        Object.assign(m,{map:pkTex(f.pack,pt+'_c'),normalMap:pkTex(f.pack,pt+'_n'),roughness:k.r,roughnessMap:null,metalness:0,metalnessMap:null,emissiveMap:null});m.normalScale.copy(k.ns);m.emissive.setHex(0);m.color.setHex(0xffffff);m.needsUpdate=true}
-      hair(root,ms,G,f.pack)}).catch(e=>console.warn('body pack',e));return}
-    if(!want){for(const o of ms)if(o.userData.fitG0){o.geometry=o.userData.fitG0;o.userData.fitG0=null;const m=o.material,k=keep(m);
-      Object.assign(m,{map:k.map,normalMap:k.normalMap,roughness:k.r,roughnessMap:null,metalness:0,metalnessMap:null,emissiveMap:null});m.normalScale.copy(k.ns);m.emissive.setHex(0);m.color.setHex(k.c);m.needsUpdate=true}return}
-    crGeo().then(G=>{if(root.userData.fitHero!==want)return;for(const o of ms){const m=o.material,pt=part(m);if(!G[pt])continue;keep(m);if(!o.userData.fitG0)o.userData.fitG0=o.geometry;o.geometry=G[pt];
-      Object.assign(m,{map:crTex(pt+'_'+want),normalMap:crTex(pt+'_n'),roughness:1,roughnessMap:crTex(pt+'_r'),metalness:1,metalnessMap:crTex(pt+'_r'),emissiveMap:crTex(pt+'_e'),emissiveIntensity:1.8});
-      m.normalScale.set(1,-1);m.emissive.set(f.visor||'#ff2418');m.color.setHex(0xeeeef0);m.needsUpdate=true}}).catch(e=>console.warn('creator body',e))};
-  const wear=(root,mats,id,col)=>{const f=by.get(id);for(const m of mats){if(m.isMeshBasicMaterial)continue;
-      if(part(m)==='body'){if(col&&!(f&&(f.hero||f.pack))){m.color.setHex(0xe6e6ea);if(!f||!f.c)m.color.lerp(col,.35)}set(m,f&&f.c?id:'')}else u(m).uFX.value.set(f&&f.suit?3:0,0,0,0)}
-    if(root){hero(root,f);gear(root,f)}};
-  const dress=(mats,id,col,root)=>wear(root,mats,id,col);
+  const pkGeo=id=>PK[id]||(PK[id]=new Promise((ok,no)=>gzBuf('assets/real/bodies/'+id+'/hero.glb?v=2').then(b=>new THREE.GLTFLoader().parse(b,'',g=>{const G={};g.scene.traverse(o=>{if(o.isSkinnedMesh)G[o.material.name]=o.geometry});ok(G)},no)).catch(no)));
+  const pkTex=(id,n)=>PT[id+n]||(PT[id+n]=(()=>{const t=new THREE.TextureLoader().load('assets/real/bodies/'+id+'/'+n+(typeof LITE!=='undefined'&&LITE?'-phone':'')+'.webp?v=2');t.flipY=false;t.anisotropy=8;return t})());
+  // what a pack has beyond a body and a head: hair (cut out of a picture), Icarus's robe and curls (plain cloth and hair, modelled)
+  const plain=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1,THREE.RGBAFormat);plain.needsUpdate=true; // the shared shader wants a picture
+  const EX={hair:{r:.42},curls:{r:.38,c:0x15110f},robe:{r:.82,c:0x1c1712}};
+  const extra=(root,ms,G,id)=>{const X=root.userData.fitX||(root.userData.fitX={}),bm=ms.find(o=>part(o.material)==='body');
+    for(const k in EX){let h=X[k];if(!G||!G[k]||!bm){if(h)h.visible=false;continue}
+      if(!h){const e=EX[k],hm=new THREE.MeshStandardMaterial({alphaTest:e.c?0:.4,side:THREE.DoubleSide,roughness:e.r,metalness:0,skinning:true,color:e.c||0xffffff,map:e.c?plain:null});hm.onBeforeCompile=bm.material.onBeforeCompile;h=new THREE.SkinnedMesh(G[k],hm);h.userData.fitX=1;h.frustumCulled=false;h.castShadow=true;bm.parent.add(h);h.bind(bm.skeleton,bm.bindMatrix);X[k]=h}
+      h.geometry=G[k];if(k==='hair'){h.material.map=pkTex(id,'hair_c');h.material.needsUpdate=true}h.visible=true}};
+  const hero=(root,f)=>{const ms=[];root.userData.fitHero=f.id;root.traverse(o=>{if(o.isSkinnedMesh&&!o.material.isMeshBasicMaterial&&!o.userData.fitX)ms.push(o)});root.scale.setScalar(f.sc);
+    const see=v=>ms.forEach(o=>o.visible=v);if(!root.userData.fitSeen)see(false);
+    pkGeo(f.pack).then(G=>{if(root.userData.fitHero!==f.id)return;for(const o of ms){const m=o.material,pt=part(m);if(!G[pt])continue;o.geometry=G[pt];
+        m.map=pkTex(pt==='body'?f.skin:f.pack,pt+'_c');m.normalMap=pkTex(f.pack,pt+'_n');m.color.setHex(0xffffff);m.needsUpdate=true}
+      extra(root,ms,G,f.pack);root.userData.fitSeen=true;see(true)}).catch(e=>{console.warn('body pack',e);see(true)})};
+  // wings: hung from the chest bone
+  const wing=(root,id)=>{const ch=bone(root,'chest');WINGS.wear(root,id||'',ch&&ch.b,ch&&local(ch))};
+  const wear=(root,mats,id)=>{const f=pick(id);for(const m of mats)if(!m.isMeshBasicMaterial)set(m,part(m)==='body'&&f.c?id:'');if(root)hero(root,f)};
+  const dress=(mats,id,root,w)=>{wear(root,mats,id);if(root)wing(root,w)};
   // the shader: decl goes after #include <common>, body after #include <map_fragment>, rough after #include <roughnessmap_fragment>
-  const decl='uniform vec3 uFA,uFB,uFC,uFP,uFS;uniform vec4 uFX;float fJ=0.,fS=0.,fH=0.,fL=0.;\n#define HAIRY 1.766';
+  const decl='uniform vec3 uFA,uFB,uFC,uFP,uFS;uniform vec4 uFX;float fJ=0.;';
   const body=`
-  if(uFX.x>1.5&&vBp.y>1.79&&vBp.z>.09)discard;
-  if(uFX.x>2.5&&vBp.y>HAIRY-.012*smoothstep(.12,.0,vBp.z)-.05*smoothstep(-.02,-.07,vBp.z)){float st=.78+.22*sin(vBp.x*1100.+vBp.z*420.+sin(vBp.y*300.)*2.);diffuseColor.rgb=diffuse*vec3(.034,.027,.022)*st;fS=.95;fH=1.;}
-  if(uFX.x>.5&&uFX.x<1.5&&uFX.y>2.5){vec3 t=texelColor.rgb,b=vBp;vec2 uv=vUv;float lum=dot(t,vec3(.3,.59,.11)),mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b)),sat=(mx-mn)/(mx+1e-4);
-   float side=min(1.,step(uv.x,.32)+step(.68,uv.x)),pants=side*step(uv.y,.43),skin=step(t.b*1.25,t.r)*step(.36,t.r),
-    shoe=(1.-skin)*side*step(.72,uv.y)*step(abs(uv.x-.5),.26)*step(.35,lum)*step(sat,.3),body=(1.-side)*(1.-skin),fr=body*step(.0,b.z),y=b.y,ax=abs(b.x);
-   // the V of the jacket: shirt and tie inside, peaked lapels round it, the shirt collar at the neck
-   float w=clamp((y-1.19)/.31,0.,1.)*.074,inV=fr*step(ax,w)*step(1.19,y)*step(y,1.54),col=fr*step(1.49,y)*step(ax,.08),
-    tw=y>1.452?.0165:mix(.0105,.0215,clamp((1.452-y)/.25,0.,1.)),tie=fr*step(ax,tw)*step(y,1.488)*step(1.2,y)*(1.-step(y,1.215)*step(.0,tw-ax-(1.215-y)*1.3)),
-    lw=w+.046+.012*smoothstep(1.43,1.46,y)*(1.-smoothstep(1.46,1.49,y)),lap=fr*(1.-inV)*step(ax,lw)*step(1.21,y)*step(y,1.51),
-    le=fr*step(1.21,y)*step(y,1.51)*(1.-smoothstep(.0015,.0035,abs(ax-lw))),
-    bt=fr*(1.-smoothstep(.0075,.0095,length(vec2(b.x,y-1.162))))+fr*(1.-smoothstep(.0075,.0095,length(vec2(b.x,y-1.078)))),
-    pk=fr*step(.082,b.x)*step(b.x,.128)*step(1.338,y)*step(y,1.352+.008*abs(sin(b.x*160.))),pw=fr*step(.078,b.x)*step(b.x,.132)*(1.-smoothstep(.001,.0022,abs(y-1.338)));
-   vec3 jk=uFA*(.94+.12*smoothstep(.05,.6,lum)),o=jk;
-   o=mix(o,uFB*(.92+.1*smoothstep(1.2,1.5,y)),max(inV,col));o=mix(o,uFC,tie);o=mix(o,uFA*1.32+.012,lap);o=mix(o,uFA*.45,max(le,pw));o=mix(o,vec3(.015),bt);o=mix(o,uFC*1.1,pk);
-   o=mix(o,uFP*(.9+.2*smoothstep(.05,.5,lum)),pants);o=mix(o,uFS*clamp(lum/.4,.6,1.4),shoe);o=mix(o,t,skin);diffuseColor.rgb=diffuse*o;fJ=(1.-skin)*(1.-pants*.4)*step(.01,uFX.w);fS=(1.-skin)*mix(.72,.95,max(inV,col));fL=lap*(1.-le);}
-  else if(uFX.x>.5&&uFX.x<1.5){vec3 t=texelColor.rgb;vec2 uv=vUv;float lum=dot(t,vec3(.3,.59,.11)),mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b)),sat=(mx-mn)/(mx+1e-4);
+  if(uFX.x>.5){vec3 t=texelColor.rgb;vec2 uv=vUv;float lum=dot(t,vec3(.3,.59,.11)),mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b)),sat=(mx-mn)/(mx+1e-4);
    float side=min(1.,step(uv.x,.32)+step(.68,uv.x)),pants=side*step(uv.y,.43),skin=step(t.b*1.25,t.r)*step(.36,t.r),
     shoe=(1.-skin)*side*step(.72,uv.y)*step(abs(uv.x-.5),.26)*step(.35,lum)*step(sat,.3),rest=(1.-pants)*(1.-skin)*(1.-shoe),
     blu=rest*smoothstep(1.2,1.8,t.b/(t.r+.03))*smoothstep(.3,.5,sat),dk=rest*(1.-blu)*(1.-smoothstep(.1,.2,mx)),lt=rest*(1.-blu)*(1.-dk)*smoothstep(.3,.45,lum);
@@ -3569,17 +3465,14 @@ const FIT=(()=>{
    if(uFX.y>1.5){vec2 g=vec2(uv.x+uv.y,uv.x-uv.y)*26.;vec2 f=fract(g);float se=min(min(f.x,1.-f.x),min(f.y,1.-f.y)),fw=1.-smoothstep(.15,.45,fwidth(g.x)),
      ln=(1.-smoothstep(0.,.07,se))*fw,pf=mix(1.,(.75+.35*smoothstep(.05,.25,se)),fw)*(1.-.6*ln);a=a*pf+uFC*ln*.35;lc*=pf;}
    vec3 o=t;o=mix(o,pc,pants);o=mix(o,sc,shoe);o=mix(o,a,blu);o=mix(o,dc,dk);o=mix(o,lc,lt);diffuseColor.rgb=diffuse*o;fJ=(blu+lt)*step(.01,uFX.w);}`;
-  const rough='\nroughnessFactor=mix(roughnessFactor,uFX.w,fJ);roughnessFactor=mix(roughnessFactor,.82,fH);roughnessFactor=mix(roughnessFactor,.26,fL);';
-  // the suit and hair smooth away most of the hoodie's and cap's relief (drawstrings, seams), keeping a little of the folds
-  const flat='\nnormal=normalize(mix(normal,geometryNormal,fS));';
-  // creator look, vertex side: the cap's shell is drawn in snug to the scalp and a little lower, so it reads as slicked-back hair, not a hat
-  const vglsl=s=>s.replace('#include <common>','#include <common>\nuniform vec4 uFX;').replace('#include <begin_vertex>',`#include <begin_vertex>
-  if(uFX.x>2.5&&position.y>1.742){float k=smoothstep(1.742,1.79,position.y);vec2 c=vec2(0.,.008);transformed.xz=c+(transformed.xz-c)*(1.-.12*k);transformed.y=1.742+(transformed.y-1.742)*mix(1.,.55,k);}`);
-  const glsl=s=>s.replace('#include <common>','#include <common>\n'+decl).replace('#include <map_fragment>','#include <map_fragment>\n'+body).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>'+rough).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+flat);
-  return{list,get:id=>by.get(id),u,set,dress,wear,glsl,vglsl}})();
+  const rough='\nroughnessFactor=mix(roughnessFactor,uFX.w,fJ);';
+  const glsl=s=>s.replace('#include <common>','#include <common>\n'+decl).replace('#include <map_fragment>','#include <map_fragment>\n'+body).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>'+rough);
+  // a copy of a body material (the arms in the driver's seat) takes the outfit's colours too
+  const look=(m,from)=>{const a=u(m),b=u(from);for(const k in b)a[k].value.copy(b[k].value)};
+  return{look,list,get:id=>by.get(id),u,set,dress,wear,wing,glsl}})();
 self.FIT=FIT;
 const heroSkin=n=>{const tx=f=>{const t=new THREE.TextureLoader().load('assets/real/hero/'+f+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t},m=new THREE.MeshStandardMaterial({map:tx(n+'_c'),normalMap:tx(n+'_n'),normalScale:new THREE.Vector2(.9,-.9),skinning:true,side:THREE.FrontSide,roughness:n==='head'?.62:.86,metalness:0,color:0xe6e6ea});
-  m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);q.vertexShader=FIT.vglsl(q.vertexShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWs,vBp;uniform vec3 uZen;uniform float uNight;'+SHF).replace('#include <map_fragment>','#include <map_fragment>\nfloat hl=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(n==='head'?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hl)*vec3(1.1,1.,.9),smoothstep(.26,.12,hl)*.85);':'')).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+  m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWs,vBp;uniform vec3 uZen;uniform float uNight;'+SHF).replace('#include <map_fragment>','#include <map_fragment>\nfloat hl=dot(diffuseColor.rgb,vec3(.3,.59,.11));').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {float s=shF(vWs+vec3(0.,.05,0.));reflectedLight.directDiffuse*=s;reflectedLight.directSpecular*=s;reflectedLight.indirectDiffuse*=.82+.18*normal.y;vec3 V=normalize(vViewPosition);reflectedLight.indirectDiffuse+=uZen*pow(1.-max(dot(V,normal),0.),4.)*.10;
     float up=dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.66,.38)*smoothstep(.2,.9,uNight)*(.22+.30*max(up,0.)+.10*(1.-abs(up)));}`)};return m};
 const heroLoad=G=>{G.scene.traverse(o=>{if(o.isSkinnedMesh){toDisplay(o.geometry);o.frustumCulled=false;const glow=/Visor/i.test(o.material.name);
@@ -4414,11 +4307,23 @@ const DRIVE=(()=>{
   const crash=v=>{if(v<6)return;noise(.3,Math.min(.4,v*.02),2400);if(me)me.shake=Math.min(1,v/20)};
   const bang=v=>{if(v>0)noise(1.6,.6*v,500)};
   // ---- the speedo, and holding the right side of a phone screen for the handbrake
-  const css=document.createElement('style');css.textContent=`#spd{display:none;position:fixed;z-index:2;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-width:84px;padding:6px 12px 2px;text-align:right;font:600 34px/1 var(--fh,Teko,Mukta,system-ui,sans-serif);letter-spacing:.03em;color:var(--ink,#111014);background:var(--paper,#fff6e0);border:3px solid var(--ink,#111014);box-shadow:3px 3px 0 var(--ink,#111014);pointer-events:none}#spd small{font-size:16px;margin-left:4px}#spd.hb{background:var(--yel,#ffd21f)}#spd.fire{background:#e8452c;color:#fff6e0}body.driving #spd{display:block}body.idle #spd,body.paused #spd{opacity:0}@media(pointer:coarse){#spd{font-size:26px;min-width:64px;padding:4px 8px 1px}}`;document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent=`#spd{display:none;position:fixed;z-index:2;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-width:84px;padding:6px 12px 2px;text-align:right;font:600 34px/1 var(--fh,Teko,Mukta,system-ui,sans-serif);letter-spacing:.03em;color:var(--ink,#111014);background:var(--paper,#fff6e0);border:3px solid var(--ink,#111014);box-shadow:3px 3px 0 var(--ink,#111014);pointer-events:none}#spd small{font-size:16px;margin-left:4px}#spd.hb{background:var(--yel,#ffd21f)}#spd.fire{background:#e8452c;color:#fff6e0}body.driving #spd{display:block}body.driving #ask{left:max(18px,env(safe-area-inset-left));transform:none;bottom:max(18px,env(safe-area-inset-bottom))}body.driving #here{bottom:auto!important;top:max(14px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));right:auto;text-align:left}body.pov #spd{display:none!important}body.pov #mini{visibility:hidden}body.idle #spd,body.paused #spd{opacity:0}@media(pointer:coarse){#spd{font-size:26px;min-width:64px;padding:4px 8px 1px}}`;document.head.appendChild(css);
   const spdEl=document.createElement('div');spdEl.id='spd';document.body.appendChild(spdEl);let spdT='';
-  {let id=null,x0=0,y0=0,tm=0;addEventListener('pointerdown',e=>{if(!walk.drive||e.pointerType!=='touch'||id!==null||e.clientX<innerWidth*.45||e.target!==cv)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;tm=setTimeout(()=>{if(id!==null)hb=true},180)},true);
-   addEventListener('pointermove',e=>{if(e.pointerId===id&&Math.hypot(e.clientX-x0,e.clientY-y0)>16&&!hb){clearTimeout(tm);id=null}},true);
-   const up=e=>{if(e.pointerId!==id)return;clearTimeout(tm);id=null;hb=false};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
+  // phones: slide or tap the pad on the left to steer (how far is how hard), hold Go or Brake on the right (Brake backs up once you've
+  // stopped), hold Drift to slide. Each finger is tracked on its own; the rest of the screen still turns the camera.
+  const TC={x:0,go:0,br:0};{const pad=document.createElement('div');pad.id='dpad';pad.innerHTML='<div id="dst"><i></i><b></b><i></i></div><div id="dpd"><button type="button" id="ddr">Drift</button><button type="button" id="dbr">Brake</button><button type="button" id="dgo">Go</button></div>';document.body.append(pad);
+    const s=document.createElement('style');s.textContent=`#dpad{display:none}@media(pointer:coarse){body.driving #dpad{display:block}body.driving #joy,body.driving #jump,body.driving #act{display:none!important}
+ #dpad{--g:max(14px,env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none}#dst{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:var(--g);width:min(42vw,220px);height:104px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-sizing:border-box;background:rgba(255,246,224,.72);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);touch-action:none}
+ #dst i{width:0;height:0;border:15px solid transparent;border-right:20px solid var(--ink);border-left:0;pointer-events:none}#dst i:last-child{border-left:20px solid var(--ink);border-right:0}#dst b{position:absolute;left:calc(50% - 25px);top:14px;width:50px;height:70px;background:var(--yel);border:3px solid var(--ink);box-sizing:border-box;pointer-events:none}
+ #dpd{position:fixed;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:var(--g);display:grid;grid-template-columns:72px 84px;gap:10px}#dpd button{height:104px;min-height:0;padding:6px 0 0;margin:0;font:600 25px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);touch-action:none}
+ #dpd #dgo{background:var(--yel)}#dpd #ddr{grid-column:1/3;height:46px;font-size:21px}#dpd button.on{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);background:var(--ink)!important;color:var(--paper)}
+ body.driving #ask{left:max(14px,env(safe-area-inset-left));right:auto;transform:none;bottom:calc(var(--g,14px) + 122px)!important;height:46px;padding:0 16px}body.driving #spd{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:max(12px,env(safe-area-inset-top))}
+ body.driving #povb{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 178px)}body.idle #dpad,body.paused #dpad,body.shop #dpad,body.mapopen #dpad{display:none!important}}@media(pointer:coarse) and (max-height:500px){#dst,#dpd button{height:88px}#dst b{height:56px}#dpd #ddr{height:40px}body.driving #ask{bottom:calc(var(--g,14px) + 104px)!important}body.driving #povb{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 152px)}}`;document.head.append(s);
+    const st=pad.querySelector('#dst'),kn=st.querySelector('b'),grab=(el,on,off)=>{let id=null;el.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;e.preventDefault();e.stopPropagation();try{el.setPointerCapture(id)}catch(_){}on(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===id){e.stopPropagation();if(el===st)on(e)}});
+      for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,e=>{if(e.pointerId!==id)return;id=null;e.stopPropagation();off()});el.addEventListener('contextmenu',e=>e.preventDefault());return()=>{id=null;off()}};
+    const L=[grab(st,e=>{const r=st.getBoundingClientRect(),h=r.width/2-26,v=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/h));TC.x=Math.abs(v)<.07?0:Math.sign(v)*Math.pow(Math.abs(v),1.35);kn.style.transform='translateX('+(v*h).toFixed(1)+'px)'},()=>{TC.x=0;kn.style.transform=''})];
+    for(const[q,f]of[['#dgo',v=>TC.go=v],['#dbr',v=>TC.br=v],['#ddr',v=>hb=!!v]]){const b=pad.querySelector(q);L.push(grab(b,()=>{b.classList.add('on');f(1)},()=>{b.classList.remove('on');f(0)}))}
+    TC.off=()=>L.forEach(f=>f());addEventListener('blur',TC.off)}
   addEventListener('keydown',e=>{if(walk.drive&&e.code==='KeyH'&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){hornT=.45;horn()}});
   // ---- the view from the driver's seat: V (or the View button on a phone) swaps it with the chase camera, and it's remembered.
   // The camera sits at the driver's eyes (the Blender cars say where; others get a guess from their size) and looks down the road;
@@ -4426,9 +4331,74 @@ const DRIVE=(()=>{
   // material, so nobody else's car changes), the gauges light up, and in the showroom cars the steering wheel turns with you.
   // The downloaded traffic cars have no cabin of their own, so they get the Blender cockpit (dash, wheel, seats), sized to fit.
   let pov=false;try{pov=localStorage.getItem('mdPov')==='1'}catch(_){}
-  const SEE='uniform float uPov;',seeIn=m=>{if(!m||!m.isShaderMaterial||m.userData.see)return m;let f=m.fragmentShader;
+  // ---- inside the car (blender/real_cabin.js, put into real_drive.js by blender/patch_drive.py): what you see from the driver's seat, for
+  // every car. The cabin's materials get their own colours, grain and light from the windows; the two blank screens become a live
+  // instrument panel and a map; the mirrors show the road going away behind; your own forearms and hands, in what you are wearing, hold
+  // the wheel and turn it. CAB.on(k, eye, steer) builds it, CAB.tick(M, ...) places it, CAB.off() takes it away.
+  const CAB=(()=>{let G=null,A=[],cur=null,dist=0,dt8=0;const V=(x,y,z)=>new THREE.Vector3(x,y,z),K={};
+    // where the screens and mirrors are, read from the model once: the gauge-coloured faces, the glass of the door mirrors, the block under the roof
+    const GL={Vayu:{d:[.856,1.026,.923,1.026,.314],c:[1.163,1.234,.064]},Shahi:{d:[.967,1.159,1.134,1.255,.934],c:[1.456,1.525,.544]},Sahyadri:{d:[.915,1.078,1.152,1.302,.582],c:[1.631,1.697,.352]},cockpit:{c:[1.454,1.527,.542]}}; // door glass x x y y z, centre glass y y z
+    const scan=(k,g,e)=>{if(K[k])return K[k];const P=g.attributes.position.array,U=g.attributes.uv.array,I=g.index&&g.index.array,n=I?I.length:P.length/3,S=[],p=[V(),V(),V()],t=V(),q=V(),N=V();
+      for(let i=0;i<n;i+=3){const j=[0,1,2].map(q=>I?I[i+q]:i+q);if(Math.floor(U[j[0]*2]*16)!==14)continue;p.forEach((v,q)=>v.fromArray(P,j[q]*3));const cx=(p[0].x+p[1].x+p[2].x)/3;
+        t.subVectors(p[1],p[0]);q.subVectors(p[2],p[0]);N.crossVectors(t,q).normalize();if(N.z>0)N.negate();let s=S.find(s=>Math.abs(s.x-cx)<.2);if(!s)S.push(s={a:V(9,9,9),b:V(-9,-9,-9),x:cx,N:N.clone()});for(const x of p){s.a.min(x);s.b.max(x)}}
+      S.sort((a,b)=>a.x-b.x);return K[k]={S,m:GL[k]||GL.cockpit}};
+    const D=document,cv=(w,h)=>{const c=D.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=8;return{c,g:c.getContext('2d'),t}};
+    let T1=null,T2=null;
+    // the instrument panel: everything that matters above the rim of the wheel. Revs along the top, speed in the middle, gear left, condition right
+    const gauge=(sp,rev,gear,hp)=>{const{g,t}=T1,W=640,H=230;const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0b1120');gr.addColorStop(1,'#1c2947');g.fillStyle=gr;g.fillRect(0,0,W,H);
+      g.textBaseline='alphabetic';g.textAlign='center';g.fillStyle='#ffffff';g.font='600 150px Teko,sans-serif';g.fillText(sp,W/2,122);g.fillStyle='#a9bbdf';g.font='600 40px Teko,sans-serif';g.fillText('km/h',W/2,160);
+      g.fillStyle='#ffd21f';g.font='600 120px Teko,sans-serif';g.fillText(gear,92,112);g.fillStyle='#a9bbdf';g.font='600 44px Teko,sans-serif';g.fillText('CAR',W-96,64);g.fillStyle='#2b3858';g.fillRect(W-156,78,120,32);g.fillStyle=hp<.35?'#ff4b3a':'#5fe08a';g.fillRect(W-156,78,120*hp,32);
+      for(let i=0;i<24;i++){const f=i/24;g.fillStyle=f<rev?f>.8?'#ff4b3a':'#ffd21f':'#2b3858';g.fillRect(22+i*25,184,18,28)}t.needsUpdate=true};
+    // the centre screen: the game's own map, the time and where you are
+    const nav=()=>{const{g,t}=T2,W=640,H=350,m=D.querySelector('#mini canvas'),h=D.querySelector('#here span');g.fillStyle='#10131b';g.fillRect(0,0,W,H);
+      if(m&&m.width>10){const s=Math.min(m.width,m.height);g.imageSmoothingQuality='high';g.drawImage(m,0,(m.height-s*.72)/2,s,s*.72,0,0,W*.72,H)}
+      g.fillStyle='#141927';g.fillRect(W*.72,0,W*.28,H);g.textAlign='center';g.fillStyle='#fff6e0';g.font='600 92px Teko,sans-serif';const x=W*.86,hr=hourNow(),hh=Math.floor(hr)%24,mm=Math.floor(hr%1*60);g.fillText((hh%12||12)+':'+String(mm).padStart(2,'0'),x,84);g.font='600 38px Teko,sans-serif';g.fillStyle='#a9bbdf';g.fillText(hh<12?'AM':'PM',x,122);
+      g.fillStyle='#ffd21f';g.font='600 44px Teko,sans-serif';const w=(h&&h.textContent||'Mumbai').split(' ');w.slice(0,3).forEach((q,i)=>g.fillText(q,x,200+i*44));g.fillStyle='#4c5a7a';g.fillRect(W*.75,146,W*.22,3);t.needsUpdate=true};
+    // a mirror: sky, a skyline, and the road with its lines running away from you, all from the hour's own colours
+    const mm=new THREE.ShaderMaterial({uniforms:{...U,uD:{value:0},uA2:{value:0}},side:THREE.DoubleSide,vertexShader:`varying vec2 vQ;varying float vO;attribute float aO;void main(){vQ=uv;vO=aO;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`uniform vec3 uZen,uHor,uAmb,uSunCol;uniform float uD,uNight,uA2;varying vec2 vQ;varying float vO;${NOISE}
+       void main(){vec2 q=vec2((vQ.x-.5)*2.+vO+uA2,vQ.y-.52);float n=smoothstep(.2,.9,uNight);vec3 c=mix(uHor,uZen,smoothstep(0.,.7,q.y)),L=uAmb*1.1+uSunCol*.4*(1.-n);
+        float b=.05+.16*floor(fract(sin(floor(q.x*9.)*41.7)*437.5)*4.)/4.+.10*smoothstep(.15,1.2,abs(q.x-vO*.3));if(q.y>0.&&q.y<b){vec2 w=vec2(q.x*54.,q.y*62.);c=vec3(.50,.42,.34)*L*(.65+.35*step(.45,fract(w.x))*step(.4,fract(w.y)));c+=vec3(1.,.66,.3)*n*step(.62,fract(sin(dot(floor(w),vec2(12.9,78.2)))*43758.5))*step(.45,fract(w.x))*step(.4,fract(w.y))*.9;}
+        if(q.y<=0.){float z=.16/max(-q.y,.004),x=q.x*z*2.2;vec3 r=vec3(.17,.165,.17)*(.9+.2*vn(vec2(x*3.,z*3.-uD*.4)));float f=fract((z*3.1-uD)/9.);r=mix(r,vec3(.80),step(abs(x-.55),.035)*step(.5,f)*exp(-z*.05));r=mix(r,vec3(.80),step(abs(x+1.6),.04)+0.);r=mix(r,vec3(.17,.27,.10)*(.7+.5*vn(vec2(x*6.,z*4.-uD))),step(1.9,abs(x-.1)));c=r*L+vec3(1.,.6,.25)*n*.05;c=mix(c,uHor,smoothstep(3.,40.,z)*.6);}
+        vec2 e=abs(vQ-.5)*2.;c*=.86*(1.-.5*pow(max(e.x,e.y),14.));gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(1.6)),1.);}`});
+    const plane=(w,h,p,N,m,o)=>{const g=new THREE.PlaneGeometry(w,h);if(o!=null)g.setAttribute('aO',new THREE.BufferAttribute(new Float32Array(4).fill(o),1));const q=new THREE.Mesh(g,m),z=N.clone().normalize(),x=V(0,1,0).cross(z).normalize(),y=z.clone().cross(x);q.matrixAutoUpdate=false;q.matrix.makeBasis(x,y,z).setPosition(p);q.frustumCulled=false;q.userData.noCast=true;return q};
+    // ---- the arms: cut from the body you are wearing, straight from its rest pose, the fingers rolled round the rim. In that pose the arm hangs down,
+    // fingers down, palm to the thigh. f: elbow to fingers, n: out of the palm, a: across the knuckles
+    const arm=(sd,src)=>{const g=src.geometry,P=g.attributes.position,Q=g.attributes.normal,T=g.attributes.uv,J=g.attributes.skinIndex,W=g.attributes.skinWeight,B=src.skeleton.bones.map(b=>b.name),I=g.index,ok=new Set(['L','R'].filter(s=>s===sd).flatMap(s=>[B.indexOf('fore'+s),B.indexOf('hand'+s)])),s=sd==='L'?1:-1;
+      const E=V(.249*s,1.165,-.004),H=V(.291*s,.893,.042),f=H.clone().sub(E).normalize(),n=V(-s,0,0);n.addScaledVector(f,-n.dot(f)).normalize();const a=f.clone().cross(n),wt=i=>{let w=0;for(const c of['getX','getY','getZ','getW'])if(ok.has(J[c](i)))w+=W[c](i);return w},Ps=[],Ns=[],Uv=[],p=V(),nn=V(),d0=.062,r=.0285;
+      const put=i=>{p.fromBufferAttribute(P,i).sub(H);nn.fromBufferAttribute(Q,i);const d=p.dot(f),h=p.dot(n),b=p.dot(a),nf=nn.dot(f),nh=nn.dot(n),nb=nn.dot(a);const sl=d>0?.92:.92-.24*Math.min(1,-d/.16);let F=d,N=h*sl,mf=nf,mn=nh;if(d>d0){const ph=Math.min(2.75,(d-d0)/(r+.004)),R=r-h;F=d0+Math.sin(ph)*R;N=r-Math.cos(ph)*R;mf=nf*Math.cos(ph)-nh*Math.sin(ph);mn=nf*Math.sin(ph)+nh*Math.cos(ph)}Ps.push(b*sl,N,F);Ns.push(nb,mn,mf);Uv.push(T.getX(i),T.getY(i))};
+      const c=I?I.count:P.count;for(let i=0;i<c;i+=3){const j=[0,1,2].map(q=>I?I.getX(i+q):i+q);if(j.every(x=>wt(x)>.5))j.forEach(put)}
+      if(!Ps.length)return null;const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(Ps,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(Ns,3));o.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));
+      const m0=src.material,m=new THREE.MeshStandardMaterial({map:m0.map,normalMap:m0.normalMap,normalScale:m0.normalScale.clone(),roughness:m0.roughness,metalness:0,side:THREE.DoubleSide,color:0xffffff});const ob=m0.onBeforeCompile;m.onBeforeCompile=function(q){ob.call(this,q)};if(FIT.look)FIT.look(m,m0);
+      const q=new THREE.Mesh(o,m);q.matrixAutoUpdate=false;q.frustumCulled=false;q.userData={noCast:true,s,d0,r};return q};
+    const on=(k,g,e,st,base)=>{off();if(!T1){T1=cv(640,230);T2=cv(640,350)}const I=scan(k,g,e);G=new THREE.Group();G.matrixAutoUpdate=false;cur={k,e,st,base};
+      const sc=[];I.S.slice(0,2).forEach((s,i)=>{const w=s.b.x-s.a.x,h=Math.hypot(s.b.y-s.a.y,i?s.b.z-s.a.z:0),p=s.a.clone().add(s.b).multiplyScalar(.5).addScaledVector(s.N,.014),m=new THREE.MeshBasicMaterial({map:(i?T2:T1).t});G.add(plane(w*.97,h*.95,p,s.N,m));sc.push(m)});cur.sc=sc;
+      const M=I.m,fc=(x,y,z,w,h,o,yaw)=>G.add(plane(w,h,V(x,y,z-.006),V(yaw,0,-1),mm,o));
+      if(M.d){const[a,b,y0,y1,z]=M.d,w=(b-a)*.90,h=(y1-y0)*.90;fc((a+b)/2-.018,(y0+y1)/2,z,w,h,.55,0);fc(-(a+b)/2+.018,(y0+y1)/2,z,w,h,-.55,0)}fc(0,(M.c[0]+M.c[1])/2,M.c[2],.232,(M.c[1]-M.c[0])*.84,0,0);
+      const bm=HA.meshes.find(o=>o.material.map&&o.material.roughness>.7&&!o.material.isMeshBasicMaterial);if(bm&&st)for(const sd of['L','R']){const m=arm(sd,bm);if(m){A.push(m);G.add(m)}}
+      scene.add(G);dt8=0};
+    const off=()=>{if(!G)return;scene.remove(G);G.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==mm)o.material.dispose()});G=null;A=[];cur=null};
+    const g1=V(),t1=V(),f1=V(),n1=V(),el=V(),ct=V(),m1=new THREE.Matrix4(),q1=new THREE.Quaternion(),zz=V(0,0,1);
+    const tick=(M,c,dt,sp)=>{if(!G)return;G.matrix.copy(M);if(cur.base)G.matrix.multiply(cur.base);G.matrixWorldNeedsUpdate=true;dist+=(c.vf||0)*dt;mm.uniforms.uD.value=dist*.9%900;mm.uniforms.uA2.value+=((c.yr||0)*.5-mm.uniforms.uA2.value)*Math.min(1,dt*4);
+      const nt=U.uNight.value;for(const m of cur.sc)m.color.setScalar(.95-.35*nt);
+      if((dt8-=dt)<0){dt8=.1;const v=Math.round(sp*3.6),gr=Math.abs(c.vf||0)<.3?'P':c.vf<0?'R':'D',step=11,rv=Math.min(1,.14+(sp%step)/step*.62+Math.min(.2,sp/200));gauge(v,sp<.3?.12:rv,gr,Math.max(0,c.hp/1000));if((cur.n=(cur.n||0)+1)%3===1)nav()}
+      // hands at ten to three; they go round with the wheel as far as arms do, then let it slide through
+      const s=cur.st,turn=cur.base?0:-(c.st||0)*2.2,T=Math.max(-.95,Math.min(.95,turn));for(const m of A){m.material.color.setRGB(1-.42*nt,1-.22*nt,1);const u=m.userData,th=(u.s>0?.52:Math.PI-.52)+T,R=s.R;ct.set(Math.cos(th)*R,Math.sin(th)*R,0).applyQuaternion(s.quat).add(s.pos);t1.set(-Math.sin(th),Math.cos(th),0).applyQuaternion(s.quat);
+        el.set(cur.e.x+u.s*.34,cur.e.y-.66,cur.e.z+.10);f1.subVectors(ct,el).normalize();f1.addScaledVector(t1,-f1.dot(t1)).normalize();n1.crossVectors(t1,f1);g1.subVectors(s.pos,ct);if(n1.dot(g1)<0){t1.negate();n1.negate()}
+        // (a, n, f) are the hand's own axes; the middle of the curl sits on the rim
+        m1.makeBasis(t1,n1,f1);if(m1.determinant()<0)m1.makeBasis(t1.negate(),n1,f1);g1.set(0,u.r,u.d0).applyMatrix4(m1);m.matrix.copy(m1).setPosition(ct.sub(g1));m.matrixWorldNeedsUpdate=true}};
+    // the cabin's own look, added to the car's shader while you sit in it: colours by part, grain, light from the windows, the panel's glow at night
+    const SKIN=`if(uPov>.5&&pt<.5&&gs<.5){float id=floor(vT.x*16.);vec3 b=d0;float gr=0.,ro2=ro;
+      if(id==12.){b=vec3(.47,.38,.31);gr=.10;ro2=.5;}else if(id==13.||id==3.){b=vec3(.20,.20,.21);gr=.08;ro2=.7;}else if(id==15.){b=vec3(.50,.48,.45);gr=.08;ro2=.95;}else if(id==8.||id==9.){b=vec3(.16,.16,.17);gr=.05;ro2=.45;}
+      if(id==12.||id==13.||id==15.||id==3.||id==8.||id==9.){float q=vn(vCb.xz*430.+vCb.y*310.)*.6+vn(vCb.yx*210.+vCb.z*190.)*.4;b*=1.+gr*(q-.5)*1.6;vec3 e=envR(R,S,uNight);float up=.62+.38*N.y,fw=max(dot(N,vF1),0.);
+       c=LIN(b*(uAmb*(up+.45*fw)*1.05+vec3(.05)+(uAmb*.55+uSunCol*.10)*max(-N.y,0.)+uSunCol*(max(dot(N,S),0.)*1.35*sh+.10)));c+=e*(1.-ro2)*(.03+.22*pow(1.-nv,5.));c+=LIN(uSunCol)*pow(max(dot(R,S),0.),mix(8.,60.,1.-ro2))*(1.-ro2)*.35*sh;
+       float gd=distance(vCb,uGl);c+=LIN(b)*vec3(.55,.75,1.)*smoothstep(.2,.9,uNight)*.9/(1.+gd*gd*16.);c+=LIN(b)*vec3(1.,.62,.3)*smoothstep(.2,.9,uNight)*.10;}
+      else if(id==2.||id==10.)c*=.72;}`;
+    return{on,off,tick,SKIN,get in(){return!!G}}})();
+  const SEE='uniform float uPov;uniform vec3 uGl;varying vec3 vCb,vF1;',seeIn=m=>{if(!m||!m.isShaderMaterial||m.userData.see)return m;let f=m.fragmentShader;
     if(f.indexOf('nv=max(dot(N,V),0.);')<0||f.indexOf('gl_FragColor=vec4(c,1.);')<0)return m;
-    f=SEE+f.replace('nv=max(dot(N,V),0.);','nv=max(dot(N,V),0.);if(uPov>.5&&gs>.5)discard;').replace('gl_FragColor=vec4(c,1.);','c+=LIN(d0)*uPov*(1.-step(.016,abs(vT.x-.90625)))*.3;gl_FragColor=vec4(c,1.);');
+    f=SEE+f.replace('nv=max(dot(N,V),0.);','nv=max(dot(N,V),0.);if(uPov>.5&&gs>.5)discard;').replace('gl_FragColor=vec4(c,1.);',CAB.SKIN+'gl_FragColor=vec4(c,1.);');
+    m.vertexShader=m.vertexShader.replace('varying vec3 vW,','varying vec3 vCb,vF1;varying vec3 vW,').replace('vH=position.y;','vH=position.y;vCb=position;vF1=normalize(mat3(modelMatrix)*'+(m.vertexShader.indexOf('USE_INSTANCING')>0?'\n#ifdef USE_INSTANCING\nmat3(instanceMatrix)*\n#endif\n':'')+'vec3(0.,0.,1.));');m.uniforms.uGl={value:new THREE.Vector3(-.4,1.,.5)};
     m.fragmentShader=f;m.uniforms.uPov={value:0};m.userData.see=1;m.needsUpdate=true;return m};
   let ST=null,CK=null;const cm4=new THREE.Matrix4(),e4=new THREE.Vector3(),q4=new THREE.Quaternion(),zq=new THREE.Quaternion(),Z1=new THREE.Vector3(0,0,1),s4=new THREE.Vector3(1,1,1);
   const eyeOf=M=>{if(M.eye)return M.eye;const L=LK(M)&&LUX.eye&&LUX.eye(LK(M));if(L)return M.eye=L;const E=ext(M);return new THREE.Vector3(-E.hw*.42,E.top*.80,E.cz+E.hl*.06)};
@@ -4437,14 +4407,20 @@ const DRIVE=(()=>{
     const had=!!c.own,O=own(c);if(!had&&!fresh)dent(c);if(!O.base)seeIn(O.mat);if(O.mat.uniforms&&O.mat.uniforms.uPov)O.mat.uniforms.uPov.value=1;
     const sm=LK(c.M)&&LUX.steer&&LUX.steer(LK(c.M));if(sm){ST=new THREE.Mesh(sm.geo,seeIn(LUX.mat(vehMat('Car')).clone()));ST.userData.s=sm;ST.matrixAutoUpdate=false;ST.frustumCulled=false;scene.add(ST)}
     else if(!LK(c.M)&&LUX.cockpit&&LUX.cockpit()){const k=LUX.cockpit(),E=ext(c.M),s=Math.min(1.15,Math.max(.75,(E.hw*2-.1)/k.w));CK=new THREE.Mesh(k.geo,seeIn(LUX.mat(vehMat('Car')).clone()));CK.userData={s,o:eyeOf(c.M).clone().sub(k.eye.clone().multiplyScalar(s))};CK.matrixAutoUpdate=false;CK.frustumCulled=false;scene.add(CK)}
-    for(const x of[ST,CK])if(x&&x.material.uniforms.uPov)x.material.uniforms.uPov.value=1;look.pitch=.2};
-  const outside=c=>{if(c&&c.own&&c.own.mat&&c.own.mat.uniforms&&c.own.mat.uniforms.uPov)c.own.mat.uniforms.uPov.value=0;for(const x of[ST,CK])if(x){scene.remove(x);x.material.dispose()}ST=CK=null};
+    for(const x of[ST,CK])if(x&&x.material.uniforms.uPov)x.material.uniforms.uPov.value=1;look.pitch=.2;
+    // screens, mirrors and hands: from the car's own cabin, or the shared cockpit fitted into it
+    {const k=LK(c.M),h=k&&LUX.hi(k);if(h&&sm)CAB.on(k,h,LUX.eye(k),{pos:sm.pos,quat:sm.quat,R:.192});else if(CK){const u=CK.userData,kc=LUX.cockpit();CAB.on('cockpit',kc.geo,kc.eye,{pos:new THREE.Vector3(-.41,.91,.73),quat:new THREE.Quaternion(.19,0,0,.98).normalize(),R:.208},new THREE.Matrix4().makeScale(u.s,u.s,u.s).setPosition(u.o))}
+      document.body.classList.add('pov')}};
+  const outside=c=>{CAB.off();document.body.classList.remove('pov');if(c&&c.own&&c.own.mat&&c.own.mat.uniforms&&c.own.mat.uniforms.uPov)c.own.mat.uniforms.uPov.value=0;for(const x of[ST,CK])if(x){scene.remove(x);x.material.dispose()}ST=CK=null};
+  const HD2={x:0,z:0,t:0,p:0};
   const seat=(c,dt,sp,str)=>{const M=carM(c),e=e4.copy(eyeOf(c.M)).applyMatrix4(M);
     // head: look.yaw behind the car means straight ahead; look.pitch .2 means level
-    const hy=Math.atan2(Math.sin(look.yaw-c.a-Math.PI),Math.cos(look.yaw-c.a-Math.PI)),hp=Math.max(-.6,Math.min(.5,(look.pitch-.2)*.8))+.06;
+    const hy=Math.atan2(Math.sin(look.yaw-c.a-Math.PI),Math.cos(look.yaw-c.a-Math.PI))-HD2.t,hp=Math.max(-.6,Math.min(.5,(look.pitch-.2)*.8))+.035;
+    // the head: thrown a little outwards in a corner, forward under the brakes, eyes into the turn, a hum from the road
+    {const f=Math.min(1,dt*5),cl2=(v,m)=>Math.max(-m,Math.min(m,v)),q=Math.min(1,sp/12);HD2.x+=(cl2(-(c.yr||0)*(c.vf||0)*.0042,.055)-HD2.x)*f;HD2.z+=(cl2(-(c.ac||0)*.0035,.05)-HD2.z)*f;HD2.t+=((c.st||0)*.13*q-HD2.t)*f;HD2.p+=dt*(6+sp*1.7);e4.copy(eyeOf(c.M));e4.x+=HD2.x;e4.z+=HD2.z+.03;e4.y+=(LK(c.M)==='Vayu'?.025:.062)+Math.sin(HD2.p)*Math.sin(HD2.p*.37)*Math.min(.0028,sp*.00011);e4.applyMatrix4(M)}
     dv2.set(Math.sin(hy)*Math.cos(hp),-Math.sin(hp),Math.cos(hy)*Math.cos(hp)).transformDirection(M);cam.position.copy(e);aim2.copy(e).add(dv2);
     if(c.shake>0){c.shake=Math.max(0,c.shake-dt*2.5);const s=c.shake*.06;aim2.x+=(Math.random()-.5)*s;aim2.y+=(Math.random()-.5)*s}cam.lookAt(aim2);
-    cam.fov+=(66+Math.min(10,sp*.2)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
+    CAB.tick(M,c,dt,sp);cam.fov+=(68+Math.min(9,sp*.2)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
     if(ST){const s=ST.userData.s;zq.setFromAxisAngle(Z1,-(c.st||0)*2.2);q4.copy(s.quat).multiply(zq);ST.matrix.compose(s.pos,q4,s4).premultiply(M);ST.matrixWorldNeedsUpdate=true}
     if(CK){const u=CK.userData;CK.matrix.makeScale(u.s,u.s,u.s).setPosition(u.o).premultiply(M);CK.matrixWorldNeedsUpdate=true}};
   const povTog=()=>{pov=!pov;try{localStorage.setItem('mdPov',pov?'1':'0')}catch(_){}if(me){outside(me);if(pov)inside(me);else{look.dist=Math.max(6.5,Math.min(20,ext(me.M).hl*2.7+1.6));me.cd=null}}toast(pov?'Driver\'s seat. V for the chase camera.':'Chase camera. V for the driver\'s seat.')};
@@ -4468,24 +4444,26 @@ const DRIVE=(()=>{
     else{c=n.c;parked.splice(parked.indexOf(c),1)}
     me=c;walk.drive=c;walk.swing=null;audio();inside(c);hero.visible=shadow.visible=rope.visible=false;lastDist=look.dist;look.dist=Math.max(6.5,Math.min(20,ext(c.M).hl*2.7+1.6));look.yaw=c.a+Math.PI;look.pitch=.2;c.cd=null;c.fy=null;
     document.body.classList.add('driving');ask('Get out');
-    if(!tipShown){tipShown=true;const ph=matchMedia('(pointer:coarse)').matches;toast(ph?'Stick to drive. Hold the right side to drift.':'W A S D to drive, Space to drift, E to get out')}};
+    if(!tipShown){tipShown=true;const ph=matchMedia('(pointer:coarse)').matches;toast(ph?'Slide the left pad to steer. Hold Go or Brake.':'W A S D to drive, Space to drift, E to get out')}};
   const leave=thrown=>{const c=me;if(!c)return;const E=ext(c.M),fx=Math.sin(c.a),fz=Math.cos(c.a),rx=-fz,rz=fx,w=E.hw+.7;let spot=null;
     // the driver sits on the right (Mumbai drives on the left), so step out that side, else the other, else onto the roof
     for(const s of[1,-1]){for(const t of[.3,-.6,1.1,-1.4]){const x=c.x+rx*w*s+fx*t,z=c.z+rz*w*s+fz*t,g=gAt(x,z);if(world.isLand(x,z)&&world.hitAt(x,z,g)===0&&Math.abs(g-c.y)<1.4){spot=[x,g,z];break}}if(spot)break}
     if(!spot)spot=[c.x,c.y+E.top+.1,c.z];
     hero.position.set(...spot);walk.v.set(c.vx*.25,0,c.vz*.25);walk.onG=false;walk.yaw=c.a;hero.rotation.set(0,c.a,0);hero.visible=shadow.visible=true;
-    outside(c);keep(c);me=null;walk.drive=null;look.dist=lastDist;document.body.classList.remove('driving');ask('');engine(0,0,false);spdEl.classList.remove('fire')};
-  const use=()=>{if(walk.drive){leave();return true}if(!walk.on||walk.fly||walk.ride||walk.boat||walk.swing)return false;const n=near();if(!n)return false;enter(n);return true};
-  const prompt=()=>{if(!walk.on||walk.fly||walk.ride||walk.boat||!walk.onG)return'';const n=near();return n?'Drive the '+n.M.name:''};
+    outside(c);keep(c);me=null;walk.drive=null;TC.off();walk.joy.x=walk.joy.y=0;look.dist=lastDist;document.body.classList.remove('driving');ask('');engine(0,0,false);spdEl.classList.remove('fire')};
+  const sold=n=>{const k=LK(n.M);return!!(k&&self.STORE&&!STORE.drives(k))};
+  const use=()=>{if(walk.drive){leave();return true}if(!walk.on||walk.fly||walk.ride||walk.boat||walk.swing)return false;const n=near();if(!n)return false;if(sold(n)){STORE.open('cars');return true}enter(n);return true};
+  const prompt=()=>{if(!walk.on||walk.fly||walk.ride||walk.boat||!walk.onG)return'';const n=near();return n?sold(n)?'See the '+LUX.D[LK(n.M)].name+' in the store':'Drive the '+n.M.name:''};
   const reset=()=>{if(me){outside(me);keep(me);me=null}walk.drive=null;document.body.classList.remove('driving');engine(0,0,false)};
   // ---- each frame you drive
   const dv2=new THREE.Vector3(),aim2=new THREE.Vector3();
-  const step=dt=>{const c=me;if(!c){walk.drive=null;return}base();const k=walk.keys,j=walk.joy;dt=Math.min(dt,.05);
-    const thr=Math.max(-1,Math.min(1,(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)-j.y)),str=Math.max(-1,Math.min(1,(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+j.x)),hand=!!k.Space||hb;
+  const step=dt=>{const c=me;if(!c){walk.drive=null;return}base();const k=walk.keys;dt=Math.min(dt,.05);
+    const thr=Math.max(-1,Math.min(1,(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)+TC.go-TC.br)),str=Math.max(-1,Math.min(1,(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+TC.x/(1+Math.abs(c.vf||0)*.012))),hand=!!k.Space||hb;
     const ox=c.x,oz=c.z;sim(c,dt,Math.abs(thr)<.12?0:thr,Math.abs(str)<.1?0:str,hand);if(!me)return;npc(c);
     const sp=Math.hypot(c.vx,c.vz),p=hero.position;p.set(c.x,c.y,c.z);bodyY=c.y;hero.rotation.set(0,c.a,0);walk.yaw=c.a;walk.v.set(c.vx,0,c.vz);walk.onG=true;rope.visible=false;shadow.visible=false;hornT=Math.max(0,hornT-dt);
     // chase camera: follows the car's position (not its bounce), swings in behind after you stop turning it, looks a little ahead, pulls back with speed
     const fx=Math.sin(c.a),fz=Math.cos(c.a),E=ext(c.M),H=E.top+.9;c.fy=c.fy==null?c.y:c.fy+(c.y-c.fy)*Math.min(1,dt*5);ctl.target.set(c.x+fx*1.5,c.fy+H,c.z+fz*1.5);
+    if(pov)look.yaw+=(c.yr||0)*dt; // in the seat your head is carried round with the car
     if(performance.now()-look.last>900){const back=c.vf<-2?c.a:c.a+Math.PI;look.yaw+=Math.atan2(Math.sin(back-look.yaw),Math.cos(back-look.yaw))*Math.min(1,dt*(sp>2?3:1));look.pitch+=(.2-look.pitch)*Math.min(1,dt*1.5)}
     if(pov)seat(c,dt,sp,str);else{const cp=Math.cos(look.pitch),dist=look.dist*(1+Math.min(.45,sp/60)),tx=ctl.target.x,ty=ctl.target.y,tz=ctl.target.z,ex=Math.sin(look.yaw)*cp,ey=Math.sin(look.pitch),ez=Math.cos(look.yaw)*cp;let dd=dist;
      for(let s=1;s<=14;s++){const f=dist*s/14,x=tx+ex*f,y=ty+ey*f,z=tz+ez*f;if(world.topAt(x,z)>y-.5||y<gAt(x,z)+.3){dd=Math.max(3,f-.8);break}}
@@ -4593,7 +4571,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};self.NETTX=tx;
   const url=()=>{const u=new URL(base,location.href);if(!/\/ws$/.test(u.pathname))u.pathname=u.pathname.replace(/\/$/,'')+'/ws';if(room)u.searchParams.set('room',room);if(SOCIAL.me.tag)u.searchParams.set('name',SOCIAL.me.tag);return u.href};
   // tell the room who you are: your tag (checked with Supabase when signed in) and, if you chose to, your socials
-  const intro=async()=>{{const ck=self.STORE&&STORE.key();if(ck)tx({t:'creator',key:ck})}tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{},o:FIT.mine?FIT.mine():''});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
+  const intro=async()=>{{const ck=self.STORE&&STORE.key();if(ck)tx({t:'creator',key:ck})}tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{},o:FIT.mine?FIT.mine():'',w:FIT.wings?FIT.wings():''});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
   // ---- canvas sprites: the gamer tag, and a speech bubble
   // with the comic look on (body.comic) the tag is a yellow caption box and the bubble an inked speech balloon (blender/patch_comicui.py)
   const CO=()=>true,INK='#17131f';
@@ -4637,7 +4615,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     const mixer=new THREE.AnimationMixer(sc),acts={};HA.G.animations.forEach(c=>{const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Idle'?1:0);acts[c.name]=a});
     const t=sprite(),bb=sprite();
     const r=new THREE.Mesh(rope.geometry,rope.material);r.visible=false;G.add(root,r);
-    FIT.dress(mats,p.o,col,sc);const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;tag(p);if(p.said&&performance.now()/1000<p.said.until)bubble(bb,p.said.text);return av};
+    sc.userData.acts=acts;FIT.dress(mats,p.o,sc,p.w);const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;tag(p);if(p.said&&performance.now()/1000<p.said.until)bubble(bb,p.said.text);return av};
   const drop=id=>{const p=P.get(id);if(!p)return;if(p.av){const a=p.av;G.remove(a.root,a.rope);OV.remove(a.tag,a.bub);a.mats.forEach(m=>m.dispose());[a.tag,a.bub].forEach(s=>{s.material.map&&s.material.map.dispose();s.material.dispose()});a.mixer.stopAllAction()}P.delete(id)};
   const add=(id,nm,v,s)=>{let p=P.get(id);if(!p){p={id,name:nm||'Player '+id,v:!!v,s:s&&typeof s==='object'?s:{},col:COL[id%COL.length],snaps:[],last:0,av:null,cur:null,d2:0,said:null};P.set(id,p)}
     else if(nm&&(nm!==p.name||!!v!==p.v)){p.name=nm;p.v=!!v;if(p.av)tag(p)}return p};
@@ -4665,15 +4643,15 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     if(!Number.isFinite(s.x+s.y+s.z+s.ax+s.ay+s.az)||Math.abs(s.x)+Math.abs(s.z)>1e5||Math.abs(s.y)>1e4)return;const p=add(id,'');p.snaps.push(s);if(p.snaps.length>10)p.snaps.shift();p.last=s.t;MOVES.got(p,s)};
   // ---- connection: opens once you start roaming, closes while the page is hidden, comes back with growing waits
   const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
-  const dress=(p,o)=>{if(!p)return;p.o=str(o,20);if(p.av)FIT.dress(p.av.mats,p.o,new THREE.Color(p.col),p.av.sc)};
+  const dress=(p,o,w)=>{if(!p)return;p.o=str(o,20);p.w=str(w,20);if(p.av)FIT.dress(p.av.mats,p.o,p.av.sc,p.w)};
   const connect=()=>{let w;try{w=new WebSocket(url())}catch(_){retryAt=performance.now()+3e4;return}ws=w;w.binaryType='arraybuffer';
     w.onopen=()=>{wait=1};
     w.onmessage=e=>{if(ws!==w)return;if(typeof e.data!=='string'){recv(e.data);return}let m;try{m=JSON.parse(e.data)}catch(_){return}if(!m||typeof m!=='object')return;
-      if(m.t==='hi'){me=m.id;clear();(Array.isArray(m.peers)?m.peers:[]).forEach(q=>dress(add(q.id,str(q.name,16),q.v,q.s),q.o));intro();SOCIAL.connected();VOICE.hi(m.peers)}
-      else if(m.t==='join')dress(add(m.id,str(m.name,16),m.v,m.s),m.o);
+      if(m.t==='hi'){me=m.id;clear();(Array.isArray(m.peers)?m.peers:[]).forEach(q=>dress(add(q.id,str(q.name,16),q.v,q.s),q.o,q.w));intro();SOCIAL.connected();VOICE.hi(m.peers)}
+      else if(m.t==='join')dress(add(m.id,str(m.name,16),m.v,m.s),m.o,m.w);
       else if(m.t==='leave'){drop(m.id);SOCIAL.left(m.id);VOICE.left(m.id)}
       else if(m.t==='name')add(m.id,str(m.name,16),m.v);
-      else if(m.t==='profile'){const p=P.get(m.id);if(p){p.s=m.s&&typeof m.s==='object'?m.s:{};dress(p,m.o)}}
+      else if(m.t==='profile'){const p=P.get(m.id);if(p){p.s=m.s&&typeof m.s==='object'?m.s:{};dress(p,m.o,m.w)}}
       else if(m.t==='rtc'||m.t==='voice')VOICE.msg(m);
       else if(m.t==='fire'&&P.has(m.id)&&[m.x,m.y,m.z,m.a].every(Number.isFinite)&&Math.hypot(m.x-hero.position.x,m.z-hero.position.z)<2500)FW.play(m.k,m,m.a);
       else if(m.t==='chat'&&typeof m.text==='string')say(m.id,m.text.slice(0,120));
@@ -4769,7 +4747,7 @@ if(matchMedia('(pointer:coarse)').matches){const P=new Map();let multi=0,multiT=
 // every other touch is the camera and the gestures. Each finger is tracked on its own, so you can move and look at once.
 if(matchMedia('(pointer:coarse)').matches){const J=$('#joy');let jid=null;
  const home=()=>{jid=null;J.style.left=J.style.top=J.style.bottom=''};
- addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||e.target!==cv||jid!==null)return;
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!walk.on||walk.drive||e.target!==cv||jid!==null)return;
   if(e.clientX>innerWidth*.45||e.clientY<innerHeight*.35)return;
   e.stopPropagation();jid=e.pointerId;const w=J.offsetWidth||112;J.style.left=(e.clientX-w/2)+'px';J.style.top=(e.clientY-w/2)+'px';J.style.bottom='auto';
   try{J.setPointerCapture(e.pointerId)}catch(_){}},{capture:true});
@@ -4827,17 +4805,17 @@ self.IDLECAM=(()=>{const real=new THREE.Vector3(),rq=new THREE.Quaternion(),hg=n
    walk.fly||!walk.onG||walk.swing||Math.hypot(walk.v.x,walk.v.z)>.5||Math.abs(walk.v.y)>.5||Math.hypot(walk.joy.x,walk.joy.y)>.05; // only when standing still on the ground: flying, falling, jumping or moving keeps it off and restarts the count
   if(busy){wake();return}
   if(I.on)fill();else if(performance.now()-last>T){fill();I.on=true;I.t=0;B.classList.add('idle')}},500)}$('#leave').addEventListener('click',()=>go(START));
-self.MDX={HA,walk,look,cam,cv,hero,world:()=>world,sun:()=>U.uSun.value};
+self.MDX={HA,walk,look,cam,cv,hero,world:()=>world,sun:()=>U.uSun.value,hide:U.uHide.value};
 // ---- the store's cars (added by blender/patch_cars.py): what is on the Cars page, the one shown beside you, and driving off in it.
 // The shown car is a plain Group from LUX.car, only on your screen; "Drive it" parks a real one in its place through DRIVE and gets you in.
 const CARSHOP=[
-  {id:'vayu',k:'Vayu',line:'Low, quick sports coupe',free:true,cols:[0xc8141e,0x15161a,0xe9e8e4]},
-  {id:'shahi',k:'Shahi',line:'Tall, quiet luxury saloon',free:false,cols:[0x5a1a24,0x15161a,0xe9e8e4]},
-  {id:'sahyadri',k:'Sahyadri',line:'Boxy go-anywhere 4x4',free:true,cols:[0x4a5a48,0x15161a,0xe9e8e4]}];
+  {id:'vayu',k:'Vayu',line:'Low, quick sports coupe',cols:[0xc8141e,0x15161a,0xe9e8e4]},
+  {id:'shahi',k:'Shahi',line:'Tall, quiet luxury saloon',cols:[0x5a1a24,0x15161a,0xe9e8e4]},
+  {id:'sahyadri',k:'Sahyadri',line:'Boxy go-anywhere 4x4',cols:[0x4a5a48,0x15161a,0xe9e8e4]}];
 const MD_CARS=(()=>{let mine=null,shown=null,at=null;
   // a spot with room beside you, else in front, clear of walls and of cars already parked; it keeps the same spot while the store is open
   const place=k=>{if(at)return at;const d=LUX.D[k],W=d.W*2+.4,Ln=5.4,h=hero.position,y0=walk.yaw,s=Math.sin(y0),c=Math.cos(y0),P=self.DRIVE&&DRIVE.parked||[];
-    const ok=q=>!world.blocked(q.x,q.z)&&!P.some(e=>Math.hypot(e.x-q.x,e.z-q.z)<4)&&[[-.5,-1],[.5,-1],[-.5,1],[.5,1],[-.5,0],[.5,0]].every(e=>{const S=Math.sin(q.a),C=Math.cos(q.a),x=q.x+C*e[0]*W+S*e[1]*Ln/2,z=q.z-S*e[0]*W+C*e[1]*Ln/2;return!world.blocked(x,z)&&(!q.st||world.objTop(x,z)<hgt(x,z)+.9)});
+    const ok=q=>!world.blocked(q.x,q.z)&&!P.some(e=>Math.hypot(e.x-q.x,e.z-q.z)<4)&&[[-.5,-1],[.5,-1],[-.5,1],[.5,1],[-.5,0],[.5,0]].every(e=>{const S=Math.sin(q.a),C=Math.cos(q.a),x=q.x+C*e[0]*W+S*e[1]*Ln/2,z=q.z-S*e[0]*W+C*e[1]*Ln/2;return!world.blocked(x,z)&&world.objTop(x,z)<hgt(x,z)+(q.st?.9:.3)});
     // up on a roof, or no room here: the nearest clear bit of street, on the left side of the road
     const street=()=>{const A=[];for(const l of world.roads)for(let i=0;i<l.length-2;i+=2){const dx=l[i+2]-l[i],dz=l[i+3]-l[i+1],L=Math.hypot(dx,dz);if(L<1)continue;for(let t=4;t<L;t+=8){const x=l[i]+dx*t/L+dz/L*2.6,z=l[i+1]+dz*t/L-dx/L*2.6,d=Math.hypot(x-h.x,z-h.z);if(d<500)A.push({x,z,a:Math.atan2(dx,dz),r:1,st:1,d})}}return A.sort((p,q)=>p.d-q.d).find(ok)};
     const Q=[[1.2,3.4],[1.2,-3.4],[5.5,0],[-5,0],[5,4],[5,-4],[1.2,6.5],[1.2,-6.5]].map(([f,r])=>({x:h.x+s*f+c*r,z:h.z+c*f-s*r,a:y0,r}));
@@ -4964,7 +4942,7 @@ joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);joyMov
 joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture(e.pointerId))joyMove(e)});
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 {let jid=null;
- addEventListener('pointerdown',e=>{if(!walk.on||walk.pause||e.pointerType!=='touch'||jid!==null||e.clientX>innerWidth*.45||e.target!==cv&&!joy.contains(e.target))return;
+ addEventListener('pointerdown',e=>{if(!walk.on||walk.drive||walk.pause||e.pointerType!=='touch'||jid!==null||e.clientX>innerWidth*.45||e.target!==cv&&!joy.contains(e.target))return;
    jid=e.pointerId;const r=joy.getBoundingClientRect(),w=r.width/2,h=r.height/2;joy.style.left=Math.max(8,Math.min(innerWidth*.45-w,e.clientX-w))+'px';joy.style.top=Math.max(8,Math.min(innerHeight-2*h-8,e.clientY-h))+'px';joy.style.bottom='auto';
    e.stopPropagation();e.preventDefault();joyMove(e)},true);
  addEventListener('pointermove',e=>{if(e.pointerId===jid){e.stopPropagation();joyMove(e);knob.style.background=Math.hypot(walk.joy.x,walk.joy.y)>.92?'var(--red)':''}},true);
@@ -5038,20 +5016,38 @@ const phys=(()=>{
     const low=cam.position.y<130;lm.visible=bm.visible=low;dm.visible=low;{const q=dm.material.uniforms.uO.value;dragX+=dt*1.1;dragZ-=dt*.5;q.copy(cam.position);const a=dg.attributes.position;if((acc+=1)%2===0){for(let i=0;i<DN;i++){a.array[3*i]+=dt*2*(1.1+.5*Math.sin(i+T*.6));a.array[3*i+1]+=dt*2*.22*Math.sin(i*1.7+T*.8);a.array[3*i+2]+=dt*2*(-.5+.4*Math.cos(i*2.3+T*.5))}a.needsUpdate=true}}
     if(low){const n=dt>.022?2:1;for(let i=0;i<n;i++)step(dt/n);L.forEach((l,i)=>{o.position.copy(l.p);o.rotation.set(l.a,l.b,l.a*.7);if(l.p.y-.02<=gAt(l.p.x,l.p.z))o.rotation.set(0,l.b,0);o.scale.setScalar(l.s);o.updateMatrix();lm.setMatrixAt(i,o.matrix)});lm.instanceMatrix.needsUpdate=true;B.forEach((b,i)=>{o.position.copy(b.p);o.quaternion.copy(b.q);o.scale.setScalar(1);o.updateMatrix();bm.setMatrixAt(i,o.matrix)});bm.instanceMatrix.needsUpdate=true}}})();
 let toastT=0;const toast=t=>{let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#16141f;color:#fff;font:600 17px Mukta,sans-serif;padding:10px 18px;border-radius:6px;z-index:9;transition:opacity .4s;pointer-events:none';document.body.append(e)}e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0},4200)};
-// ---- fireworks (added by blender/patch_fire.py). Every spark is a point whose whole path the graphics chip works out from where and
-// when it started (drag and gravity, exact), so a burst costs one small upload and then nothing on the processor.
+// ---- fireworks (added by blender/patch_fire.py). Three kinds of light, all moved by the graphics chip from where and when they started
+// (drag and gravity, exact), so a burst costs one small upload and then nothing on the processor:
+//   streaks: a ribbon along the last part of a star's own path, white-hot at the head, thinning and dimming to the tail
+//   sparks:  round points, steady or glittering (negative size)
+//   glows:   the flash of a shell breaking, and the smoke it leaves, lit by its colour
 // FW.play(pack, from, a): pack is a store id (fw-rocket, fw-golden, fw-newyear), from where, a the way it goes. FW.light() is the player's own (Q).
 // Free for everyone: the odd burst over the bay on nights from 26 Dec to 3 Jan, and the full show for five minutes from midnight in India on 1 January.
-const FW=(()=>{const N=LITE?6000:16000,A={aO:3,aV:3,aCol:3,aP:4},g=new THREE.BufferGeometry(),at={};
-  for(const k in A){at[k]=new THREE.BufferAttribute(new Float32Array(N*A[k]),A[k]).setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,at[k])}
-  g.setAttribute('position',at.aO);for(let i=0;i<N;i++)at.aP.array[i*4]=-1e4;
-  const uC={value:0},GR=9.8,m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{...U,uC},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+const FW=(()=>{const N=LITE?5000:14000,NS=LITE?1800:5200,G=new THREE.Group(),uC={value:0},GR=9.8,pools=[];G.visible=false;scene.add(G);
+  // a ring of slots; only what changed since the last drawn frame is uploaded
+  const pool=(n,A,inst)=>{const g=inst?new THREE.InstancedBufferGeometry():new THREE.BufferGeometry(),at={},P={g,at,n,head:0,lo:1e9,hi:-1};for(const k in A){at[k]=(inst?new THREE.InstancedBufferAttribute(new Float32Array(n*A[k]),A[k]):new THREE.BufferAttribute(new Float32Array(n*A[k]),A[k])).setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,at[k])}
+    P.off=()=>{const a=at.aP.array;for(let i=0;i<n;i++)a[i*4]=-1e4;P.lo=0;P.hi=n-1};P.next=()=>{const i=P.head;P.head=(i+1)%n;P.lo=Math.min(P.lo,i);P.hi=Math.max(P.hi,i);return i};
+    P.up=()=>{if(P.hi>=0)for(const k in at){const b=at[k];b.updateRange.offset=P.lo*A[k];b.updateRange.count=(P.hi-P.lo+1)*A[k];b.needsUpdate=true}};P.off();pools.push(P);return P};
+  const add=(o,P)=>{o.frustumCulled=false;o.renderOrder=4;o.userData.noCast=true;o.onAfterRender=()=>{P.lo=1e9;P.hi=-1};G.add(o);return o},MO={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide};
+  const PT=pool(N,{aO:3,aV:3,aCol:3,aP:4}),SK=pool(NS,{aO:3,aV:3,aCol:3,aC2:3,aP:4,aX:4},true);PT.g.setAttribute('position',PT.at.aO);
+  add(new THREE.Points(PT.g,new THREE.ShaderMaterial({...MO,uniforms:{...U,uC},
     vertexShader:`attribute vec3 aO,aV,aCol;attribute vec4 aP;uniform float uC,uPR;varying vec3 vC;void main(){float t=uC-aP.x,k=aP.w,s=abs(aP.z);gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;vC=vec3(0.);if(t<0.||t>aP.y)return;
       float e=(1.-exp(-k*t))/k,f=1.-t/aP.y;vec3 p=aO+aV*e;p.y-=9.8/k*(t-e);vec4 q=viewMatrix*vec4(p,1.);float d=max(1.,-q.z),px=s*uPR*700./d;
-      if(aP.z<0.)f*=.25+1.5*step(.55,fract(sin(dot(aV.xy,vec2(12.9,78.2))+floor(uC*14.))*43758.5));
-      gl_Position=projectionMatrix*q;gl_PointSize=clamp(px,2.2*uPR,72.*uPR);vC=aCol*f*sqrt(f)*min(1.,.45+px/(4.*uPR))*exp(-d/5200.);}`,
-    fragmentShader:`varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.,a=max(0.,1.-r);gl_FragColor=vec4(vC*(a*a*2.2+3.*pow(a,6.)),1.);}`}));
-  m.frustumCulled=false;m.renderOrder=4;m.userData.noCast=true;m.visible=false;scene.add(m);
+      if(aP.z<0.)f*=.12+2.2*step(.68,fract(sin(dot(aV.xy+aO.zx,vec2(12.9,78.2))+floor(uC*18.))*43758.5));
+      gl_Position=projectionMatrix*q;gl_PointSize=clamp(px,2.*uPR,64.*uPR);vC=aCol*f*min(1.,.3+px/(3.*uPR))*exp(-d/5200.);}`,
+    fragmentShader:`varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.,a=max(0.,1.-r);gl_FragColor=vec4(vC*(a*a*1.6+4.*pow(a,5.)),1.);}`})),PT);
+  const RB=new THREE.PlaneGeometry(2,1,1,LITE?6:9);SK.g.index=RB.index;SK.g.setAttribute('position',RB.attributes.position);SK.g.instanceCount=NS;
+  // aP: start, life, half width, drag. aX: seconds of path the streak covers (0: a glow facing you), when its colour turns (0..1), seed, kind of glow (1 flash, 2 smoke)
+  add(new THREE.Mesh(SK.g,new THREE.ShaderMaterial({...MO,uniforms:{...U,uC},
+    vertexShader:`attribute vec3 aO,aV,aCol,aC2;attribute vec4 aP,aX;uniform float uC;varying vec3 vC;varying vec2 vQ;varying vec3 vK;
+     vec3 at(float t){float k=aP.w,e=(1.-exp(-k*t))/k;vec3 p=aO+aV*e;p.y-=9.8/k*(t-e);return p;}
+     void main(){float t=uC-aP.x,u=t/aP.y,s=.5-position.y;vQ=vec2(position.x,s);vK=vec3(aX.w,aX.z,u);vC=vec3(0.);gl_Position=vec4(2.,2.,2.,1.);if(t<0.||u>1.)return;
+      if(aX.w>.5){vec4 q=viewMatrix*vec4(at(t),1.);float w=aP.z*(aX.w>1.5?.55+.75*sqrt(u):.7+.3*u);q.xy+=vec2(position.x,position.y*2.)*w;vC=aCol*exp(q.z/5200.)*(aX.w>1.5?smoothstep(0.,.06,u)*pow(1.-u,1.6):pow(1.-u,2.5));gl_Position=projectionMatrix*q;return;}
+      float a=max(0.,t-s*aX.x),g=max(.01,aX.x*.06);vec4 q=viewMatrix*vec4(at(a),1.),r=viewMatrix*vec4(at(a+g),1.);vec2 d=r.xy/-r.z-q.xy/-q.z;float l=length(d);d=l>1e-7?d/l:vec2(0.,1.);
+      float D=max(1.,-q.z),w=max(aP.z*(1.-s*.75),D*.00115);q.xy+=vec2(-d.y,d.x)*position.x*w+d*(s<.01?w:0.);
+      float f=u<.7?1.:pow(1.-(u-.7)/.3,1.5);vec3 c=mix(aCol,aC2,smoothstep(aX.y-.07,aX.y+.07,u));vC=mix(c,vec3(dot(c,vec3(.4))),exp(-t*5.)*.8)*f*pow(1.-s,1.35)*min(1.,.35+.65*aP.z/(D*.00115))*exp(-D/5200.);gl_Position=projectionMatrix*q;}`,
+    fragmentShader:`varying vec3 vC;varying vec2 vQ;varying vec3 vK;${NOISE}void main(){if(vK.x>.5){vec2 q=vec2(vQ.x,1.-2.*vQ.y);float r=length(q),a=max(0.,1.-r);if(vK.x<1.5)gl_FragColor=vec4(vC*(a*a*a*.5+pow(a,9.)*3.),1.);else{float n=vn(q*2.3+vK.y*40.+vK.z)*.6+vn(q*5.+vK.y*17.)*.4;gl_FragColor=vec4(vC*a*smoothstep(.25,.8,n+a*.35),1.);}return;}
+      float x=1.-abs(vQ.x);gl_FragColor=vec4(vC*(x*x+.6*pow(x,6.)),1.);}`})),SK);
   // each burst's long broken reflection on the sea, like the necklace's
   const RN=8,ref=[],rg=new THREE.InstancedBufferGeometry(),rq=new THREE.PlaneGeometry(1,1,1,12);rg.index=rq.index;rg.setAttribute('position',rq.attributes.position);
   const rL=new THREE.InstancedBufferAttribute(new Float32Array(RN*4),4),rC=new THREE.InstancedBufferAttribute(new Float32Array(RN*3),3);rg.setAttribute('aL',rL);rg.setAttribute('aCol',rC);rg.instanceCount=RN;
@@ -5061,46 +5057,72 @@ const FW=(()=>{const N=LITE?6000:16000,A={aO:3,aV:3,aCol:3,aP:4},g=new THREE.Buf
     fragmentShader:`uniform sampler2D uTex,uTex2;uniform vec4 uB,uB2;uniform float uT;varying vec2 vQ;varying vec3 vW,vC;${NOISE}float lnd(vec2 p){if(uB.z<=0.)return 0.;vec2 tu=vec2((p.x-uB.x)/uB.z,1.-(p.y-uB.y)/uB.w),cu=vec2((p.x-uB2.x)/uB2.z,1.-(p.y-uB2.y)/uB2.w);float ic=step(0.,uB2.z-.5)*step(0.,cu.x)*step(cu.x,1.)*step(0.,cu.y)*step(cu.y,1.);return mix(texture2D(uTex,clamp(tu,0.,1.)).a,texture2D(uTex2,clamp(cu,0.,1.)).a,ic);}
 void main(){if(lnd(vW.xz)>.6)discard;float a=pow(max(0.,1.-vQ.x*vQ.x),2.)*pow(max(0.,1.-vQ.y*vQ.y),1.4),r=smoothstep(.42,.75,vn(vec2(vW.x*.22+uT*.4,vW.z*.6-uT*.5))*.6+vn(vW.xz*vec2(.9,.35)+uT*.6)*.4);gl_FragColor=vec4(vC*a*(.04+r*.8),1.);}`}));
   rm.frustumCulled=false;rm.renderOrder=3;rm.userData.noCast=true;rm.visible=false;scene.add(rm);
-  // paper lanterns drifting up over the bay at night
-  const LN=LITE?28:60,lp=new Float32Array(LN*3);for(let i=0;i<LN;i++){lp[i*3]=-520+Math.random()*760;lp[i*3+1]=Math.random()*190;lp[i*3+2]=2750+Math.random()*1500}
-  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(lp,3));
-  const lm=new THREE.Points(lg,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    vertexShader:`uniform float uT,uPR,uNight;varying float vA;void main(){float y=mod(position.y+uT*.7,190.),s=position.x;vec3 p=vec3(position.x+sin(uT*.05+s)*18.+y*.25,y+8.,position.z+cos(uT*.04+s*1.7)*18.);vec4 q=viewMatrix*vec4(p,1.);float d=-q.z;vA=smoothstep(.55,.9,uNight)*smoothstep(0.,14.,y)*(1.-smoothstep(150.,190.,y))*(.75+.25*sin(uT*3.+s*9.));gl_Position=projectionMatrix*q;gl_PointSize=vA<.01?0.:clamp(2.6*uPR*700./d,2.2*uPR,40.*uPR);}`,
-    fragmentShader:`varying float vA;void main(){vec2 q=(gl_PointCoord-.5)*2.;q.x*=1.35;float r=dot(q,q);gl_FragColor=vec4(vec3(1.,.42,.10)*vA*(smoothstep(.34,.22,r)*.9*(1.1-q.y*-.5)+.22*max(0.,1.-r)),1.);}`}));
-  lm.frustumCulled=false;lm.userData.noCast=true;scene.add(lm);
-
-  let T=1,head=0,last=0,lo=1e9,hi=-1;const Qd=[],after=(s,f)=>Qd.push([T+s,f]),R=Math.random,c=new THREE.Color();
-  const put=(x,y,z,vx,vy,vz,col,b,t0,life,size,k)=>{const i=head;head=(head+1)%N;lo=Math.min(lo,i);hi=Math.max(hi,i);at.aO.setXYZ(i,x,y,z);at.aV.setXYZ(i,vx,vy,vz);at.aCol.setXYZ(i,col.r*b,col.g*b,col.b*b);at.aP.setXYZW(i,T+t0,life,size,k);last=Math.max(last,T+t0+life)};
-  const star=(x,y,z,vx,vy,vz,col,o)=>{for(let q=0;q<o.tr;q++)put(x,y,z,vx,vy,vz,col,o.b*(1-q/o.tr*.85),q*o.lag,o.life*(.8+R()*.2)-q*o.lag,(o.gl?-1:1)*o.s*(1-q/o.tr*.5),o.k)};
-  // sound arrives when it would, and softer from further off
-  let AC=null,NZ=null;const boom=(d,big)=>{if(d>2600)return;setTimeout(()=>{try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();NZ=AC.createBuffer(1,AC.sampleRate*1.6,AC.sampleRate);const D=NZ.getChannelData(0);for(let i=0;i<D.length;i++)D[i]=(R()*2-1)*Math.exp(-i/AC.sampleRate*4)}
-    if(AC.state==='suspended')AC.resume();const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),G=AC.createGain();s.buffer=NZ;f.type='lowpass';f.frequency.value=Math.max(160,1500*Math.exp(-d/420));G.gain.value=Math.min(.55,70/(d+60))*(big?1:.7);s.connect(f);f.connect(G);G.connect(AC.destination);s.start(t)}catch(_){}},d/343*1000)};
-  const C=h=>new THREE.Color(h).convertSRGBToLinear(),RED=C(0xff3b30),GOLD=C(0xffb43a),PINK=C(0xff4fa0),TEAL=C(0x35e0d0),BLUE=C(0x4f8dff),GRN=C(0x62f06a),WHT=C(0xfff0d8),PAL=[RED,GOLD,PINK,TEAL,BLUE,GRN];
-  // one shell: a ball, a ring or a weeping willow of stars around x,y,z
-  const burst=(x,y,z,rad,o={})=>{const wil=o.kind==='willow',k=wil?.95:1.25,n=Math.round((o.n||(wil?110:180))*(LITE?.55:1)),a=o.a||PAL[R()*6|0],b=o.b||a,v=rad*k,O={tr:LITE?3:wil?8:5,lag:wil?.09:.04,life:wil?4.6:2.5,s:o.s||rad*.034,b:wil?3.4:5,k,gl:o.gl};
-    const e=R()*6.28,ti=R()*1.2-.6;
-    for(let i=0;i<n;i++){let u=1-2*(i+.5)/n,ph=i*2.39996,r=Math.sqrt(1-u*u),X=r*Math.cos(ph),Y=u,Z=r*Math.sin(ph),sp=v*(.94+R()*.1),col=a;
-      if(o.kind==='ring'){const q=i/n*6.283;X=Math.cos(q);Z=Math.sin(q);Y=X*ti;const w=Z;Z=w*Math.cos(e)-X*Math.sin(e);X=X*Math.cos(e)+w*Math.sin(e)}
-      else if(!wil&&i%3===0){sp*=.52;col=b}else if(wil)sp*=.55+R()*.5;star(x,y,z,X*sp,Y*sp,Z*sp,col,O)}
-    put(x,y,z,0,0,0,WHT,7,0,.3,rad*.9,1);if(ref.length>=RN)ref.shift();ref.push({x,y,z,c:a,t:T,l:O.life,w:rad});
-    boom(cam.position.distanceTo(c3.set(x,y,z)),rad>40)};
-  const c3=new THREE.Vector3();
-  // the range to upload grows until a frame is really drawn, so nothing is lost when steps run without one
-  m.onAfterRender=()=>{lo=1e9;hi=-1};
-  // the rocket on its way up: solved so it gets there after s seconds
-  const rise=(x0,y0,z0,x,y,z,s,f)=>{const k=.35,e=(1-Math.exp(-k*s))/k,vx=(x-x0)/e,vz=(z-z0)/e,vy=(y-y0+GR/k*(s-e))/e,n=LITE?8:18;for(let q=0;q<n;q++)put(x0,y0,z0,vx+(R()-.5)*q*.12,vy,vz+(R()-.5)*q*.12,GOLD,2.4*(1-q/n),q*.022,s-q*.022,.9,k);after(s,f)};
-  // words written in stars, facing whoever is looking
+  let T=1,last=0;const Qd=[],after=(s,f)=>Qd.push([T+s,f]),R=Math.random,c3=new THREE.Vector3(),dim=LITE?.5:1;
+  // sparks and streaks. o: b brightness, life, s size, k drag, tr seconds of trail, c2 the colour it turns, at when it turns
+  const put=(x,y,z,vx,vy,vz,col,b,t0,life,size,k)=>{const i=PT.next(),a=PT.at;a.aO.setXYZ(i,x,y,z);a.aV.setXYZ(i,vx,vy,vz);a.aCol.setXYZ(i,col.r*b,col.g*b,col.b*b);a.aP.setXYZW(i,T+t0,life,size,k);last=Math.max(last,T+t0+life)};
+  const line=(x,y,z,vx,vy,vz,col,o)=>{const i=SK.next(),a=SK.at,b=o.b,q=o.c2||col,l=o.life,t0=o.t0||0;a.aO.setXYZ(i,x,y,z);a.aV.setXYZ(i,vx,vy,vz);a.aCol.setXYZ(i,col.r*b,col.g*b,col.b*b);a.aC2.setXYZ(i,q.r*b,q.g*b,q.b*b);a.aP.setXYZW(i,T+t0,l,o.s,o.k);a.aX.setXYZW(i,o.tr||0,o.c2?o.at||.45:2,R(),o.g||0);last=Math.max(last,T+t0+l)};
+  const glow=(x,y,z,w,col,b,life,g,t0)=>line(x,y,z,g===2?3:0,g===2?1.5:0,0,col,{b,life,s:w,k:g===2?.05:5,g,t0});
+  // where something thrown at v is after t seconds
+  const pos=(p,v,k,t)=>{const e=(1-Math.exp(-k*t))/k;return[p[0]+v[0]*e,p[1]+v[1]*e-GR/k*(t-e),p[2]+v[2]*e]};
+  // ---- sound: a thump and its tail, the whistle going up, crackle. It arrives when it would, and softer and duller from further off
+  let AC=null,NZ=null;const ac=()=>{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();NZ=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const D=NZ.getChannelData(0);for(let i=0;i<D.length;i++)D[i]=R()*2-1}if(AC.state==='suspended')AC.resume();return AC};
+  const heard=(d,f)=>{if(d<2600)setTimeout(()=>{try{f(ac(),AC.currentTime)}catch(_){}},d/343*1000)};
+  const hiss=(A,t,vol,len,lp,hp)=>{const s=A.createBufferSource(),f=A.createBiquadFilter(),h=A.createBiquadFilter(),g=A.createGain();s.buffer=NZ;f.type='lowpass';f.frequency.value=lp;h.type='highpass';h.frequency.value=hp||20;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(1e-4,t+len);s.connect(f);f.connect(h);h.connect(g);g.connect(A.destination);s.start(t,R());s.stop(t+len)};
+  const tone=(A,t,vol,f0,f1,len,type)=>{const o=A.createOscillator(),g=A.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(1e-4,t+len);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+len)};
+  const boom=(d,big)=>heard(d,(A,t)=>{const v=Math.min(.7,110/(d+90))*(big?1:.65),m=Math.exp(-d/500);tone(A,t,v,big?95:130,32,big?.7:.4);hiss(A,t,v*.8*m+.02,.12,6000*m+400);hiss(A,t+.03,v*.45,big?1.7:1,Math.max(170,1100*m))});
+  const crackle=(d,len)=>heard(d,(A,t)=>{const v=Math.min(.16,22/(d+70));for(let i=0;i<34;i++)hiss(A,t+R()*len,v*(.3+R()*.7),.02+R()*.02,9000,1800)});
+  const whistle=(d,len)=>heard(d,(A,t)=>tone(A,t,Math.min(.035,4/(d+50)),700+R()*300,2300,len));
+  const C=h=>new THREE.Color(h).convertSRGBToLinear(),RED=C(0xff2a22),GOLD=C(0xffa52e),AMB=C(0xff7a1c),PINK=C(0xff3d98),TEAL=C(0x24e0cc),BLUE=C(0x3f7bff),VIO=C(0xa052ff),GRN=C(0x4cf05c),WHT=C(0xfff0d8),PAL=[RED,GOLD,PINK,TEAL,BLUE,GRN,VIO];
+  // the light a shell throws on the city, the sea and the smoke: added to the sky light every material already uses
+  const fl=[],FA=C3(),FL=C3();
+  // one shell breaking at x,y,z, reaching about rad metres. kinds: peony (ball that turns colour round a second colour), willow (long
+  // weeping gold), palm (a few thick branches), ring (a planet: ball and ring), crackle (a ball that ends in white pops), strobe
+  const burst=(x,y,z,rad,o={})=>{const kd=o.kind||'peony',wil=kd==='willow',palm=kd==='palm',k=wil?.85:palm?1:1.5,a=o.a||PAL[R()*7|0],b=o.b||PAL[R()*7|0],d=cam.position.distanceTo(c3.set(x,y,z)),v=rad*k*1.12,p0=[x,y,z];
+    const n=Math.round((o.n||(wil?130:palm?18:kd==='ring'?130:210))*dim),life=wil?4.8:palm?3:2.5,O={b:wil?2.6:palm?6:4.6,life,s:rad*(palm?.022:.0085),k,tr:wil?1.5:palm?.9:.42,c2:wil?AMB:kd==='crackle'?GOLD:palm?null:b,at:wil?.35:.42};
+    const e=R()*6.28,ph0=R()*6.28;
+    const sph=(i,n)=>{const u=1-2*(i+.5)/n,r=Math.sqrt(1-u*u),q=i*2.39996+ph0;return[r*Math.cos(q)+(R()-.5)*.09,u+(R()-.5)*.09,r*Math.sin(q)+(R()-.5)*.09]};
+    for(let i=0;i<n;i++){const q=sph(i,n),sp=v*(wil?.6+R()*.45:palm?.8+R()*.25:.95+R()*.08),V=[q[0]*sp,q[1]*sp+(palm||wil?rad*.18:0),q[2]*sp],L=life*(.82+R()*.18);O.life=L;line(x,y,z,...V,a,O);
+      // glitter shed along the way: willows and palms trail sparks that hang and wink
+      if(wil||palm){const m=palm?(LITE?6:16):LITE?1:3;for(let j=0;j<m;j++){const t=L*(.12+.8*R()),P=pos(p0,V,k,t);put(...P,(R()-.5)*3,(R()-.5)*3,(R()-.5)*3,palm?a:GOLD,3.4,t,.7+R()*.9,-rad*.018,2)}}
+      else if(kd==='crackle'||kd==='strobe'){const m=LITE?1:3,st=kd==='strobe';for(let j=0;j<m;j++){const t=L*(st?.35+.6*R():.8+.2*R()),P=pos(p0,V,k,t),w=st?1:rad*.09;put(P[0]+(R()-.5)*w,P[1]+(R()-.5)*w,P[2]+(R()-.5)*w,0,0,0,WHT,st?6:9,t,st?.12:.09,rad*(st?.035:.045),1)}}}
+    // the heart: a smaller ball in the second colour
+    if(!wil&&!palm){const m=Math.round(n*.4);O.c2=null;O.b=4.2;O.tr=.3;for(let i=0;i<m;i++){const q=sph(i,m),sp=v*.48;O.life=life*(.6+R()*.15);line(x,y,z,q[0]*sp,q[1]*sp,q[2]*sp,b,O)}}
+    if(kd==='ring'){const m=Math.round(70*dim),ti=.35+R()*.4;O.b=5.5;O.tr=.35;O.life=life;for(let i=0;i<m;i++){const q=i/m*6.283,X=Math.cos(q),Z=Math.sin(q),Y=X*ti;line(x,y,z,(X*Math.cos(e)+Z*Math.sin(e))*v*1.45,Y*v*1.45,(Z*Math.cos(e)-X*Math.sin(e))*v*1.45,WHT,O)}}
+    glow(x,y,z,rad*1.5,WHT,3.2,.32,1);glow(x,y,z,rad*2.3,a,.62,wil?2.4:1.5,1);if(!LITE)for(let i=0;i<3;i++)glow(x+(R()-.5)*rad*.8,y+(R()-.5)*rad*.6,z+(R()-.5)*rad*.8,rad*(.7+R()*.4),a,.055,5,2,.15);
+    fl.push({c:a,t:T,l:wil?2.2:1.3,w:Math.min(1.1,rad*rad/900*90/(d+90))});if(ref.length>=RN)ref.shift();ref.push({x,y,z,c:a,t:T,l:life,w:rad});
+    boom(d,rad>40);if(kd==='crackle')crackle(d+life*.8*343,.7);if(wil&&o.gl)crackle(d+343,2.2)};
+  // the shell on its way up: solved so it gets there after s seconds, a thick gold tail and the sparks it drops
+  const rise=(x0,y0,z0,x,y,z,s,f,col)=>{const k=.35,e=(1-Math.exp(-k*s))/k,V=[(x-x0)/e,(y-y0+GR/k*(s-e))/e,(z-z0)/e],d=Math.hypot(cam.position.x-x0,cam.position.z-z0),w=Math.max(.22,Math.min(1.1,(y-y0)*.006)),p0=[x0,y0,z0];
+    line(...p0,...V,col||GOLD,{b:4.5,life:s,s:w,k,tr:.55});const n=LITE?14:46;for(let i=0;i<n;i++){const t=s*i/n,P=pos(p0,V,k,t);put(...P,(R()-.5)*2.4,(R()-.5)*2-1,(R()-.5)*2.4,GOLD,2.2,t,.5+R()*.7,-w*.9,1.5)}
+    glow(x0,y0+.6,z0,w*9,GOLD,2,.25,1);hush(d);if(R()<.6)whistle(d,s*.9);after(s,f)};
+  const hush=d=>heard(d,(A,t)=>{hiss(A,t,Math.min(.3,26/(d+60)),.35,700);tone(A,t,Math.min(.4,34/(d+60)),110,45,.2)});
+  // a fan of comets from the ground, and a fountain that stands and pours
+  const fan=(x,y,z,rx,rz,n,h,cols)=>{for(let i=0;i<n;i++){const a=n>1?(i/(n-1)-.5)*1.5:0,v=h*(1+Math.abs(a)*.12),V=[rx*Math.sin(a)*v,Math.cos(a)*v,rz*Math.sin(a)*v],c=cols[i%cols.length],l=1.9+R()*.2;line(x,y,z,...V,c,{b:5,life:l,s:h*.011,k:.8,tr:.7});for(let j=0;j<(LITE?3:9);j++){const t=l*(.15+.75*R()),P=pos([x,y,z],V,.8,t);put(...P,(R()-.5)*2,(R()-.5)*2,(R()-.5)*2,c,3,t,.5+R()*.5,-h*.016,2)}}glow(x,y+1,z,h*.35,cols[0],1.6,.4,1);hush(Math.hypot(cam.position.x-x,cam.position.z-z))};
+  const fount=(x,y,z,h,len,col)=>{const n=Math.round(len*(LITE?26:70)),v=Math.sqrt(2*GR*h)*1.25;for(let i=0;i<n;i++){const a=R()*6.283,q=(.04+R()*.13)*v;line(x,y,z,Math.cos(a)*q,v*(.72+R()*.3),Math.sin(a)*q,R()<.25?WHT:col,{b:3.6,life:1.5+R()*.5,s:h*.008,k:.5,tr:.16,c2:AMB,at:.6,t0:R()*len})}for(let i=0;i<len*3;i++)glow(x,y+h*.2,z,h*.5,col,.5,.7,1,i/3);heard(Math.hypot(cam.position.x-x,cam.position.z-z),(A,t)=>hiss(A,t,.05,len,5000,1200))};
+  // the range to upload grows until a frame is really drawn (onAfterRender above), so nothing is lost when steps run without one
+  // the year written in stars, facing whoever is looking: thrown out from the middle, it stands and glitters, then runs down in gold
   const YR=()=>{const d=new Date(Date.now()+198e5);return String(d.getUTCFullYear()+(d.getUTCMonth()>5?1:0))};
-  let pts=null;const word=(x,y,z,w)=>{const t=YR();if(!pts||pts.t!==t){const cv=document.createElement('canvas');cv.width=128;cv.height=40;const q=cv.getContext('2d');q.font='700 44px Teko,Impact,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,64,23);const D=q.getImageData(0,0,128,40).data;pts=[];pts.t=t;for(let j=0;j<40;j+=2)for(let i=0;i<128;i+=2)if(D[(j*128+i)*4+3]>120)pts.push((i-64)/64,(20-j)/64)}
-    const dx=cam.position.x-x,dz=cam.position.z-z,d=Math.hypot(dx,dz)||1,rx=dz/d,rz=-dx/d,k=2.4,o={tr:LITE?1:2,lag:.05,life:4.4,s:w*.022,b:5,k};
-    for(let i=0;i<pts.length;i+=2){const u=pts[i]*w*k,v=pts[i+1]*w*k;star(x,y,z,rx*u,v+GR/k*.9,rz*u,i%6?GOLD:WHT,o)}boom(d,true)};
+  let pts=null;const word=(x,y,z,w)=>{const t=YR();if(!pts||pts.t!==t){const cv=document.createElement('canvas');cv.width=256;cv.height=96;const q=cv.getContext('2d');q.font='700 112px Teko,Impact,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,128,56);const D=q.getImageData(0,0,256,96).data,on=(i,j)=>i>=0&&j>=0&&i<256&&j<96&&D[(j*256+i)*4+3]>120;pts=[];pts.t=t;
+      for(let j=0;j<96;j++)for(let i=0;i<256;i++)if(on(i,j)){const ed=!on(i-2,j)||!on(i+2,j)||!on(i,j-2)||!on(i,j+2);if(R()<(ed?.42:.10))pts.push((i-128)/128,(48-j)/128,ed?1:0)}}
+    const dx=cam.position.x-x,dz=cam.position.z-z,d=Math.hypot(dx,dz)||1,rx=dz/d,rz=-dx/d,k=3.2,sk=LITE?2:1;
+    for(let i=0;i<pts.length;i+=3*sk){const u=(pts[i]+(R()-.5)*.012)*w*k,v=(pts[i+1]+(R()-.5)*.012)*w*k+GR/k*.6,ed=pts[i+2],l=4.2+R()*.7;put(x,y,z,rx*u,v,rz*u,ed?WHT:GOLD,ed?3.4:2.6,0,l,w*(ed?.014:.011),k);
+      if(i%6===0)put(x,y,z,rx*u,v,rz*u,WHT,3.5,.8,l-.8,-w*.018,k);if(i%4===0)line(x,y,z,rx*u,v,rz*u,GOLD,{b:2.4,life:l+.5,s:w*.0022,k,tr:.5,c2:AMB,at:.6})}
+    glow(x,y,z,w*1.1,GOLD,1.2,1.2,1);fl.push({c:GOLD,t:T,l:4,w:.9});if(ref.length>=RN)ref.shift();ref.push({x,y,z,c:GOLD,t:T,l:4.6,w:60});boom(d,true);crackle(d,3)};
   const PACK={
-    'fw-rocket':(p,a)=>{const s=Math.sin(a),q=Math.cos(a),j=(R()-.5)*14,x=p.x+s*110+q*j,z=p.z+q*110-s*j,y=p.y+38,i=R()*6|0;rise(p.x+s*9,p.y+.4,p.z+q*9,x,y,z,1.25,()=>{burst(x,y,z,22,{a:PAL[i],b:PAL[(i+2)%6],n:170});burst(x,y,z,28,{a:WHT,kind:'ring',n:50})})},
-    'fw-golden':(p,a)=>{const s=Math.sin(a),q=Math.cos(a);[0,-1,1].forEach((j,i)=>after(i*.75,()=>{const x=p.x+s*110+q*j*38,z=p.z+q*110-s*j*38,y=p.y+(j?42:52);rise(p.x+s*9+q*j,p.y+.4,p.z+q*9-s*j,x,y,z,1.4,()=>burst(x,y,z,30,{a:GOLD,kind:'willow',gl:i===0,n:120}))}))},
-    'fw-newyear':(p,a)=>{let X=140,Z=2960;if(Math.hypot(p.x-X,p.z-Z)>1500||Math.hypot(p.x-X,p.z-Z)<180){X=p.x+Math.sin(a)*360;Z=p.z+Math.cos(a)*360}const d=Math.hypot(p.x-X,p.z-Z)||1,rx=(Z-p.z)/d,rz=(p.x-X)/d,sh=(t,u,h,r,o)=>after(t,()=>{const x=X+rx*u,z=Z+rz*u;rise(x,1,z,x+(R()-.5)*20,h,z,1.6,()=>burst(x,h,z,r*1.45,o))});
-      sh(0,-90,130,48,{a:RED,b:GOLD});sh(.5,90,130,48,{a:TEAL,b:WHT});sh(1.6,0,165,62,{a:GOLD,kind:'willow'});after(3.6,()=>rise(X,1,Z,X,140,Z,1.6,()=>word(X,140,Z,175)));
-      for(let i=0;i<9;i++)sh(6.6+i*.75,((i*83)%9-4)*42,100+R()*70,36+R()*24,{b:PAL[i%6],kind:i%4===3?'ring':''});
-      for(let i=0;i<9;i++)sh(14.4+i*.22,(i-4)*48,115+(i%3)*32,i%2?44:58,i%2?{a:PAL[i%6],b:WHT}:{a:GOLD,kind:'willow',gl:1,n:70})}};
+    // one big two-stage shell, close
+    'fw-rocket':(p,a)=>{const s=Math.sin(a),q=Math.cos(a),j=(R()-.5)*14,x=p.x+s*120+q*j,z=p.z+q*120-s*j,y=p.y+56,i=R()*7|0,A=PAL[i],B=PAL[(i+3)%7];rise(p.x+s*9,p.y+.4,p.z+q*9,x,y,z,1.35,()=>{burst(x,y,z,38,{a:A,b:B,kind:'ring',n:240});after(.55,()=>burst(x,y+3,z,24,{a:WHT,b:A,kind:'crackle',n:90}))})},
+    // three glittering willows over two gold fountains
+    'fw-golden':(p,a)=>{const s=Math.sin(a),q=Math.cos(a);for(const j of[-1,1])fount(p.x+s*24+q*j*11,p.y+.3,p.z+q*24-s*j*11,11,4.5,GOLD);[0,-1,1].forEach((j,i)=>after(.5+i*.7,()=>{const x=p.x+s*125+q*j*44,z=p.z+q*125-s*j*44,y=p.y+(j?56:74);rise(p.x+s*14+q*j*2,p.y+.4,p.z+q*14-s*j*2,x,y,z,1.4,()=>burst(x,y,z,j?38:46,{a:GOLD,kind:'willow',gl:1}))}))},
+    // twenty seconds over the bay: fans and pairs, the year, a rising middle, and everything at once
+    'fw-newyear':(p,a)=>{let X=140,Z=2960;if(Math.hypot(p.x-X,p.z-Z)>1500||Math.hypot(p.x-X,p.z-Z)<180){X=p.x+Math.sin(a)*360;Z=p.z+Math.cos(a)*360}const d=Math.hypot(p.x-X,p.z-Z)||1,rx=(Z-p.z)/d,rz=(p.x-X)/d,m=Math.max(1,Math.min(1.9,d/330)),
+      sh=(t,u,h,r,o)=>after(t,()=>{const x=X+rx*u*m,z=Z+rz*u*m,y=h*m;rise(x,1,z,x+(R()-.5)*16,y,z,1.5,()=>burst(x,y,z,r*m,o),o.a)}),fn=(t,u,n,h,c)=>after(t,()=>fan(X+rx*u*m,1,Z+rz*u*m,rx,rz,n,h*m,c));
+      fn(0,-70,5,62,[GOLD]);fn(0,70,5,62,[GOLD]);sh(.2,-85,120,44,{a:RED,b:GOLD});sh(.2,85,120,44,{a:RED,b:GOLD});sh(1.1,0,150,62,{a:GOLD,kind:'willow',gl:1});
+      after(3.3,()=>rise(X,1,Z,X,125*m,Z,1.4,()=>word(X,125*m,Z,190*m),WHT));
+      fn(8.2,-105,5,55,[TEAL,WHT]);fn(8.5,-35,5,55,[TEAL,WHT]);fn(8.8,35,5,55,[TEAL,WHT]);fn(9.1,105,5,55,[TEAL,WHT]);
+      sh(8.6,-95,130,46,{a:BLUE,b:PINK,kind:'ring'});sh(9.3,95,130,46,{a:VIO,b:TEAL,kind:'ring'});sh(10.2,0,165,60,{a:GRN,b:GOLD,kind:'crackle'});sh(11.1,-60,115,50,{a:GOLD,kind:'palm'});sh(11.1,60,115,50,{a:GOLD,kind:'palm'});sh(12,0,140,52,{a:PINK,b:WHT,kind:'strobe'});
+      for(let i=0;i<5;i++)fn(13.6,(i-2)*55,5,70,[GOLD,RED]);
+      for(let i=0;i<7;i++)sh(13.8+i*.2,((i*3)%7-3)*48,105+(i%3)*32,46,{a:PAL[i%7],b:WHT,kind:i%3===1?'crackle':'',n:150});
+      sh(15.5,-80,140,64,{a:GOLD,kind:'willow',gl:1,n:110});sh(15.5,80,140,64,{a:GOLD,kind:'willow',n:110});sh(15.9,0,185,82,{a:GOLD,kind:'willow',gl:1,n:170})}};
   const CD={'fw-rocket':2.5,'fw-golden':5,'fw-newyear':20};
   const play=(k,p,a)=>{if(PACK[k])PACK[k](p,a)};
   // the player's own: set by the store (blender/real_store.js) to a pack they own
@@ -5112,18 +5134,19 @@ void main(){if(lnd(vW.xz)>.6)discard;float a=pow(max(0.,1.-vQ.x*vQ.x),2.)*pow(ma
   const since=ms=>{const d=new Date(ms+198e5),y=d.getUTCFullYear()+(d.getUTCMonth()>5?1:0);return(ms-(Date.UTC(y,0,1)-198e5))/6e4};
   let amb=8,show=0,hello=false,chk=0,sn=since(Date.now());
   const tick=dt=>{T+=dt;uC.value=T;for(let i=0;i<Qd.length;i++)if(Qd[i][0]<=T){const f=Qd[i][1];Qd.splice(i--,1);f()}
-    if(hi>=0){for(const k in at){const b=at[k];b.updateRange.offset=lo*A[k];b.updateRange.count=(hi-lo+1)*A[k];b.needsUpdate=true}}
-    m.visible=T<last;for(let i=ref.length-1;i>=0;i--)if(T-ref[i].t>ref[i].l)ref.splice(i,1);rm.visible=ref.length>0;
+    for(const p of pools)p.up();G.visible=T<last;for(let i=ref.length-1;i>=0;i--)if(T-ref[i].t>ref[i].l)ref.splice(i,1);rm.visible=ref.length>0;
+    // take back what was added last time, unless the time of day has set a new value since
+    {const A=U.uAmb.value;if(FL.r||FL.g||FL.b){if(Math.abs(A.r-FA.r)+Math.abs(A.g-FA.g)+Math.abs(A.b-FA.b)<1e-5)A.sub(FL)}FL.setRGB(0,0,0);for(let i=fl.length-1;i>=0;i--){const f=fl[i],q=(T-f.t)/f.l;if(q>1){fl.splice(i,1);continue}const w=Math.min(1,q*14)*Math.pow(1-q,2)*f.w*.5*U.uNight.value;FL.r+=(f.c.r*.6+.12)*w;FL.g+=(f.c.g*.6+.12)*w;FL.b+=(f.c.b*.6+.12)*w}A.add(FL);FA.copy(A)}
     if(rm.visible){for(let i=0;i<RN;i++){const r=ref[i],f=r?Math.pow(1-(T-r.t)/r.l,1.6)*Math.min(1,U.uNight.value+.1)*1.1:0;if(r)rL.setXYZW(i,r.x,r.y,r.z,r.w);rC.setXYZ(i,r?r.c.r*f:0,r?r.c.g*f:0,r?r.c.b*f:0)}rL.needsUpdate=rC.needsUpdate=true}
-    lm.visible=U.uNight.value>.5;if(!walk.on)return;
+    if(!walk.on)return;
     if((chk-=dt)<0){chk=1;sn=since(Date.now());FW.night(sn>=0&&sn<5?'ny':'',!!(sn>=0&&sn<5));if(sn>=0&&sn<5&&!hello){hello=true;toast('Happy New Year '+new Date(Date.now()+198e5).getUTCFullYear()+'!')}}
     if(sn>=0&&sn<5){if((show-=dt)<0){show=20;play('fw-newyear',hero.position,look.yaw+Math.PI)}}
-    else if(sn>-8640&&sn<4320&&U.uNight.value>.7&&(amb-=dt)<0){amb=22+R()*26;const x=120+(R()-.5)*420,z=2990+(R()-.5)*300,y=95+R()*70;rise(x,1,z,x,y,z,1.6,()=>burst(x,y,z,34+R()*22,{b:PAL[R()*6|0],kind:R()<.35?'willow':''}))}};
+    else if(sn>-8640&&sn<4320&&U.uNight.value>.7&&(amb-=dt)<0){amb=22+R()*26;const x=120+(R()-.5)*420,z=2990+(R()-.5)*300,y=95+R()*70;rise(x,1,z,x,y,z,1.6,()=>burst(x,y,z,36+R()*24,{kind:['','ring','willow','crackle','palm'][R()*5|0]}))}};
   const nights={};
-  return{play,light,tick,since,after,own:id=>{mine=PACK[id]?id:'';btn.hidden=!mine},get mine(){return mine},m,
+  return{play,light,tick,since,after,own:id=>{mine=PACK[id]?id:'';btn.hidden=!mine},get mine(){return mine},m:G,
     // night while the store shows fireworks, or at New Year, whatever the game's clock says
     night:(k,on)=>{if(!!nights[k]===on)return;nights[k]=on;const n=Object.values(nights).some(Boolean);if(n!==!!self.FWN){self.FWN=n;dayTick(true)}},
-    clear:()=>{Qd.length=0;at.aP.array.fill(-1e4);lo=0;hi=N-1;ref.length=0;last=0;btn.classList.remove('off')}}})();self.FW=FW;
+    clear:()=>{Qd.length=0;fl.length=0;for(const p of pools)p.off();ref.length=0;last=0;btn.classList.remove('off')}}})();self.FW=FW;
 // ---- Post-processing: HDR scene, bloom, ink outlines from depth, FXAA, filmic grade, vignette, grain
 const hf=ren.capabilities.isWebGL2&&ren.extensions.get('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType;
 const mkRT=d=>new THREE.WebGLRenderTarget(1,1,{type:hf,depthBuffer:!!d,depthTexture:d?new THREE.DepthTexture(1,1,THREE.UnsignedIntType):undefined});
@@ -5317,7 +5340,7 @@ ren.setAnimationLoop(()=>{if(fSkip())return;const dt=Math.min(clk.getDelta(),.05
   if(!walk.on)ctl.update();
   const fd=.4*FOGD/(1+Math.max(0,cam.position.y)/600);U.uFogD.value=fd;scene.fog.density=fd;
   if(!walk.on){sunL.position.copy(ctl.target).addScaledVector(U.uSun.value,100);sunL.target.position.copy(ctl.target)}
-  if(treeLOD)treeLOD();if(streetLOD)streetLOD();RAG.step(dt);if(crowd)crowd(dt);if(mdPeople)mdPeople(dt);if(birds)birds(Math.min(dt,.05),performance.now()/1e3);phys(dt);FW.tick(dt);
+  if(treeLOD)treeLOD();if(streetLOD)streetLOD();RAG.step(dt);if(crowd)crowd(dt);if(mdPeople)mdPeople(dt);if(birds)birds(Math.min(dt,.05),performance.now()/1e3);phys(dt);FW.tick(dt);WINGS.tick(dt);
   {const nr=walk.on||cam.position.y<600;for(const m of details)m.visible=nr}
   sky.position.copy(cam.position);post();drawLabels()});
 
@@ -5582,12 +5605,12 @@ const tick=()=>{if(!mk){looping=false;pinEl.hidden=true;return}requestAnimationF
 {
 // the game's main script is one block, so its parts come through self (set by blender/patch_style.py)
 const FIT=self.FIT,{HA,walk,look,cam,cv}=self.MDX;
-const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars'],['fire','Fireworks']],items=[],subs={},CARS=self.MD_CARS;
-const KEEP={orig:'Track hoodie and jeans','him-a01':'Striped polo and shorts','him-track':'Full kit, boots and all','him-a05':'Field jacket and boots','him-suit':'Black suit, red tie',noirquilt:'Quilted black, gold trim',
-  her:'Zip hoodie and shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt',
-  'creator-regent':'Only you can wear it','creator-ember':'Only you can wear it','creator-gold':'Only you can wear it'};
+const D=document,B=D.body,ST=self.STORE={},CATS=[['outfits','Outfits'],['cars','Cars'],['wings','Wings'],['fire','Fireworks']],items=[],subs={},CARS=self.MD_CARS;
+const KEEP={'him-tee':'Plain black tee and jeans','him-white':'Plain white tee and jeans','him-shorts':'Olive tee, dark shorts','him-tracks':'Grey tracksuit, white stripe','him-smart':'Grey blazer, open shirt','him-denim':'Easy everyday denim','him-track':'Full kit, boots and all','him-suit':'Black suit, red tie',noirquilt:'Quilted black, gold trim',
+  'her-tee':'Plain black tee and jeans','her-white':'Plain white tee and jeans','her-shorts':'Cream hoodie, black shorts','her-tracks':'White tank, dark track pants',her:'Zip hoodie and denim shorts','her-shirt':'Pink shirt and jeans','her-jacket':'Leather jacket and boots','her-dress':'Knit dress and boots','her-sport':'Tank and cargos','her-suit':'Black suit, white shirt',
+  'creator-icarus':'Only you can wear it'};
 // prices to show until the room server answers with its own (server/worker.js PRICES, which is what it charges)
-const LIST={noirquilt:9900,shahi:19900,'fw-rocket':4900,'fw-golden':7900,'fw-newyear':14900};
+const LIST={'him-white':2900,'him-shorts':2900,'him-tracks':2900,'her-white':2900,'her-shorts':2900,'her-tracks':2900,'wing-dawn':14900,'wing-raven':14900,'wing-ember':14900,her:4900,'her-shirt':4900,'her-jacket':4900,'her-dress':4900,'her-sport':4900,'her-suit':4900,'him-smart':4900,'him-denim':4900,'him-track':4900,'him-suit':4900,noirquilt:9900,vayu:14900,sahyadri:14900,shahi:19900,'fw-rocket':4900,'fw-golden':7900,'fw-newyear':14900};
 const ORDER=Object.keys(KEEP),who=id=>id.startsWith('creator-')?'creator':id.startsWith('her')?'her':'him';
 let worn={};try{worn=JSON.parse(localStorage.getItem('mdLook')||'{}')||{}}catch(_){}
 let open=false,tab='outfits',trying=null,saved=null,raf=0,off=.42,side='him',car=null,col=0;
@@ -5598,11 +5621,14 @@ ST.on=(cat,f)=>{(subs[cat]=subs[cat]||[]).push(f)};
 const PQ=new URLSearchParams(location.search),API=(PQ.get('net')||'wss://mumbai-dusk-rooms.zrfrw7zkgh.workers.dev').replace(/^ws/,'http').replace(/\/ws\/?$/,'')+'/pay/';
 const PAY=ST.pay={on:false,prices:{},own:new Set(),busy:false,msg:''};
 const can=it=>it&&own(it)&&(!it.creator||ST.creator);
-ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:(items.find(q=>q.cat===cat&&!q.premium&&!q.creator)||{}).id||''};
+ST.worn=cat=>{const id=worn[cat],it=items.find(q=>q.cat===cat&&q.id===id);return can(it)?id:cat==='wings'?'none':cat==='outfits'?String(id||'').startsWith('her')?'her-tee':'him-tee':''};
+// may this player drive a car of this kind (blender/real_drive.js asks for the store's cars met in the street)
+ST.drives=k=>{const it=items.find(i=>i.car&&i.car.k===k);return!it||own(it)};
 const fire=(cat,id,trying)=>(subs[cat]||[]).forEach(f=>{try{f(id,trying)}catch(e){console.warn(e)}});
 // ---- outfits on your own hero, and to the room
 FIT.list.slice().sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99).forEach(f=>ST.add({cat:'outfits',id:f.id,name:f.name.replace(/^(Her|Him): /,''),label:f.label,line:KEEP[f.id]||'',off:!KEEP[f.id],premium:f.premium,creator:f.creator}));
-CARS.catalog.forEach(c=>ST.add({cat:'cars',id:c.id,name:CARS.name(c),label:'the store',line:c.line,premium:!c.free,car:c}));
+CARS.catalog.forEach(c=>ST.add({cat:'cars',id:c.id,name:CARS.name(c),label:'the store',line:c.line,premium:true,car:c}));
+[['','No wings','Just you'],['wing-dawn','Dawn','Cream and gold feathers'],['wing-raven','Raven','Black, with a blue sheen'],['wing-ember','Ember','Deep red, burning at the tips']].forEach(([id,name,line])=>ST.add({cat:'wings',id:id||'none',name,line,label:'the store',premium:!!id}));
 [['fw-rocket','Rocket','One big colour burst'],['fw-golden','Golden Rain','Three gold willows'],['fw-newyear','New Year Show','20 seconds over the bay']].forEach(([id,name,line])=>ST.add({cat:'fire',id,name,line,label:'the store',premium:true}));
 // the fireworks you light with Q or the button: the last pack you chose, while you own it
 const arm=()=>{const it=items.find(i=>i.cat==='fire'&&i.id===worn.fire);self.FW.own(it&&own(it)?it.id:'')};
@@ -5612,19 +5638,21 @@ const arm=()=>{const it=items.find(i=>i.cat==='fire'&&i.id===worn.fire);self.FW.
 {const m=/(?:^#|&)creator=([^&]*)/.exec(location.hash);if(m){let k='';try{k=decodeURIComponent(m[1])}catch(_){}try{k?localStorage.setItem('mdCreator',k.slice(0,128)):localStorage.removeItem('mdCreator')}catch(_){}
   const h=location.hash.replace(/(^#|&)creator=[^&]*/,'$1').replace(/^#&/,'#');history.replaceState(null,'',location.pathname+location.search+(h==='#'?'':h))}}
 ST.key=()=>{try{return localStorage.getItem('mdCreator')||''}catch(_){return''}};ST.creator=false;
-ST.crown=()=>{if(ST.creator)return;ST.creator=true;const id=worn.outfits;if(id&&id.startsWith('creator-'))fire('outfits',id,false);arm();if(open)draw()};
+ST.crown=()=>{if(ST.creator)return;ST.creator=true;wear(false);arm();if(open)draw()};
 const body=()=>HA.meshes.map(o=>o.material);
 let sendT=0;
 const tell=()=>{clearTimeout(sendT);sendT=setTimeout(()=>{const h=self.SOCIAL&&SOCIAL.hooks;if(h&&h.changed)h.changed()},2100)}; // the room takes a profile every 2 s
-ST.on('outfits',(id,trying)=>{if(HA.G)FIT.wear(HA.G.scene,body(),id,null);if(!trying)tell()});
-FIT.mine=()=>ST.worn('outfits');
+ST.on('outfits',(id,trying)=>{if(HA.G)FIT.wear(HA.G.scene,body(),id);if(!trying)tell()});
+ST.on('wings',(id,trying)=>{if(HA.G){HA.G.scene.userData.acts=HA.a;FIT.wing(HA.G.scene,id)}if(!trying)tell()});
+const wear=t=>{fire('outfits',ST.worn('outfits'),t);fire('wings',ST.worn('wings'),t)};
+FIT.mine=()=>ST.worn('outfits');FIT.wings=()=>{const w=ST.worn('wings');return w==='none'?'':w};
 const rupees=p=>'\u20b9'+(p/100).toLocaleString('en-IN',{maximumFractionDigits:2});
 const signedIn=()=>!!(self.SOCIAL&&SOCIAL.me&&SOCIAL.me.v);
 const api=async(path,body)=>{const t=signedIn()&&SOCIAL.token?await SOCIAL.token():'';
   const r=await fetch(API+path,{method:body?'POST':'GET',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
   let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw Object.assign(new Error(j.err||'Something went wrong. Try again in a moment.'),{status:r.status,j});return j};
 // what this signed-in player owns; asked on start and whenever the store opens
-const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);arm();if(open)draw();const id=worn.outfits;if(id&&PAY.own.has(id))fire('outfits',id,false)}catch(_){}};
+const refresh=async()=>{if(!PAY.on||!signedIn())return;try{const j=await api('owned');PAY.own=new Set(j.items||[]);arm();if(open)draw();if([worn.outfits,worn.wings].some(id=>PAY.own.has(id)))wear(false)}catch(_){}};
 fetch(API+'prices').then(r=>r.json()).then(j=>{PAY.on=!!j.on;PAY.prices=j.prices||{};if(open)draw();return self.SOCIAL&&SOCIAL.ready}).then(()=>setTimeout(refresh,1500)).catch(()=>{});
 let rzpJs=null;const rzpLoad=()=>rzpJs||(rzpJs=new Promise((ok,no)=>{const e=D.createElement('script');e.src='https://checkout.razorpay.com/v1/checkout.js';e.onload=ok;
   e.onerror=()=>{rzpJs=null;no(new Error('Could not open the payment page. Check your connection.'))};D.head.append(e)}));
@@ -5641,7 +5669,7 @@ const buy=async it=>{if(PAY.busy)return;PAY.busy=true;PAY.msg='';draw();
   catch(e){if(e.status===409&&e.j&&e.j.owned)await refresh();PAY.msg=e.quiet?'':e.message}
   finally{PAY.busy=false;if(open)draw()}};
 // the hero loads after this script: dress it once it is there
-{const t=setInterval(()=>{if(HA.G){clearInterval(t);arm();fire('outfits',ST.worn('outfits'),true)}},300)}
+{const t=setInterval(()=>{if(HA.G){clearInterval(t);arm();wear(true)}},300)}
 // ---- page parts, in the comic style of the other cards (Teko titles, Nunito text, ink outlines, no tilts)
 const css=`
 #shop{position:fixed;inset:0;z-index:5;pointer-events:none;color:var(--ink);font:700 15px/1.35 var(--ft);--e:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));--cw:116px;--ch:158px}
@@ -5670,7 +5698,7 @@ const css=`
 #shop .it b{flex:none;padding:7px 4px 3px;font:600 20px/1 var(--fh);letter-spacing:.03em;text-transform:uppercase;text-align:center;background:var(--paper);border-top:3px solid var(--ink);white-space:nowrap}
 #shop .it[aria-pressed=true]{height:calc(var(--ch) + 18px);background:var(--yel);box-shadow:4px 4px 0 var(--ink)}#shop .it[aria-pressed=true] b{background:var(--ink);color:var(--paper)}
 #shop .it em{position:absolute;left:-3px;top:-3px;padding:4px 7px 1px;font:600 16px/1 var(--fh);font-style:normal;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--yel)}
-@media(max-width:700px){#shop.fw{--cw:calc((100vw - 40px)/3)}#shop .seg button{padding:4px 10px 0;font-size:20px}#shop .sx{min-height:50px;padding:5px 14px 0;font-size:21px}#shop{--e:12px;--cw:100px;--ch:136px}#shop.cars{--cw:calc((100vw - 40px)/3);--ch:98px}#shop .st{gap:8px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#shop .it b{font-size:16px;letter-spacing:.01em}#shop .it em{font-size:14px;padding:3px 5px 0}
+@media(max-width:700px){#shop.fw{--cw:calc((100vw - 40px)/3)}#shop .seg button{padding:4px 10px 0;font-size:20px}#shop .sx{min-height:50px;padding:5px 14px 0;font-size:21px}#shop{--e:12px;--cw:100px;--ch:136px}#shop.cars{--cw:calc((100vw - 40px)/3);--ch:98px}#shop .st{gap:8px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#shop .it b{font-size:16px;letter-spacing:.01em}#shop .it em{font-size:14px;padding:3px 5px 0}#shop .tb .ct button{padding:4px 7px 0;font-size:18px;letter-spacing:.01em;white-space:nowrap}#shop .tb .sx{padding:5px 10px 0;font-size:19px}
  #shop .nm{left:var(--e);top:auto;bottom:calc(var(--ch) + 46px + env(safe-area-inset-bottom));transform:none;gap:8px}#shop h3{font-size:56px;-webkit-text-stroke-width:7px}#shop .ln{font-size:14px;padding:4px 9px}#shop .ac{gap:14px}}
 @media(max-height:480px){#shop{--cw:88px;--ch:100px}#shop.cars{--cw:140px;--ch:88px}#shop .st{padding-bottom:max(8px,env(safe-area-inset-bottom));padding-top:4px}#shop .it b{font-size:14.5px;letter-spacing:.01em;padding:5px 2px 2px}#shop .it[aria-pressed=true]{height:calc(var(--ch) + 8px)}#shop h3{font-size:46px;-webkit-text-stroke-width:6px}
  #shop .nm{gap:7px;top:42%;bottom:auto;transform:translateY(-50%)}#shop .ln{font-size:13px;padding:3px 8px}#shop .tb{top:max(8px,env(safe-area-inset-top))}}
@@ -5686,8 +5714,8 @@ strip.addEventListener('wheel',e=>{if(!e.deltaX)strip.scrollLeft+=e.deltaY},{pas
 const hex=c=>c.toString(16).padStart(6,'0'),riding=()=>!!(walk.drive||walk.ride||walk.boat||walk.fly);
 const seg=(L,on,label,f)=>{const s=mk('div','seg');s.setAttribute('role','group');s.setAttribute('aria-label',label);for(const[k,n]of L){const b=mk('button','',n);b.setAttribute('aria-pressed',k===on);b.addEventListener('click',()=>f(k));s.append(b)}return s};
 const price=it=>PAY.on&&PAY.prices[it.id],tagP=it=>rupees(PAY.prices[it.id]||LIST[it.id]);
-// the creator can light any fireworks
-function own(it){return!it.premium||PAY.own.has(it.id)||it.cat==='fire'&&ST.creator}
+// the creator has everything
+function own(it){return!it.premium||PAY.own.has(it.id)||ST.creator}
 // the one button for something premium that isn't yours yet
 const sale=it=>{const b=mk('button','do');if(!price(it)){b.textContent=tagP(it)+', on sale soon';b.disabled=true}
   else if(!signedIn()){b.textContent='Sign in to buy, '+tagP(it);b.addEventListener('click',()=>{ST.close();if(SOCIAL.profile)SOCIAL.profile('Sign in to buy premium items. What you buy stays with your account on any device.')})}
@@ -5700,41 +5728,42 @@ const draw=()=>{const cars=tab==='cars',fw=tab==='fire';el.classList.toggle('car
     if(!own(it))act.append(sale(it));else{const b=mk('button','do',riding()?'Get out first':'Drive it');b.disabled=riding();b.addEventListener('click',()=>{const k=it.car,c=col;try{localStorage.setItem('mdCar',JSON.stringify({id:it.id,col:c}))}catch(_){}ST.close(()=>CARS.drive(k,c))});act.append(b)}}
   else if(fw){const w=mk('button','do','Watch');w.addEventListener('click',()=>demo(it.id));act.append(w);
     if(!own(it))act.append(sale(it));else{const b=mk('button','do','Light it');b.addEventListener('click',()=>ST.close(()=>setTimeout(self.FW.light,300)));act.append(b)}}
+  else if(tab==='wings'){if(!own(it))act.append(sale(it))}
   else{const L=[['her','Her'],['him','Him']];if(ST.creator)L.push(['creator','Creator']);act.append(seg(L,side,'Who',k=>{side=k;strip.scrollLeft=0;draw()}));if(!own(it))act.append(sale(it))}
   const sl=strip.scrollLeft;strip.textContent='';
   for(const i of items){if(i.cat!==tab||i.off&&!(i.premium&&PAY.own.has(i.id))||tab==='outfits'&&who(i.id)!==side)continue;
-    const b=mk('button','it'),im=mk('img');im.alt='';im.draggable=false;im.src='assets/real/shop/'+i.id+(cars?'-'+hex(i.id===car?col:i.car.cols[0]):'')+'.webp';b.setAttribute('aria-pressed',i.id===on);b.append(im,mk('b','',i.name));
-    if(i.premium)b.append(mk('em','',own(i)?'Yours':tagP(i)));
+    const b=mk('button','it'),im=mk('img');im.alt='';im.draggable=false;im.src='assets/real/shop/'+(i.id==='none'?'wing-none':i.id)+(cars?'-'+hex(i.id===car?col:i.car.cols[0]):'')+'.webp';b.setAttribute('aria-pressed',i.id===on);b.append(im,mk('b','',i.name));
+    if(i.premium)b.append(mk('em','',own(i)?'✓':tagP(i)));
     b.addEventListener('click',()=>pick(i));strip.append(b)}
   strip.scrollLeft=sl;const p=strip.querySelector('[aria-pressed=true]');if(p){const l=p.offsetLeft-strip.offsetLeft;if(l<strip.scrollLeft||l+p.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=l-12}};
 const pick=it=>{PAY.msg='';if(it.car){if(car!==it.id){car=it.id;col=it.car.cols[0]}showCar()}
   else if(it.cat==='fire'){fwOn=it.id;if(own(it)){worn.fire=it.id;keep();arm()}demo(it.id)}
   else if(!own(it)){trying=it.id;fire(it.cat,it.id,true)}else{trying=null;worn[it.cat]=it.id;keep();fire(it.cat,it.id,false)}draw()};
-const page=t=>{if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}tab=t;PAY.msg='';strip.scrollLeft=0;self.FW.night('shop',t==='fire');if(t!=='fire')self.FW.clear();
+const page=t=>{if(HA.G)HA.G.scene.userData.wingShow=t==='wings';if(trying){wear(true);trying=null}tab=t;PAY.msg='';strip.scrollLeft=0;self.FW.night('shop',t==='fire');if(t!=='fire')self.FW.clear();
   if(t==='cars'){if(!car){let k={};try{k=JSON.parse(localStorage.getItem('mdCar')||'{}')||{}}catch(_){}const c=CARS.catalog.find(c=>c.id===k.id)||CARS.catalog[0];car=c.id;col=c.cols.includes(k.col)?k.col:c.cols[0]}showCar()}
   else if(t==='fire'){CARS.hide();spot=null;off=0;const o=items.find(i=>i.cat==='fire'&&i.id===worn.fire);if(o)fwOn=o.id;demo(fwOn)}
-  else{CARS.hide();spot=null;off=clear(hp.x,hp.y+.95,hp.z,4.6,1);to(hp)}draw();frame()};
+  else{CARS.hide();spot=null;off=clear(hp.x,hp.y+.95,hp.z,4.6,1)+(t==='wings'?.25:0);to(hp)}draw();frame()};
 el.querySelectorAll('.ct button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.c)));
 // ---- camera: round to the front of you or the car, from a side with nothing in the way, and the picture shifted clear of the name and the cards
-let spot=null,hp=null,fwOn='fw-newyear';const fwA=()=>Math.atan2(140-hp.x,2960-hp.z),base=()=>tab==='fire'?fwA()+Math.PI:spot?spot.a:walk.yaw,to=v=>{if(ST.at.distanceTo(v)>25)ST.at.copy(v)};const portrait=()=>innerWidth<=700,demo=id=>{self.FW.clear();self.FW.play(id,hp,fwA()+(portrait()||id==='fw-newyear'?0:.12))},want=()=>tab==='fire'?(portrait()?8:7):tab==='cars'&&spot?(portrait()?10.5:7.6):portrait()?5.4:4.6;
+let spot=null,hp=null,fwOn='fw-newyear';const fwA=()=>Math.atan2(140-hp.x,2960-hp.z),base=()=>tab==='fire'?fwA()+Math.PI:spot?spot.a:walk.yaw,to=v=>{if(ST.at.distanceTo(v)>25)ST.at.copy(v)};const portrait=()=>innerWidth<=700,demo=id=>{self.FW.clear();self.FW.play(id,hp,fwA()+(portrait()||id==='fw-newyear'?0:.12))},want=()=>tab==='fire'?(portrait()?8:7):tab==='cars'&&spot?(portrait()?10.5:7.6):tab==='wings'?(portrait()?9.2:7.2):portrait()?5.4:4.6;
 const clear=(x,y,z,d,s)=>{const W=self.MDX.world();for(const o of[.45,-.45,.85,-.85,1.3,-1.3,.1]){let ok=true;for(let r=1.6;r<=d&&ok;r+=.5){const a=base()+o*s,X=x+Math.sin(a)*(r+(tab==='cars'?1:0)),Z=z+Math.cos(a)*(r+(tab==='cars'?1:0));ok=!W.blocked(X,Z)&&W.topAt(X,Z)<y}if(ok)return o*s}return .45*s};
 const showCar=()=>{if(riding()){spot=null;return}const it=items.find(i=>i.cat==='cars'&&i.id===car),was=spot;spot=CARS.show(it.car,col);if(spot&&!was){off=clear(spot.x,spot.y+.8,spot.z,7.6,spot.r<0?-1:1);to(ST.at.clone().set(spot.x,spot.y+.7,spot.z))}};
 const frame=()=>{if(!open)return;const W=innerWidth,H=innerHeight,s=strip.offsetHeight;cam.setViewOffset(W,H,portrait()?0:W*.13,portrait()?s*.5+70:s*.42,W,H);cam.updateProjectionMatrix()};
 const turn=()=>{if(!open)return;const A=ST.at,g=spot,k=.14;if(look.drag)off=Math.atan2(Math.sin(look.yaw-base()),Math.cos(look.yaw-base()));else{const t=base()+off;look.yaw+=Math.atan2(Math.sin(t-look.yaw),Math.cos(t-look.yaw))*.12}
   // fireworks: you stand low and to the left, the sky in the middle
   const fw=tab==='fire',sd=fw?portrait()?.7:1.9:0,fa=fw?fwA():0;A.x+=((g?g.x:hp.x-Math.cos(fa)*sd)-A.x)*k;A.y+=((g?g.y+.7:hp.y+(fw?portrait()?2.6:2.2:.95))-A.y)*k;A.z+=((g?g.z:hp.z+Math.sin(fa)*sd)-A.z)*k;
-  look.pitch+=((g?.16:tab==='fire'?-.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;raf=requestAnimationFrame(turn)};
+  look.pitch+=((g?.16:tab==='fire'?-.16:.06)-look.pitch)*.12;look.dist+=(want()-look.dist)*.12;{const v=g||hp;self.MDX.hide.set(v.x,v.z,g?13:tab==='fire'?0:9)}raf=requestAnimationFrame(turn)};
 // with the sun behind you, or at night, you'd be a dark shape: your skin and clothes take more light while the store is open
 let lit=null;const glow=on=>{if(lit){for(const[m,c]of lit)m.color.copy(c);lit=null}if(!on)return;const s=self.MDX.sun(),k=s.y<.03?2:1+1.1*Math.min(1,Math.max(0,.75-(s.x*Math.sin(walk.yaw)+s.z*Math.cos(walk.yaw))));
-  lit=[...new Set(body())].map(m=>[m,m.color.clone()]);for(const[m]of lit)m.color.multiplyScalar(k)};
+  const hx=HA.G&&HA.G.scene.userData.fitX||{};lit=[...new Set(body().concat(Object.values(hx).map(h=>h.material)))].map(m=>[m,m.color.clone()]);for(const[m]of lit)m.color.multiplyScalar(k)};
 ST.open=cat=>{if(!walk.on)return;const r=D.getElementById('resume');if(B.classList.contains('paused')&&r)r.click();
   if(document.pointerLockElement)try{document.exitPointerLock()}catch(_){}
   hp=self.MDX.hero.position;ST.at=hp.clone();ST.at.y+=1.6;side=who(ST.worn('outfits'));if(side==='creator'&&!ST.creator)side='him';
   saved={pitch:look.pitch,dist:look.dist};open=true;refresh();walk.pause=true;walk.keys={};B.classList.add('shop');el.hidden=false;glow(true);page(cat||tab);
   cancelAnimationFrame(raf);raf=requestAnimationFrame(turn)};
 // then: what to do once it is closed (drive off), while the shown car's spot is still known
-ST.close=then=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){fire('outfits',ST.worn('outfits'),true);trying=null}PAY.msg='';
-  glow(false);self.FW.night('shop',false);self.FW.clear();el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();ST.at=null;spot=null;
+ST.close=then=>{if(!open)return;open=false;cancelAnimationFrame(raf);if(trying){wear(true);trying=null}PAY.msg='';
+  glow(false);self.MDX.hide.set(0,0,0);self.FW.night('shop',false);self.FW.clear();el.hidden=true;B.classList.remove('shop');cam.clearViewOffset();cam.updateProjectionMatrix();ST.at=null;spot=null;if(HA.G)HA.G.scene.userData.wingShow=false;
   look.yaw=walk.yaw+Math.PI;if(saved){look.pitch=saved.pitch;look.dist=saved.dist}walk.pause=false;walk.keys={};if(D.activeElement)D.activeElement.blur();if(typeof then==='function')then();CARS.hide()};
 q('.sx').addEventListener('click',()=>ST.close());
 addEventListener('resize',()=>requestAnimationFrame(()=>{if(open){draw();frame()}}));

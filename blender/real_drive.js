@@ -190,11 +190,23 @@ const DRIVE=(()=>{
   const crash=v=>{if(v<6)return;noise(.3,Math.min(.4,v*.02),2400);if(me)me.shake=Math.min(1,v/20)};
   const bang=v=>{if(v>0)noise(1.6,.6*v,500)};
   // ---- the speedo, and holding the right side of a phone screen for the handbrake
-  const css=document.createElement('style');css.textContent=`#spd{display:none;position:fixed;z-index:2;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-width:84px;padding:6px 12px 2px;text-align:right;font:600 34px/1 var(--fh,Teko,Mukta,system-ui,sans-serif);letter-spacing:.03em;color:var(--ink,#111014);background:var(--paper,#fff6e0);border:3px solid var(--ink,#111014);box-shadow:3px 3px 0 var(--ink,#111014);pointer-events:none}#spd small{font-size:16px;margin-left:4px}#spd.hb{background:var(--yel,#ffd21f)}#spd.fire{background:#e8452c;color:#fff6e0}body.driving #spd{display:block}body.idle #spd,body.paused #spd{opacity:0}@media(pointer:coarse){#spd{font-size:26px;min-width:64px;padding:4px 8px 1px}}`;document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent=`#spd{display:none;position:fixed;z-index:2;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-width:84px;padding:6px 12px 2px;text-align:right;font:600 34px/1 var(--fh,Teko,Mukta,system-ui,sans-serif);letter-spacing:.03em;color:var(--ink,#111014);background:var(--paper,#fff6e0);border:3px solid var(--ink,#111014);box-shadow:3px 3px 0 var(--ink,#111014);pointer-events:none}#spd small{font-size:16px;margin-left:4px}#spd.hb{background:var(--yel,#ffd21f)}#spd.fire{background:#e8452c;color:#fff6e0}body.driving #spd{display:block}body.driving #ask{left:max(18px,env(safe-area-inset-left));transform:none;bottom:max(18px,env(safe-area-inset-bottom))}body.driving #here{bottom:auto!important;top:max(14px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));right:auto;text-align:left}body.pov #spd{display:none!important}body.pov #mini{visibility:hidden}body.idle #spd,body.paused #spd{opacity:0}@media(pointer:coarse){#spd{font-size:26px;min-width:64px;padding:4px 8px 1px}}`;document.head.appendChild(css);
   const spdEl=document.createElement('div');spdEl.id='spd';document.body.appendChild(spdEl);let spdT='';
-  {let id=null,x0=0,y0=0,tm=0;addEventListener('pointerdown',e=>{if(!walk.drive||e.pointerType!=='touch'||id!==null||e.clientX<innerWidth*.45||e.target!==cv)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;tm=setTimeout(()=>{if(id!==null)hb=true},180)},true);
-   addEventListener('pointermove',e=>{if(e.pointerId===id&&Math.hypot(e.clientX-x0,e.clientY-y0)>16&&!hb){clearTimeout(tm);id=null}},true);
-   const up=e=>{if(e.pointerId!==id)return;clearTimeout(tm);id=null;hb=false};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)}
+  // phones: slide or tap the pad on the left to steer (how far is how hard), hold Go or Brake on the right (Brake backs up once you've
+  // stopped), hold Drift to slide. Each finger is tracked on its own; the rest of the screen still turns the camera.
+  const TC={x:0,go:0,br:0};{const pad=document.createElement('div');pad.id='dpad';pad.innerHTML='<div id="dst"><i></i><b></b><i></i></div><div id="dpd"><button type="button" id="ddr">Drift</button><button type="button" id="dbr">Brake</button><button type="button" id="dgo">Go</button></div>';document.body.append(pad);
+    const s=document.createElement('style');s.textContent=`#dpad{display:none}@media(pointer:coarse){body.driving #dpad{display:block}body.driving #joy,body.driving #jump,body.driving #act{display:none!important}
+ #dpad{--g:max(14px,env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none}#dst{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:var(--g);width:min(42vw,220px);height:104px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-sizing:border-box;background:rgba(255,246,224,.72);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);touch-action:none}
+ #dst i{width:0;height:0;border:15px solid transparent;border-right:20px solid var(--ink);border-left:0;pointer-events:none}#dst i:last-child{border-left:20px solid var(--ink);border-right:0}#dst b{position:absolute;left:calc(50% - 25px);top:14px;width:50px;height:70px;background:var(--yel);border:3px solid var(--ink);box-sizing:border-box;pointer-events:none}
+ #dpd{position:fixed;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:var(--g);display:grid;grid-template-columns:72px 84px;gap:10px}#dpd button{height:104px;min-height:0;padding:6px 0 0;margin:0;font:600 25px/1 var(--fh);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);touch-action:none}
+ #dpd #dgo{background:var(--yel)}#dpd #ddr{grid-column:1/3;height:46px;font-size:21px}#dpd button.on{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);background:var(--ink)!important;color:var(--paper)}
+ body.driving #ask{left:max(14px,env(safe-area-inset-left));right:auto;transform:none;bottom:calc(var(--g,14px) + 122px)!important;height:46px;padding:0 16px}body.driving #spd{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:max(12px,env(safe-area-inset-top))}
+ body.driving #povb{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 178px)}body.idle #dpad,body.paused #dpad,body.shop #dpad,body.mapopen #dpad{display:none!important}}@media(pointer:coarse) and (max-height:500px){#dst,#dpd button{height:88px}#dst b{height:56px}#dpd #ddr{height:40px}body.driving #ask{bottom:calc(var(--g,14px) + 104px)!important}body.driving #povb{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 152px)}}`;document.head.append(s);
+    const st=pad.querySelector('#dst'),kn=st.querySelector('b'),grab=(el,on,off)=>{let id=null;el.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;e.preventDefault();e.stopPropagation();try{el.setPointerCapture(id)}catch(_){}on(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===id){e.stopPropagation();if(el===st)on(e)}});
+      for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,e=>{if(e.pointerId!==id)return;id=null;e.stopPropagation();off()});el.addEventListener('contextmenu',e=>e.preventDefault());return()=>{id=null;off()}};
+    const L=[grab(st,e=>{const r=st.getBoundingClientRect(),h=r.width/2-26,v=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/h));TC.x=Math.abs(v)<.07?0:Math.sign(v)*Math.pow(Math.abs(v),1.35);kn.style.transform='translateX('+(v*h).toFixed(1)+'px)'},()=>{TC.x=0;kn.style.transform=''})];
+    for(const[q,f]of[['#dgo',v=>TC.go=v],['#dbr',v=>TC.br=v],['#ddr',v=>hb=!!v]]){const b=pad.querySelector(q);L.push(grab(b,()=>{b.classList.add('on');f(1)},()=>{b.classList.remove('on');f(0)}))}
+    TC.off=()=>L.forEach(f=>f());addEventListener('blur',TC.off)}
   addEventListener('keydown',e=>{if(walk.drive&&e.code==='KeyH'&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){hornT=.45;horn()}});
   // ---- the view from the driver's seat: V (or the View button on a phone) swaps it with the chase camera, and it's remembered.
   // The camera sits at the driver's eyes (the Blender cars say where; others get a guess from their size) and looks down the road;
@@ -202,9 +214,11 @@ const DRIVE=(()=>{
   // material, so nobody else's car changes), the gauges light up, and in the showroom cars the steering wheel turns with you.
   // The downloaded traffic cars have no cabin of their own, so they get the Blender cockpit (dash, wheel, seats), sized to fit.
   let pov=false;try{pov=localStorage.getItem('mdPov')==='1'}catch(_){}
-  const SEE='uniform float uPov;',seeIn=m=>{if(!m||!m.isShaderMaterial||m.userData.see)return m;let f=m.fragmentShader;
+//CABIN
+  const SEE='uniform float uPov;uniform vec3 uGl;varying vec3 vCb,vF1;',seeIn=m=>{if(!m||!m.isShaderMaterial||m.userData.see)return m;let f=m.fragmentShader;
     if(f.indexOf('nv=max(dot(N,V),0.);')<0||f.indexOf('gl_FragColor=vec4(c,1.);')<0)return m;
-    f=SEE+f.replace('nv=max(dot(N,V),0.);','nv=max(dot(N,V),0.);if(uPov>.5&&gs>.5)discard;').replace('gl_FragColor=vec4(c,1.);','c+=LIN(d0)*uPov*(1.-step(.016,abs(vT.x-.90625)))*.3;gl_FragColor=vec4(c,1.);');
+    f=SEE+f.replace('nv=max(dot(N,V),0.);','nv=max(dot(N,V),0.);if(uPov>.5&&gs>.5)discard;').replace('gl_FragColor=vec4(c,1.);',CAB.SKIN+'gl_FragColor=vec4(c,1.);');
+    m.vertexShader=m.vertexShader.replace('varying vec3 vW,','varying vec3 vCb,vF1;varying vec3 vW,').replace('vH=position.y;','vH=position.y;vCb=position;vF1=normalize(mat3(modelMatrix)*'+(m.vertexShader.indexOf('USE_INSTANCING')>0?'\n#ifdef USE_INSTANCING\nmat3(instanceMatrix)*\n#endif\n':'')+'vec3(0.,0.,1.));');m.uniforms.uGl={value:new THREE.Vector3(-.4,1.,.5)};
     m.fragmentShader=f;m.uniforms.uPov={value:0};m.userData.see=1;m.needsUpdate=true;return m};
   let ST=null,CK=null;const cm4=new THREE.Matrix4(),e4=new THREE.Vector3(),q4=new THREE.Quaternion(),zq=new THREE.Quaternion(),Z1=new THREE.Vector3(0,0,1),s4=new THREE.Vector3(1,1,1);
   const eyeOf=M=>{if(M.eye)return M.eye;const L=LK(M)&&LUX.eye&&LUX.eye(LK(M));if(L)return M.eye=L;const E=ext(M);return new THREE.Vector3(-E.hw*.42,E.top*.80,E.cz+E.hl*.06)};
@@ -213,14 +227,20 @@ const DRIVE=(()=>{
     const had=!!c.own,O=own(c);if(!had&&!fresh)dent(c);if(!O.base)seeIn(O.mat);if(O.mat.uniforms&&O.mat.uniforms.uPov)O.mat.uniforms.uPov.value=1;
     const sm=LK(c.M)&&LUX.steer&&LUX.steer(LK(c.M));if(sm){ST=new THREE.Mesh(sm.geo,seeIn(LUX.mat(vehMat('Car')).clone()));ST.userData.s=sm;ST.matrixAutoUpdate=false;ST.frustumCulled=false;scene.add(ST)}
     else if(!LK(c.M)&&LUX.cockpit&&LUX.cockpit()){const k=LUX.cockpit(),E=ext(c.M),s=Math.min(1.15,Math.max(.75,(E.hw*2-.1)/k.w));CK=new THREE.Mesh(k.geo,seeIn(LUX.mat(vehMat('Car')).clone()));CK.userData={s,o:eyeOf(c.M).clone().sub(k.eye.clone().multiplyScalar(s))};CK.matrixAutoUpdate=false;CK.frustumCulled=false;scene.add(CK)}
-    for(const x of[ST,CK])if(x&&x.material.uniforms.uPov)x.material.uniforms.uPov.value=1;look.pitch=.2};
-  const outside=c=>{if(c&&c.own&&c.own.mat&&c.own.mat.uniforms&&c.own.mat.uniforms.uPov)c.own.mat.uniforms.uPov.value=0;for(const x of[ST,CK])if(x){scene.remove(x);x.material.dispose()}ST=CK=null};
+    for(const x of[ST,CK])if(x&&x.material.uniforms.uPov)x.material.uniforms.uPov.value=1;look.pitch=.2;
+    // screens, mirrors and hands: from the car's own cabin, or the shared cockpit fitted into it
+    {const k=LK(c.M),h=k&&LUX.hi(k);if(h&&sm)CAB.on(k,h,LUX.eye(k),{pos:sm.pos,quat:sm.quat,R:.192});else if(CK){const u=CK.userData,kc=LUX.cockpit();CAB.on('cockpit',kc.geo,kc.eye,{pos:new THREE.Vector3(-.41,.91,.73),quat:new THREE.Quaternion(.19,0,0,.98).normalize(),R:.208},new THREE.Matrix4().makeScale(u.s,u.s,u.s).setPosition(u.o))}
+      document.body.classList.add('pov')}};
+  const outside=c=>{CAB.off();document.body.classList.remove('pov');if(c&&c.own&&c.own.mat&&c.own.mat.uniforms&&c.own.mat.uniforms.uPov)c.own.mat.uniforms.uPov.value=0;for(const x of[ST,CK])if(x){scene.remove(x);x.material.dispose()}ST=CK=null};
+  const HD2={x:0,z:0,t:0,p:0};
   const seat=(c,dt,sp,str)=>{const M=carM(c),e=e4.copy(eyeOf(c.M)).applyMatrix4(M);
     // head: look.yaw behind the car means straight ahead; look.pitch .2 means level
-    const hy=Math.atan2(Math.sin(look.yaw-c.a-Math.PI),Math.cos(look.yaw-c.a-Math.PI)),hp=Math.max(-.6,Math.min(.5,(look.pitch-.2)*.8))+.06;
+    const hy=Math.atan2(Math.sin(look.yaw-c.a-Math.PI),Math.cos(look.yaw-c.a-Math.PI))-HD2.t,hp=Math.max(-.6,Math.min(.5,(look.pitch-.2)*.8))+.035;
+    // the head: thrown a little outwards in a corner, forward under the brakes, eyes into the turn, a hum from the road
+    {const f=Math.min(1,dt*5),cl2=(v,m)=>Math.max(-m,Math.min(m,v)),q=Math.min(1,sp/12);HD2.x+=(cl2(-(c.yr||0)*(c.vf||0)*.0042,.055)-HD2.x)*f;HD2.z+=(cl2(-(c.ac||0)*.0035,.05)-HD2.z)*f;HD2.t+=((c.st||0)*.13*q-HD2.t)*f;HD2.p+=dt*(6+sp*1.7);e4.copy(eyeOf(c.M));e4.x+=HD2.x;e4.z+=HD2.z+.03;e4.y+=(LK(c.M)==='Vayu'?.025:.062)+Math.sin(HD2.p)*Math.sin(HD2.p*.37)*Math.min(.0028,sp*.00011);e4.applyMatrix4(M)}
     dv2.set(Math.sin(hy)*Math.cos(hp),-Math.sin(hp),Math.cos(hy)*Math.cos(hp)).transformDirection(M);cam.position.copy(e);aim2.copy(e).add(dv2);
     if(c.shake>0){c.shake=Math.max(0,c.shake-dt*2.5);const s=c.shake*.06;aim2.x+=(Math.random()-.5)*s;aim2.y+=(Math.random()-.5)*s}cam.lookAt(aim2);
-    cam.fov+=(66+Math.min(10,sp*.2)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
+    CAB.tick(M,c,dt,sp);cam.fov+=(68+Math.min(9,sp*.2)-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
     if(ST){const s=ST.userData.s;zq.setFromAxisAngle(Z1,-(c.st||0)*2.2);q4.copy(s.quat).multiply(zq);ST.matrix.compose(s.pos,q4,s4).premultiply(M);ST.matrixWorldNeedsUpdate=true}
     if(CK){const u=CK.userData;CK.matrix.makeScale(u.s,u.s,u.s).setPosition(u.o).premultiply(M);CK.matrixWorldNeedsUpdate=true}};
   const povTog=()=>{pov=!pov;try{localStorage.setItem('mdPov',pov?'1':'0')}catch(_){}if(me){outside(me);if(pov)inside(me);else{look.dist=Math.max(6.5,Math.min(20,ext(me.M).hl*2.7+1.6));me.cd=null}}toast(pov?'Driver\'s seat. V for the chase camera.':'Chase camera. V for the driver\'s seat.')};
@@ -244,24 +264,26 @@ const DRIVE=(()=>{
     else{c=n.c;parked.splice(parked.indexOf(c),1)}
     me=c;walk.drive=c;walk.swing=null;audio();inside(c);hero.visible=shadow.visible=rope.visible=false;lastDist=look.dist;look.dist=Math.max(6.5,Math.min(20,ext(c.M).hl*2.7+1.6));look.yaw=c.a+Math.PI;look.pitch=.2;c.cd=null;c.fy=null;
     document.body.classList.add('driving');ask('Get out');if(hintEl)hintEl.classList.add('off');
-    if(!tipShown){tipShown=true;const ph=matchMedia('(pointer:coarse)').matches;toast(ph?'Joystick to drive. Hold the right side to drift. Tap Get out to leave.':'W drive, S brake, A D steer, Space drift, H horn, G gets you out')}};
+    if(!tipShown){tipShown=true;const ph=matchMedia('(pointer:coarse)').matches;toast(ph?'Slide the left pad to steer. Hold Go to drive, Brake to stop or back up.':'W drive, S brake, A D steer, Space drift, H horn, G gets you out')}};
   const leave=thrown=>{const c=me;if(!c)return;const E=ext(c.M),fx=Math.sin(c.a),fz=Math.cos(c.a),rx=-fz,rz=fx,w=E.hw+.7;let spot=null;
     // the driver sits on the right (Mumbai drives on the left), so step out that side, else the other, else onto the roof
     for(const s of[1,-1]){for(const t of[.3,-.6,1.1,-1.4]){const x=c.x+rx*w*s+fx*t,z=c.z+rz*w*s+fz*t,g=gAt(x,z);if(world.isLand(x,z)&&world.hitAt(x,z,g)===0&&Math.abs(g-c.y)<1.4){spot=[x,g,z];break}}if(spot)break}
     if(!spot)spot=[c.x,c.y+E.top+.1,c.z];
     hero.position.set(...spot);walk.v.set(c.vx*.25,0,c.vz*.25);walk.onG=false;walk.yaw=c.a;hero.rotation.set(0,c.a,0);hero.visible=shadow.visible=true;
-    outside(c);keep(c);me=null;walk.drive=null;look.dist=lastDist;document.body.classList.remove('driving');ask('');engine(0,0,false);spdEl.classList.remove('fire')};
-  const use=()=>{if(walk.drive){leave();return true}if(!walk.on||walk.fly||walk.ride||walk.boat||walk.swing)return false;const n=near();if(!n)return false;enter(n);return true};
-  const prompt=()=>{if(!walk.on||walk.fly||walk.ride||walk.boat||!walk.onG)return'';const n=near();return n?'Drive the '+n.M.name:''};
+    outside(c);keep(c);me=null;walk.drive=null;TC.off();walk.joy.x=walk.joy.y=0;look.dist=lastDist;document.body.classList.remove('driving');ask('');engine(0,0,false);spdEl.classList.remove('fire')};
+  const sold=n=>{const k=LK(n.M);return!!(k&&self.STORE&&!STORE.drives(k))};
+  const use=()=>{if(walk.drive){leave();return true}if(!walk.on||walk.fly||walk.ride||walk.boat||walk.swing)return false;const n=near();if(!n)return false;if(sold(n)){STORE.open('cars');return true}enter(n);return true};
+  const prompt=()=>{if(!walk.on||walk.fly||walk.ride||walk.boat||!walk.onG)return'';const n=near();return n?sold(n)?'See the '+LUX.D[LK(n.M)].name+' in the store':'Drive the '+n.M.name:''};
   const reset=()=>{if(me){outside(me);keep(me);me=null}walk.drive=null;document.body.classList.remove('driving');engine(0,0,false)};
   // ---- each frame you drive
   const dv2=new THREE.Vector3(),aim2=new THREE.Vector3();
-  const step=dt=>{const c=me;if(!c){walk.drive=null;return}base();const k=walk.keys,j=walk.joy;dt=Math.min(dt,.05);
-    const thr=Math.max(-1,Math.min(1,(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)-j.y)),str=Math.max(-1,Math.min(1,(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+j.x)),hand=!!k.Space||hb;
+  const step=dt=>{const c=me;if(!c){walk.drive=null;return}base();const k=walk.keys;dt=Math.min(dt,.05);
+    const thr=Math.max(-1,Math.min(1,(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)+TC.go-TC.br)),str=Math.max(-1,Math.min(1,(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+TC.x/(1+Math.abs(c.vf||0)*.012))),hand=!!k.Space||hb;
     const ox=c.x,oz=c.z;sim(c,dt,Math.abs(thr)<.12?0:thr,Math.abs(str)<.1?0:str,hand);if(!me)return;npc(c);
     const sp=Math.hypot(c.vx,c.vz),p=hero.position;p.set(c.x,c.y,c.z);bodyY=c.y;hero.rotation.set(0,c.a,0);walk.yaw=c.a;walk.v.set(c.vx,0,c.vz);walk.onG=true;rope.visible=false;shadow.visible=false;hornT=Math.max(0,hornT-dt);
     // chase camera: follows the car's position (not its bounce), swings in behind after you stop turning it, looks a little ahead, pulls back with speed
     const fx=Math.sin(c.a),fz=Math.cos(c.a),E=ext(c.M),H=E.top+.9;c.fy=c.fy==null?c.y:c.fy+(c.y-c.fy)*Math.min(1,dt*5);ctl.target.set(c.x+fx*1.5,c.fy+H,c.z+fz*1.5);
+    if(pov)look.yaw+=(c.yr||0)*dt; // in the seat your head is carried round with the car
     if(performance.now()-look.last>900){const back=c.vf<-2?c.a:c.a+Math.PI;look.yaw+=Math.atan2(Math.sin(back-look.yaw),Math.cos(back-look.yaw))*Math.min(1,dt*(sp>2?3:1));look.pitch+=(.2-look.pitch)*Math.min(1,dt*1.5)}
     if(pov)seat(c,dt,sp,str);else{const cp=Math.cos(look.pitch),dist=look.dist*(1+Math.min(.45,sp/60)),tx=ctl.target.x,ty=ctl.target.y,tz=ctl.target.z,ex=Math.sin(look.yaw)*cp,ey=Math.sin(look.pitch),ez=Math.cos(look.yaw)*cp;let dd=dist;
      for(let s=1;s<=14;s++){const f=dist*s/14,x=tx+ex*f,y=ty+ey*f,z=tz+ez*f;if(world.topAt(x,z)>y-.5||y<gAt(x,z)+.3){dd=Math.max(3,f-.8);break}}

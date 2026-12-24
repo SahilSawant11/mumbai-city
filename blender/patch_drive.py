@@ -13,7 +13,10 @@ def R(a,b,n=1):
     if c!=n: raise SystemExit('patch_drive: expected %d, found %d: %r'%(n,c,a[:90]))
     s=s.replace(a,b)
 # the driving code, before the multiplayer code that uses it
-R("// ---- multiplayer (blender/real_net.js",open(ROOT+'/blender/real_drive.js').read()+"// ---- multiplayer (blender/real_net.js")
+DRV=open(ROOT+'/blender/real_drive.js').read()
+if DRV.count("//CABIN\n")!=1:raise SystemExit("patch_drive: no //CABIN line in real_drive.js")
+DRV=DRV.replace("//CABIN\n",open(ROOT+'/blender/real_cabin.js').read())
+R("// ---- multiplayer (blender/real_net.js",DRV+"// ---- multiplayer (blender/real_net.js")
 # each frame on foot: driving takes over the step, like riding the train
 R("bodyY=hero.position.y;if(walk.ride){rideStep(dt);return}","bodyY=hero.position.y;if(walk.drive&&self.DRIVE){DRIVE.step(dt);return}if(walk.ride){rideStep(dt);return}")
 # the prompt: a car within reach (checked even where there are no trains)
