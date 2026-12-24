@@ -82,3 +82,13 @@ People and their motion: [Microsoft Rocketbox](https://github.com/microsoft/Micr
 
 ### Drawing only what you see
 `blender/patch_opt.py` (run last by `md.sh`) cuts the big repeated batches (hedges, tree tops, lamps, wall boxes) and the ground into map squares so the ones out of view are skipped, gives far hedges, lamps and tree tops a lighter shape, and filters trees and parked things to what is in view. `?whole` in the link turns the squares off, to compare. `blender/glb_lean.py split` cuts `cars.glb` into `base.glb` (loaded for everyone) and one detailed file per car (loaded when you get in); run it after `cars_build.py`. `md_dist.sh` also uses it to round the vehicle and prop files so they gzip smaller. Measure with `blender/bench.mjs` (usage at the top); check a built page's scripts with `node blender/check_js.mjs marine-drive.html`.
+
+### City sound
+`blender/real_amb.js` (added by `blender/patch_amb.py`, run last by `md.sh`) gives the city its background sound, quiet enough to sit under proximity voice. Every sound is made in code with Web Audio while you play (filtered noise and oscillators), so there are no recordings, nothing extra to download and no licences to track. The layers follow where you are and the game clock:
+- the sea: a wash that grows as you walk up to the wall and with the evening breeze and rises and falls with the swell; each spray burst on the tetrapods (`patch_waves.py`) is heard where it happens, with a slap when a wave hits the wall
+- traffic: a low city rumble that follows the hour's traffic (`LIFE.c`), tyre noise from the cars actually near you, and horns from those cars (rickshaw beeps, double toots, the odd bus), fewer late at night
+- the local train: when one of the game's trains runs on the line inland you hear its rumble and the wheels clacking over the rail joints at its speed, and a horn as it pulls out of a station
+- crows: caws in the morning and the most around sunset before they roost, none at night
+- the crowd: soft chatter along the promenade, as busy as the hour's crowd
+
+It starts on the first tap, click or key, goes through the pause menu's Sound switch (with sound off the audio sleeps and costs nothing), and has a City sound slider under the pause menu's buttons (remembered on this device). It drops to about a third while a player near you is talking on Voice, to about three quarters while your Voice is on, is softer in the pause menu, fades out as you fly high or zoom out to the Earth, and stops while the tab is hidden. `AMB.dbg()` in the console shows each layer's level and how many one-off sounds have played.
