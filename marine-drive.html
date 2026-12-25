@@ -417,11 +417,7 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
 <div id="pause" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="sheet"><header><h2 id="pt">Paused</h2><button id="resume" class="go">Play</button></header>
 <footer><div class="tiles"><button id="store" type="button">Store</button><button id="mmp" type="button">Map</button><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="gfx" type="button">Graphics: Auto</button><button id="prof" type="button">Profile</button><button id="howto" type="button">Controls</button><button id="fs2" type="button">Full screen</button><button id="leave" type="button">Exit</button></div>
 <label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
+<script src="assets/lib/three-r128-fast.js?v=1"></script>
 <script>{
 const $=s=>document.querySelector(s),msg=$('#msg');
 if(!window.THREE||!THREE.OrbitControls){msg.textContent='Could not load Three.js.';throw 0}
@@ -460,6 +456,7 @@ const QT=(()=>{const q=location.search,m=q.match(/[?&]q=([0-3])\b/);if(m)return+
   // learnt on an earlier visit: this computer could not keep up even at the bottom of its tier
   try{const a=JSON.parse(localStorage.getItem('agQauto')||'null');if(a&&a.g===g&&a.q<t)t=a.q}catch(_){}
   return t})();
+const MLOAD={n:0};{const M=THREE.DefaultLoadingManager,a=M.itemStart,b=M.itemEnd;M.itemStart=u=>{MLOAD.n++;a.call(M,u)};M.itemEnd=u=>{MLOAD.n--;b.call(M,u)}}
 const LITE=TOUCH||QT<2,SHR=LITE?1024:2048,NH=LITE?50:70;
 const gzBuf=u=>{const[a,b]=u.split('?'),raw=()=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()});if(typeof DecompressionStream==='undefined')return raw();return fetch(a+'.gz'+(b?'?'+b:'')).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(z=>{const v=new Uint8Array(z,0,2);return v[0]===31&&v[1]===139?new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():z}).catch(raw)};
 // phones: once a picture is on the GPU, drop the decoded copy kept in page memory
@@ -847,7 +844,7 @@ const mdCrowd=({promP,promW0,objTop,onRoad})=>{
   // ---- drawing
   const CF=46,CN=9,mI=(k,n)=>{const g=PROPS[k].clone(),m=new THREE.InstancedMesh(g,pplMat(g),n);g.setAttribute('aP',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4));m.setColorAt(0,CLS[0]);m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);details.push(m);contact(m,.95,.85,.62,.03);return m},MF=PPF.map(k=>mI(k,CF)),MN=PPK.map(k=>mI(k,CN)),o=new THREE.Object3D(),fw=new THREE.Vector3();
   const RAD=125,NG=38;let hs0=-1e9,mode=true;
-  const talkers=(g,dt,seat)=>{g.t2=(g.t2||0)-dt;if(g.t2<0){g.t2=2.5+R()*4.5;g.sp=R()*g.A.length|0;g.fun=R()<.16;g.A.forEach((a,i)=>{a.cl=seat?(i===g.sp?CLP.sittalk:R()<.3?CLP.sitlook:2):i===g.sp?(R()<.5?CLP.talk:CLP.talk2):g.fun?CLP.laugh:R()<.6?CLP.listen:CLP.idle})}};
+  const talkers=(g,dt,seat)=>{g.t2=(g.t2||0)-dt;if(g.t2<0||g.sp==null){g.t2=2.5+R()*4.5;g.sp=R()*g.A.length|0;g.fun=R()<.16;g.A.forEach((a,i)=>{a.cl=seat?(i===g.sp?CLP.sittalk:R()<.3?CLP.sitlook:2):i===g.sp?(R()<.5?CLP.talk:CLP.talk2):g.fun?CLP.laugh:R()<.6?CLP.listen:CLP.idle})}};
   const hp=hero.position;
   // one person walking (blender/real_walk.js, blender/patch_walk.py). Every few frames they look a few steps ahead and
   // pick a clear line: round stalls, benches, vendors, people standing about and people coming the other way. Then they
@@ -1825,7 +1822,8 @@ const vehLoad=G=>{G.scene.children.slice().forEach(o=>{if(o.geometry)PROPS[o.nam
   VK.forEach((n,i)=>{[[VM,n+'Far',VCAP],[VH,n,VHC]].forEach(([A,k,cp])=>{const m=new THREE.InstancedMesh(PROPS[k],vehMat(n),cp);for(let j=0;j<cp;j++)m.setColorAt(j,vc.set(0xffffff));m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);A[i]=m;contact(m,SZ[i][0]*1.42,SZ[i][2]*1.14,.80,.05)})})};
 const contact=(src,w,l,a,y)=>{const g=new THREE.PlaneGeometry(w,l).rotateX(-Math.PI/2).translate(0,y,0),m=new THREE.InstancedMesh(g,contact.m[a]||(contact.m[a]=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,vertexShader:`varying vec2 q;varying float vd;void main(){q=uv*2.-1.;vec4 p=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);vd=-p.z;gl_Position=projectionMatrix*p;}`,fragmentShader:`varying vec2 q;varying float vd;void main(){vec2 e=1.-smoothstep(.45,1.,abs(q));gl_FragColor=vec4(.012,.012,.014,e.x*e.y*${a.toFixed(2)}*(1.-smoothstep(60.,130.,vd)));}`})),1);m.instanceMatrix=src.instanceMatrix;m.frustumCulled=false;m.userData.noCast=true;m.renderOrder=2;m.onBeforeRender=()=>{m.count=src.visible?src.count:0};scene.add(m);return m};contact.m={};
 const shove=(x,z,y)=>{const h=hero.position,dx=h.x-x,dz=h.z-z,d=Math.hypot(dx,dz);if(d<.55&&d>.01&&Math.abs(h.y-y)<1.5){const q=(.55-d)/d,nx=h.x+dx*q,nz=h.z+dz*q;if(world&&!world.blocked(nx,nz)){h.x=nx;h.z=nz}}};
-const build=(C,img)=>{
+let BUILT;const builtP=new Promise(r=>{BUILT=r});
+const build=async(C,img)=>{
   DEM=C.dem||null;const M=C.meta,WX=M.x1-M.x0,WZ=M.z1-M.z0;
   // Land mask lookup (10 m cells)
   const mc=document.createElement('canvas');mc.width=M.gw;mc.height=M.gh;const mx=mc.getContext('2d');mx.drawImage(img,0,0);
@@ -1858,6 +1856,7 @@ const build=(C,img)=>{
   U.uTex.value=paint(M.x0,M.z0,WX,WZ,LITE?1024:2048);U.uB.value.set(M.x0,M.z0,WX,WZ);{const w=C.wall||[],n=w.length/2;if(n>44){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,w[2*i]);x1=Math.max(x1,w[2*i]);z0=Math.min(z0,w[2*i+1]);z1=Math.max(z1,w[2*i+1])}x0-=200;z0-=200;x1+=200;z1+=200;const TW=256,TH=Math.ceil(TW*(z1-z0)/(x1-x0)),cv=document.createElement('canvas');cv.width=TW;cv.height=TH;const g=cv.getContext('2d'),k=TW/(x1-x0);g.fillStyle='#000';g.fillRect(0,0,TW,TH);g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';g.strokeStyle='rgba(255,255,255,.17)';for(const m of[40,90,140,190,240,300]){g.lineWidth=m*k;g.beginPath();for(let i=20;i<n-20;i++){const X=(w[2*i]-x0)*k,Y=(w[2*i+1]-z0)*k;i>20?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke()}const t=new THREE.CanvasTexture(cv);t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.LinearFilter;U.uEdge.value=t;U.uEdgeB.value.set(x0,z0,x1-x0,z1-z0)}}
   if(M.core){const[c0,c1,c2,c3]=M.core;U.uTex2.value=paint(c0,c1,c2,c3,(LITE?1024:Math.min(3072,ren.capabilities.maxTextureSize)));U.uB2.value.set(c0,c1,c2,c3);if(M.core2){const A=U.uTex2.value,[d0,d1,d2,d3]=M.core2,B=paint(d0,d1,d2,d3,(LITE?1024:Math.min(3072,ren.capabilities.maxTextureSize)));let on=0;extra.push(()=>{const w=cam.position.z<-5200?1:0;if(w!==on){on=w;U.uTex2.value=w?B:A;U.uB2.value.set(...(w?M.core2:M.core))}})}}
   // Cricket ovals: the biggest circles that fit on each maidan and gymkhana ground, clear of buildings and roads. Read by the ground shader and by real_match.js
+  await BREATH();
   const OVALS=[];{const X0=-450,X1=2050,Z0=1700,Z1=5600,inP=(q,x,z)=>{let r=false;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)if((q[i+1]>z)!==(q[j+1]>z)&&x<(q[j]-q[i])*(z-q[i+1])/(q[j+1]-q[i+1])+q[i])r=!r;return r},area=q=>{let a=0;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)a+=q[j]*q[i+1]-q[i]*q[j+1];return Math.abs(a)/2},
     seg=(x,z,a,b,c,d)=>{const X=c-a,Z=d-b,t=Math.max(0,Math.min(1,((x-a)*X+(z-b)*Z)/(X*X+Z*Z||1)));return Math.hypot(x-a-X*t,z-b-Z*t)};
     const cand=[...(C.areas.pitch||[]).map(q=>[q,5500]),...(C.areas.green||[]).map(q=>[q,20000])].map(([q,m])=>[q,area(q),m]).filter(([q,a,m])=>a>m&&a<2e5&&q[0]>X0&&q[0]<X1&&q[1]>Z0&&q[1]<Z1).sort((a,b)=>b[1]-a[1]);
@@ -1934,6 +1933,7 @@ uniform vec4 uRa[8],uRb[8];
   float wz=vn(vW.xz*.075+5.)*.62+vn(vW.xz*.31)*.30+vn(vW.xz*1.3)*.08,pud=(1.-uDay)*smoothstep(.60,.655,wz)*(1.-step(k,.5)*.6)*(1.-step(6.8,k)*.8)*(1.-smoothstep(120.,260.,length(vW-cameraPosition)));c*=1.-.38*pud-.07*smoothstep(.45,.6,wz);
   vec3 col=c*(uAmb*1.05+vec3(.04,.04,.07)+uSunCol*.75*bu*shF(vW+vec3(0.,.06,0.)))+vec3(1.,.62,.3)*pool*(k>6.6&&k<6.8?.18:1.)*uNight*.38;
   gl_FragColor=vec4(LIN(col),1.-max(.92*pud,k>.5?.22*(1.-uDay)*(1.-smoothstep(90.,220.,length(vW-cameraPosition))):0.));}`});
+  await BREATH();
   const RB=()=>({p:[],a:[],i:[],v:0}),fp=RB(),rd=RB();
   const addRib=(T,l,w,y,kind)=>{let u=0;for(let i=0;i<l.length-2;i+=2){const ax=l[i],az=l[i+1],bx=l[i+2],bz=l[i+3],len=Math.hypot(bx-ax,bz-az);if(len<.5)continue;
     const dx=(bx-ax)/len,dz=(bz-az)/len,nx=dz*w/2,nz=-dx*w/2,n=Math.max(1,Math.ceil(len/20));
@@ -1975,6 +1975,7 @@ uniform vec4 uRa[8],uRb[8];
   const RF=new Set(),ptIn=(q,x,z)=>{let r=false;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)if((q[i+1]>z)!==(q[j+1]>z)&&x<(q[j]-q[i])*(z-q[i+1])/(q[j+1]-q[i+1])+q[i])r=!r;return r};
   const RG=new Set();C.rail.forEach(l=>{for(let i=2;i<l.length;i+=2){const m4=Math.ceil(Math.hypot(l[i]-l[i-2],l[i+1]-l[i-1])/3)||1;for(let k=0;k<=m4;k++)RF.add(Math.round((l[i-2]+(l[i]-l[i-2])*k/m4)/4)+','+Math.round((l[i-1]+(l[i+1]-l[i-1])*k/m4)/4));const n=Math.ceil(Math.hypot(l[i]-l[i-2],l[i+1]-l[i-1])/8)||1;for(let k=0;k<=n;k++)RG.add(Math.round((l[i-2]+(l[i]-l[i-2])*k/n)/8)+','+Math.round((l[i-1]+(l[i+1]-l[i-1])*k/n)/8))}});
   // mapped station sheds would sit on top of the trains as solid blocks: the platforms and canopies stand in for them
+  await BREATH();
   polys.forEach((b,i)=>{const q=b[2];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let k=0;k<q.length;k+=2){x0=Math.min(x0,q[k]);x1=Math.max(x1,q[k]);z0=Math.min(z0,q[k+1]);z1=Math.max(z1,q[k+1])}let n=0;for(let x=x0+2;x<x1;x+=4)for(let z=z0+2;z<z1;z+=4)if(RF.has(Math.round(x/4)+','+Math.round(z/4))&&ptIn(q,x,z))n++;if(n>4&&!LMX.has(i)){b[0]=.05;LMX.set(i,null)}});
   const STR=C.pf?[[761,3869,.165,28,98],[787,4018,.19,21,60],[1613,3180,.10,47,80],[1621.9,3274.3,.10,51,19]]:[],inST=(x,z)=>{if(x>1445&&x<1570&&z>5185&&z<5346&&ptIn(PLAZA,x,z))return true;for(const[a,b,r,w,l]of STR){const dx=x-a,dz=z-b,c=Math.cos(r),s=Math.sin(r);if(Math.abs(dx*c-dz*s)<w&&Math.abs(dx*s+dz*c)<l)return true}return false};
   polys.forEach((b,i)=>{if(LMX.has(i)||!STR.length)return;const q=b[2];let x=0,z=0;for(let k=0;k<q.length;k+=2){x+=q[k]*2/q.length;z+=q[k+1]*2/q.length}if(inST(x,z)){b[0]=.05;LMX.set(i,null)}});
@@ -2020,6 +2021,7 @@ uniform vec4 uRa[8],uRb[8];
   const LMI={};for(const k in (C.lm||{}))LMI[C.lm[k]]=k;
   const LC={Gateway:0xd9c097,CST:0xc9a77c,Taj:0xeadfca,BMC:0xc9a77c,Museum:0xbdb4a4,HajiAli:0xf2efe8};
   // ---- Art Deco building kit (Marine Drive and the Oval Maidan row)
+  await BREATH();
   const KB={P:[],N:[],U:[],B:[],C:[],I:[],v:0};
   const kq=(p0,p1,p2,p3,n,u0,u1,v0,v1,c,sd,H)=>{const B=KB.v;[[p0,u0,v0],[p1,u1,v0],[p2,u1,v1],[p3,u0,v1]].forEach(([p,u,w])=>{KB.P.push(p[0],p[1],p[2]);KB.N.push(n[0],n[1],n[2]);KB.U.push(u,w);KB.B.push(sd,H);KB.C.push(c.r,c.g,c.b)});KB.I.push(B,B+1,B+2,B,B+2,B+3);KB.v+=4};
   const decoKit=(ox,by,oz,ax,az,fx,fz,W,D,Hh,sd,body)=>{
@@ -2051,6 +2053,7 @@ uniform vec4 uRa[8],uRb[8];
     return H};
   const ovA=L(18.9262,72.8272),ovB=L(18.9336,72.8272),ovC=L(18.9293,72.8292);
   const flatR=[],tanks=[],topY=[],ac=[],slb=[],rooms=[];let nv=0,ni=0;polys.forEach(([,,q])=>{const n=q.length/2;nv+=n*7;ni+=n*9+(n-2)*3});
+  await BREATH();
   const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uvs=new Float32Array(nv*2),bd=new Float32Array(nv*2),col=new Float32Array(nv*3),idx=new Uint32Array(ni);
   let v=0,qi=0;const cc=C3();
   const V=(x,y,z,nx,ny,nz,u,w,sd,h)=>{const i3=v*3,i2=v*2;pos[i3]=x;pos[i3+1]=y;pos[i3+2]=z;nor[i3]=nx;nor[i3+1]=ny;nor[i3+2]=nz;
@@ -2194,6 +2197,7 @@ uniform vec4 uRa[8],uRb[8];
 
   // ---- Modelled landmarks (Blender), flat-shaded in the page's own light
   const b64=(t,T)=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)},lmSolid=[];
+  await BREATH();
   const lmMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true},vertexShader:`attribute vec3 aC;varying vec3 vW,vC;varying float vI;void main(){vec4 p=vec4(position*.01,1.);vI=0.;
     #ifdef USE_INSTANCING
     vI=1.;p=instanceMatrix*p;
@@ -2314,6 +2318,7 @@ uniform vec4 uRa[8],uRb[8];
       const c=e.L*(i===4735?.45:.5);[-15,-9,-2,5,14].forEach((s,k)=>{const p=e.P(c+s,0,k%2?5.2:10.6);if(!onRoad(p[0],p[2],1.2))MDcar.push({x:p[0],y:hgt(p[0],p[2])+.57,z:p[2],a:Math.atan2(e.tx,e.tz),k:k%2?'Coupe':'Lux'})})}
     if(location.hash==='#walk')window.NPG_=NPgate;if(location.hash==='#walk')console.log('NARIMAN towers',nT,'tris',tris,'walls',NPs.length,'cars',NPcar.length,'trees',NPtree.length/3)}
   // ---- Dense block geometry: painted wall pieces on every bay, ledges, balconies, rooftop layers and clutter
+  await BREATH();
   {// vertices go into compact buckets, one per 150 m square, so whatever is off screen is never drawn
    const BK=new Map();let K=null,tot=0;const mkB=()=>({n:0,i:0,c:8192,ci:16384,P:new Float32Array(8192*3),N:new Int8Array(8192*4),U:new Float32Array(8192*2),T:new Int16Array(8192*4),C:new Uint8Array(8192*4),E:new Int16Array(8192*4),I:new Uint32Array(16384)}),at=(x,z)=>{const k=Math.floor(x/150)+','+Math.floor(z/150);K=BK.get(k);if(!K)BK.set(k,K=mkB())},gw=()=>{K.c*=2;for(const[k]of[['P'],['N'],['U'],['T'],['C'],['E']]){const a=new K[k].constructor(K[k].length*2);a.set(K[k]);K[k]=a}},E9=v=>Math.max(0,Math.min(32000,v*100));
    const idx=(...a)=>{if(K.i+a.length>K.ci){K.ci*=2;const b=new Uint32Array(K.ci);b.set(K.I);K.I=b}for(const v of a)K.I[K.i++]=v};const LN=h=>[16,8,0].map(s=>((h>>s&255)/255)**1.75);
@@ -2422,7 +2427,7 @@ uniform vec4 uRa[8],uRb[8];
     float w=max(.22,px*2.),e=vE.z,ed=(1.-smoothstep(0.,w,e))*smoothstep(.45,.7,vn(wq*vec2(.7,2.)+seed))*(1.-smoothstep(120.,420.,d));c=mix(c,mix(vec3(.50,.46,.88),vec3(1.5,.86,.46),max(s,.0)),ed*mix(.16,.34,s)*(1.-.6*uNight)*(1.-uDay));
     gl_FragColor=vec4(LIN(c),1.);}`});
    let tris=0;BK.forEach(K=>{const g=new THREE.BufferGeometry(),n=K.n;g.setAttribute('position',new THREE.BufferAttribute(K.P.slice(0,n*3),3));g.setAttribute('normal',new THREE.BufferAttribute(K.N.slice(0,n*4),4,true));g.setAttribute('uv',new THREE.BufferAttribute(K.U.slice(0,n*2),2));g.setAttribute('aT',new THREE.BufferAttribute(K.T.slice(0,n*4),4));g.setAttribute('aC',new THREE.BufferAttribute(K.C.slice(0,n*4),4));g.setAttribute('aE',new THREE.BufferAttribute(K.E.slice(0,n*4),4));g.setIndex(new THREE.BufferAttribute(K.I.slice(0,K.i),1));g.computeBoundingSphere();tris+=K.i/3;scene.add(new THREE.Mesh(g,bMat));K.P=K.N=K.U=K.T=K.C=K.E=K.I=null});
-   Promise.all(['wall_col','wall_aux','wall_msk'].map(im)).then(A=>{if(A.some(a=>!a))return;const WA=LITE&&A[0].width>2048?A[0].width>>1:A[0].width,S=WA/8,n=S*S*4,c=document.createElement('canvas');c.width=WA;c.height=S;const g=c.getContext('2d',{willReadFrequently:true}),a=new Uint8Array(n*64),b=new Uint8Array(n*64);for(let r=0;r<8;r++){const D=A.map(i=>{g.drawImage(i,0,-r*S,WA,WA);return g.getImageData(0,0,c.width,S).data});for(let v=0;v<8;v++){let o=(r*8+v)*n;for(let y=0;y<S;y++)for(let x=0;x<S;x++,o+=4){const i=(y*c.width+v*S+x)*4;a[o]=D[0][i];a[o+1]=D[0][i+1];a[o+2]=D[0][i+2];a[o+3]=D[2][i+1];b[o]=D[1][i];b[o+1]=D[1][i+1];b[o+2]=D[1][i+2];b[o+3]=D[2][i]}}}
+   Promise.all([...['wall_col','wall_aux','wall_msk'].map(im),builtP]).then(A=>{A.pop();if(A.some(a=>!a))return;const WA=LITE&&A[0].width>2048?A[0].width>>1:A[0].width,S=WA/8,n=S*S*4,c=document.createElement('canvas');c.width=WA;c.height=S;const g=c.getContext('2d',{willReadFrequently:true}),a=new Uint8Array(n*64),b=new Uint8Array(n*64);for(let r=0;r<8;r++){const D=A.map(i=>{g.drawImage(i,0,-r*S,WA,WA);return g.getImageData(0,0,c.width,S).data});for(let v=0;v<8;v++){let o=(r*8+v)*n;for(let y=0;y<S;y++)for(let x=0;x<S;x++,o+=4){const i=(y*c.width+v*S+x)*4;a[o]=D[0][i];a[o+1]=D[0][i+1];a[o+2]=D[0][i+2];a[o+3]=D[2][i+1];b[o]=D[1][i];b[o+1]=D[1][i+1];b[o+2]=D[1][i+2];b[o+3]=D[2][i]}}}
      const mk=d=>{const t=new THREE.DataTexture2DArray(d,S,S,64);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.unpackAlignment=4;t.needsUpdate=true;if(LITE)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t};tu.tA.value=mk(a);tu.tB.value=mk(b)});
    // signs and screens: one painted sheet, every name and picture invented
    {const c=document.createElement('canvas');c.width=1024;c.height=1024;const g=c.getContext('2d'),fn='"Noto Sans Devanagari","Kohinoor Devanagari",sans-serif',H=[['सागर स्वीट्स','#7a1020','#ffd36b'],['आनंद साडी','#0e4f57','#ffe9c4'],['बॉम्बे चाय','#c4511d','#fff2d8'],['शारदा टेलर्स','#25225e','#ffb45c'],['नवरंग','#8a1c62','#9ff3ea'],['गिरगाव कॅफे','#14532f','#ffe08a'],['प्रकाश स्टोअर','#e0a021','#2a1230'],['मोती ज्वेलर्स','#123a6b','#ffd9a0']];
@@ -2771,6 +2776,7 @@ uniform vec4 uRa[8],uRb[8];
     const r={CST:[9,46],Taj:[9,24],BMC:[5,43],Museum:[10,20]}[k];if(r)lmSolid.push([x+D.core[0],z+D.core[1],r[0],m.position.y+C.b[C.lm[k]][0]+r[1]])});
 
   // ---- Landmarks: domes, towers and turrets on the real footprints, plus the Rajabai clock tower
+  await BREATH();
   const OM=c=>new THREE.MeshLambertMaterial({color:c}),orn=(geo,mat,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);scene.add(m);return m};
   const cen=i=>{const q=polys[i][2];let x=0,z=0;for(let k=0;k<q.length;k+=2){x+=q[k];z+=q[k+1]}x/=q.length/2;z/=q.length/2;return[x,z,hgt(x,z)+.5+polys[i][0]]};
   const ext=i=>{const q=polys[i][2],a=[0,0,0,0];for(let k=0;k<q.length;k+=2){if(q[k]<q[a[0]])a[0]=k;if(q[k]>q[a[1]])a[1]=k;if(q[k+1]<q[a[2]+1])a[2]=k;if(q[k+1]>q[a[3]+1])a[3]=k}return a.map(k=>[q[k],q[k+1]])};
@@ -2835,6 +2841,7 @@ uniform vec4 uRa[8],uRb[8];
   if(fl.length)mkPts(fl,()=>new THREE.Color(1,1,.95),ptsMat(10,0,2.2));
 
   // ---- Collision: spatial hash of building footprints (50 m cells)
+  await BREATH();
   const cellsB=new Map(),CS=50;
   polys.forEach(([,,q],pi)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<q.length;i+=2){a=Math.min(a,q[i]);b=Math.max(b,q[i]);c=Math.min(c,q[i+1]);d=Math.max(d,q[i+1])}
     for(let X=Math.floor(a/CS);X<=Math.floor(b/CS);X++)for(let Z=Math.floor(c/CS);Z<=Math.floor(d/CS);Z++){const k=X+','+Z;if(!cellsB.has(k))cellsB.set(k,[]);cellsB.get(k).push(pi)}});
@@ -2936,6 +2943,7 @@ uniform vec4 uRa[8],uRb[8];
    const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(SP,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(SU,2));sg.setAttribute('normal',new THREE.Float32BufferAttribute(SP.map((_,i)=>i%3===1?1:0),3));sg.setIndex(SI);const tx=new THREE.CanvasTexture(cv);tx.anisotropy=8;const sm=new THREE.MeshLambertMaterial({map:tx,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-12});sm.onBeforeCompile=q=>shRecv(q);const s2=new THREE.Mesh(sg,sm);s2.frustumCulled=false;s2.userData.noCast=true;scene.add(s2)}
   NPs.forEach(([x,z,hx,hz,h,a])=>solid(x,z,a||0,hx,hz,hgt(x,z)+.5+h));
   MDsol.forEach(([x,z,hx,hz,h,a])=>solid(x,z,a||0,hx,hz,hgt(x,z)+.5+h));
+  await BREATH();
   const sod=new THREE.Color(1,.72,.35);
   mkPts(lamps,()=>sod,ptsMat(7,0,1.5));
   SEA.tideObjs.push(mkPts(refl,()=>sod,ptsMat(22,1,.55)));
@@ -3020,7 +3028,8 @@ return m};
   if(C.np){let sd=6173;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<5;i++)rr();
     const X0=292,X1=900,Z0=4380,Z1=5010,ux=.864,uz=.504,G=3,cx=(X0+X1)/2,cz=(Z0+Z1)/2,N=300,h=N/2,at=(i,j)=>{const u=(i-h)*G,v=(j-h)*G;return[cx+ux*u-uz*v,cz+uz*u+ux*v]};
     const inner=polys.filter(b=>{const q=b[2];return q&&q.length>5&&q[0]>X0-150&&q[0]<X1+150&&q[1]>Z0-150&&q[1]<Z1+150}),green=(C.areas.green||[]).concat(C.areas.pitch||[]);
-    const op=new Uint8Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const[x,z]=at(i,j);if(x<X0||x>X1||z<Z0||z>Z1||!isLand(x,z)||!isLand(x+9,z)||!isLand(x-9,z)||onRoad(x,z,5)||inNP(x,z)||inMD(x,z,3)||inB(x,z)||inB(x+2.4,z)||inB(x-2.4,z)||inB(x,z+2.4)||inB(x,z-2.4)||green.some(g=>ptIn(g,x,z)))continue;op[j*N+i]=1}
+    const GB=green.map(g=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<g.length;i+=2){a=Math.min(a,g[i]);c=Math.max(c,g[i]);b=Math.min(b,g[i+1]);d=Math.max(d,g[i+1])}return[g,a,b,c,d]});
+    const op=new Uint8Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const[x,z]=at(i,j);if(x<X0||x>X1||z<Z0||z>Z1||!isLand(x,z)||!isLand(x+9,z)||!isLand(x-9,z)||onRoad(x,z,5)||inNP(x,z)||inMD(x,z,3)||inB(x,z)||inB(x+2.4,z)||inB(x-2.4,z)||inB(x,z+2.4)||inB(x,z-2.4)||GB.some(([g,a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d&&ptIn(g,x,z)))continue;op[j*N+i]=1}
     const A=U.uTex2.value,g=A.image.getContext('2d'),K=M.core,sx=A.image.width/K[2],sz=A.image.height/K[3];
     const quad=(i,j,w,d,m,c)=>{g.fillStyle=c;g.beginPath();[[i-m,j-m],[i+w-1+m,j-m],[i+w-1+m,j+d-1+m],[i-m,j+d-1+m]].forEach(([a,b],k)=>{const p=at(a,b),X=(p[0]-K[0])*sx,Y=(p[1]-K[1])*sz;k?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();g.fill()};
     const au=Math.atan2(ux,uz),av=Math.atan2(-uz,ux),count=[0,0,0],spots=[],tree=(x,z,r)=>{const k=Math.round(x/7)+','+Math.round(z/7);if(seenR.has(k)||onRoad(x,z,1.5))return;seenR.add(k);trees.push(x,z,r)};
@@ -3058,6 +3067,7 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
       vec3 c=LIN(d*(uAmb*(.78+.26*N.y)*ao+vec3(.012)+uSunCol*max((nl+.3)/1.3,0.)*1.25*sh*mix(.55,1.,ao)))+LIN(d)*vec3(1.,.62,.30)*smoothstep(.2,.9,uNight)*.05*(1.2-up);gl_FragColor=vec4(c,1.);}`}),nt),
     plF=(()=>{const P=[],N=[],I=[];for(let f=0;f<11;f++){const a=f*2.4,c=Math.cos(a),q=Math.sin(a),e=.5-(f%3)*.35;for(let i=0;i<=4;i++){const t=i/4,r=t*2.9*(.85+.15*(f%2)),y=r*e*(1-t*.5)-t*t*1.5,w=.34*Math.sin(Math.PI*(.12+.86*t));for(const z of[-1,1]){P.push(c*r-q*w*z,y-.10*w,q*r+c*w*z);N.push(c*.3,.95,q*.3)}const k=2*i;if(i)I.push(f*10+k-2,f*10+k-1,f*10+k+1,f*10+k-2,f*10+k+1,f*10+k)}}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0x6b7a3a,side:THREE.DoubleSide}),Math.max(1,nt));m.count=0;m.frustumCulled=false;m.userData.noCast=true;scene.add(m);return m})();
+  await BREATH();
   const T=[];for(let i=0;i<nt;i++){const x=trees[3*i],z=trees[3*i+1],am=trees[3*i+2]>50,r=trees[3*i+2]-(am?100:0),pm=!am&&(rnd()<.06||(!isLand(x-130,z)||!isLand(x,z+130))&&rnd()<.3);
     T.push({x,z,r,y:hgt(x,z)+.5,pm,a:rnd()*6.28,s:pm?.95+rnd()*.5:r/3.6*1.3});canM.setColorAt(i,tmp.setHSL(.25+rnd()*.05,.3+rnd()*.12,.17+rnd()*.07))}
   [trunkM,canM].forEach(m=>{m.frustumCulled=false;m.userData.noCast=true;scene.add(m)});
@@ -3155,6 +3165,7 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
   if(location.hash==='#walk')window.yardStats=()=>'trees '+nt+' yard '+yard.length;
 
   // ---- Shops, stalls, parked vehicles and street furniture, streamed in around the camera
+  await BREATH();
   const tintM=()=>{const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.onBeforeCompile=q=>{shRecv(q);q.uniforms.uNight=U.uNight;
     q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying float vGl;').replace('#include <color_vertex>',`vColor.xyz=color.xyz;vGl=step(.97,color.r)*step(color.b,.6)*step(.7,color.g);
       #ifdef USE_INSTANCING_COLOR
@@ -3281,6 +3292,7 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
      vec2 f=vec2(-sin(t),cos(t));vec3 o=vec3(c.x+cos(t)*aK.z,aH.x+sin(uT*.23+aK.w)*5.,c.y+sin(t)*aK.z);vW=o+vec3(f.y*p.x+f.x*p.z,p.y,-f.x*p.x+f.y*p.z);vS=sm;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
      fragmentShader:`uniform vec3 uAmb,uFog,uSunCol;uniform float uNight,uFogD;varying vec3 vW;varying float vS;${FOG}void main(){vec3 c=mix(vec3(.20,.14,.11),vec3(.46,.47,.52),vS)*(uAmb+uSunCol*.35);gl_FragColor=vec4(LIN(c),1.);}`}));
    m.frustumCulled=false;m.userData.noCast=true;scene.add(m)}
+  await BREATH();
   mdPeople=mdCrowd({promP,promW0,objTop,onRoad});
   streetExtras({twin,MDR,promP,promW0,isLand,inB,onRoad,solid,WL});
   // people on the pavements, recycled around the camera
@@ -3432,6 +3444,7 @@ varying vec3 vW,vN,vC,vO;void main(){vO=position;vC=instanceColor;vec4 w=modelMa
      if(!free(c,of,dr,at,k)||c.J&&c.J.some(j=>at>j[0]-7&&at<j[1]+7))return;for(const o of carPts.userData.NR)if(o!==k&&(o.x-X)**2+(o.z-Z)**2<(SZ[o.ty][2]+SZ[k.ty][2]+4)**2/4&&o.c!==c||o===k&&0)return;for(let m=0;m<XP.length;m+=2)if((XP[m]-X)**2+(XP[m+1]-Z)**2<100)return;k.x=X;k.z=Z;k.w=0;k.rx=k.hx=null;k.ex=k.ez=0;carPts.userData.NR.push(k);hop(k,c,dr,at);k.off=of;k.g=1}}
   const lam=()=>new THREE.MeshLambertMaterial({color:0xffffff}),bx1=()=>new THREE.BoxGeometry(1,1,1).translate(0,.5,0);
   carBody=new THREE.InstancedMesh(bx1(),lam(),NC);carCab=new THREE.InstancedMesh(bx1(),lam(),NC);
+  await BREATH();
   const CP=[0xe9e9e6,0xe4e3de,0xb4b8bc,0x8d9196,0x55595f,0x1f3552,0x6d1f24,0xe9e9e6,0xa9a294,0x2a2d31];
   const LXC=[[0xc8141e,0xf2c200,0xe9e8e4,0x15161a,0x8f9298,0xe0662a,0x2a63b8],[0x15161a,0x1b2436,0xe9e8e4,0x5a1a24,0x8f9298,0x23382c],[0x4a5a48,0x15161a,0xe9e8e4,0x8a6a42,0x7d8a94]];cars.forEach((k,i)=>{k.col=CP[rnd()*CP.length|0];if(k.ty>6){const L=LXC[k.ty-7];k.col=L[i%L.length]}carBody.setColorAt(i,tmp.set(k.ty===1?0x141414:k.ty===2?0xb8262b:k.col));carCab.setColorAt(i,tmp.set(k.ty===1?0xf2c200:0x2a2e36))});
   [carBody,carCab].forEach(m=>{m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m)});
@@ -5038,7 +5051,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   return{step,shadow,over,pow,get players(){return P},get id(){return me}}})();
 const walkBtn=$('#walk');
 const SPAWN={x:524.4,z:3385.2,yaw:-2.45};
-const enterWalk=()=>{if(!world)return;walk.on=true;tw=null;
+const enterWalk=()=>{if(!world||!CELLS.go)return;walk.on=true;tw=null;
   if(!walk.started){walk.started=true;const p=SPAWN;bodyY=1e9;hero.position.set(p.x,gAt(p.x,p.z),p.z);walk.yaw=p.yaw}
   hero.visible=shadow.visible=true;hero.rotation.y=walk.yaw;
   ctl.enabled=false;look.yaw=walk.yaw+Math.PI;look.pitch=.16;look.dist=5.2;
@@ -5442,13 +5455,14 @@ const phys=(()=>{
     fragmentShader:`uniform float uNight;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.86,.62)*vA*pow(max(0.,1.-r),2.)*.34*(1.-uNight*.85),1.);}`}));dm.frustumCulled=false;
   scene.add(lm,bm,dm);const w=new THREE.Vector3(),ax=new THREE.Vector3(),dq=new THREE.Quaternion(),ch=new THREE.Vector3(),cp=new THREE.Vector3(),old=new THREE.Vector3(1e9,0,0);let T=0,dragX=0,dragZ=0,acc=0;
   const put=(p,r0,r1)=>{for(let k=0;k<8;k++){const a=R()*6.283,r=r0+(r1-r0)*Math.sqrt(R()),x=cp.x+Math.cos(a)*r,z=cp.z+Math.sin(a)*r;if(!world.isLand(x,z))continue;p.set(x,gAt(x,z),z);if(p.y>cp.y+9)continue;return true}return false};
+  const gL=(l,x,z)=>{if(l.gx!==x||l.gz!==z){l.g=gAt(x,z);l.gx=x;l.gz=z}return l.g};
   const step=dt=>{T+=dt;
     for(const l of L){const p=l.p,v=l.v;if((p.x-cp.x)**2+(p.z-cp.z)**2>48*48||p.y>cp.y+90||p.y<-2){if(put(p,6,46)){v.set(0,0,0);if(R()<.45)p.y+=2+R()*9}else p.set(1e6,0,0);continue}if(p.x>9e5)continue;
-      wind(p.x,p.z,T,w);const g=gAt(p.x,p.z),h=p.y-g;w.multiplyScalar(Math.min(1,.12+h*.5));                              // the wind is slower near the ground
+      wind(p.x,p.z,T,w);const g=gL(l,p.x,p.z),h=p.y-g;w.multiplyScalar(Math.min(1,.12+h*.5));                              // the wind is slower near the ground
       const hx=p.x-cp.x,hz=p.z-cp.z,hd=hx*hx+hz*hz+(p.y-cp.y-.6)**2,sp=ch.length();if(hd<9&&sp>2.5){const k=sp*.55*(1-hd/9);w.x+=ch.x*.5+hx*k*.3;w.z+=ch.z*.5+hz*k*.3;w.y+=k*.7}                                                  // wake behind whoever runs past
       const G=G9/l.vt;                                          // at terminal speed drag balances weight
       v.x+=((w.x-v.x)*G)*dt;v.y+=((w.y-v.y)*G-G9+(h>.1?Math.sin(T*5+l.a)*2.2:0))*dt;v.z+=((w.z-v.z)*G)*dt;if(h<.03&&v.y<.3&&Math.hypot(w.x,w.z)<1.25)v.multiplyScalar(Math.exp(-dt*9));
-      const nx=p.x+v.x*dt,nz=p.z+v.z*dt;if(gAt(nx,nz)>p.y+.5){v.x*=-.3;v.z*=-.3}else{p.x=nx;p.z=nz}p.y+=v.y*dt;const g2=gAt(p.x,p.z);if(p.y<g2+.015){p.y=g2+.015;if(v.y<0)v.y=0}else{l.a+=l.w*dt*2;l.b+=l.w*dt*1.4}}
+      const nx=p.x+v.x*dt,nz=p.z+v.z*dt;if(gL(l,nx,nz)>p.y+.5){v.x*=-.3;v.z*=-.3}else{p.x=nx;p.z=nz}p.y+=v.y*dt;const g2=gL(l,p.x,p.z);if(p.y<g2+.015){p.y=g2+.015;if(v.y<0)v.y=0}else{l.a+=l.w*dt*2;l.b+=l.w*dt*1.4}}
     for(const b of B){const p=b.p,v=b.v;if((p.x-cp.x)**2+(p.z-cp.z)**2>130*130||p.y<-2.5||p.y>cp.y+400){if(R()<.04&&put(p,9,60)){p.y+=.11;v.set(0,0,0);b.rest=true}else if(p.y<-2.5)p.set(1e6,0,0);continue}if(p.x>9e5)continue;
       const hx=p.x-cp.x,hz=p.z-cp.z,hh=Math.hypot(hx,hz);
       if(walk.on&&hh<.52&&p.y-cp.y<1.2&&p.y-cp.y>-.3){const s0=Math.hypot(ch.x,ch.z),s=Math.min(s0,11),k=3+s*1.25;v.x=(hx/(hh||1)*.35+(s>.5?ch.x/s0:0)*.9)*k;v.z=(hz/(hh||1)*.35+(s>.5?ch.z/s0:0)*.9)*k;v.y=Math.max(v.y,1.2+s*.55);b.rest=false}
@@ -5458,7 +5472,7 @@ const phys=(()=>{
       ax.set(v.z,0,-v.x);const s=ax.length();if(s>.01)b.q.premultiply(dq.setFromAxisAngle(ax.multiplyScalar(1/s),s*dt/.11))}};
   return dt=>{if(!world)return;const at=walk.on?hero.position:cam.position;cp.copy(at);if(old.distanceToSquared(at)<900&&dt>0)ch.subVectors(at,old).multiplyScalar(1/dt).clampLength(0,80);else ch.set(0,0,0);old.copy(at);
     const low=cam.position.y<130;lm.visible=bm.visible=low;dm.visible=low;{const q=dm.material.uniforms.uO.value;dragX+=dt*1.1;dragZ-=dt*.5;q.copy(cam.position);const a=dg.attributes.position;if((acc+=1)%2===0){for(let i=0;i<DN;i++){a.array[3*i]+=dt*2*(1.1+.5*Math.sin(i+T*.6));a.array[3*i+1]+=dt*2*.22*Math.sin(i*1.7+T*.8);a.array[3*i+2]+=dt*2*(-.5+.4*Math.cos(i*2.3+T*.5))}a.needsUpdate=true}}
-    if(low){const n=dt>.022?2:1;for(let i=0;i<n;i++)step(dt/n);L.forEach((l,i)=>{o.position.copy(l.p);o.rotation.set(l.a,l.b,l.a*.7);if(l.p.y-.02<=gAt(l.p.x,l.p.z))o.rotation.set(0,l.b,0);o.scale.setScalar(l.s);o.updateMatrix();lm.setMatrixAt(i,o.matrix)});lm.instanceMatrix.needsUpdate=true;B.forEach((b,i)=>{o.position.copy(b.p);o.quaternion.copy(b.q);o.scale.setScalar(1);o.updateMatrix();bm.setMatrixAt(i,o.matrix)});bm.instanceMatrix.needsUpdate=true}}})();
+    if(low){const n=dt>.04?2:1;for(let i=0;i<n;i++)step(dt/n);L.forEach((l,i)=>{o.position.copy(l.p);o.rotation.set(l.a,l.b,l.a*.7);if(l.p.y-.02<=gL(l,l.p.x,l.p.z))o.rotation.set(0,l.b,0);o.scale.setScalar(l.s);o.updateMatrix();lm.setMatrixAt(i,o.matrix)});lm.instanceMatrix.needsUpdate=true;B.forEach((b,i)=>{o.position.copy(b.p);o.quaternion.copy(b.q);o.scale.setScalar(1);o.updateMatrix();bm.setMatrixAt(i,o.matrix)});bm.instanceMatrix.needsUpdate=true}}})();
 let toastT=0;const toast=t=>{let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#16141f;color:#fff;font:600 17px Mukta,sans-serif;padding:10px 18px;border-radius:6px;z-index:9;transition:opacity .4s;pointer-events:none';document.body.append(e)}e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0},4200)};
 // ---- fireworks (added by blender/patch_fire.py). Three kinds of light, all moved by the graphics chip from where and when they started
 // (drag and gravity, exact), so a burst costs one small upload and then nothing on the processor:
@@ -5793,7 +5807,7 @@ const shRender=(cm,rt,M,half,c,small)=>{const t=2*half/SHR;
   M.multiplyMatrices(cm.projectionMatrix,cm.matrixWorldInverse);hid.length=0;const pl=[];for(const o of scene.children)if((o.isPoints||o.userData.noCast||o===hero||(o.material&&o.material.ppl&&pl.push(o)))&&o.visible){hid.push(o);o.visible=false}
   const cms=scene.children.filter(o=>o.userData.cm);for(const m of cms){m.scale.setScalar(.01);m.updateMatrixWorld()}
   scene.overrideMaterial=dMat;ren.setRenderTarget(rt);if(small)CELLS.view(cm);ren.render(scene,cm);if(small)CELLS.full();for(const m of cms){m.scale.setScalar(1);m.updateMatrixWorld()}scene.overrideMaterial=null;for(const o of hid)o.visible=true;if(small){const ac=ren.autoClear;ren.autoClear=false;for(const o of pl)if(o.visible&&o.count){const m=o.material;o.material=pplDep();ren.render(o,cm);o.material=m}ren.autoClear=ac}
-  if(small&&walk.on&&HA.meshes.length){const ms=HA.meshes.map(m=>m.material),ac=ren.autoClear;HA.meshes.forEach(m=>{m.material=dMatS});ren.autoClear=false;ren.render(hero,cm);ren.autoClear=ac;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}if(small&&NET)NET.shadow(cm);};
+  if(small&&walk.on&&HA.meshes.length){const ms=HA.meshes.map(m=>m.material),ac=ren.autoClear;HA.meshes.forEach(m=>{m.material=dMatS});const no=[];hero.traverseVisible(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)){const l=ren.properties.get(o.material).uniformsList;if(l&&l.some(u=>u.id==='uSh'||u.id==='uSh2'))no.push(o)}});for(const o of no)o.visible=false;ren.autoClear=false;ren.render(hero,cm);ren.autoClear=ac;for(const o of no)o.visible=true;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}if(small&&NET)NET.shadow(cm);};
 const SHL=[380,760,1520,2400],SHU=[260,520,1100];let shI=0;
 const shadowPass=()=>{const c=walk.on?hero.position:ctl.target,hh=walk.on?cam.position.y:cam.position.distanceTo(c);while(shI<3&&hh>SHU[shI])shI++;while(shI>0&&hh<SHU[shI-1]*.8)shI--;const HB=SHL[shI];if(HB!==sCam.userData.H){sCam.userData.H=HB;sCam.userData.D=2000+HB;sCam.left=sCam.bottom=-HB;sCam.right=sCam.top=HB;sCam.far=4000+2*HB;sCam.updateProjectionMatrix();sunMoved=true}if(sunMoved||(c.x-sf.x)**2+(c.z-sf.z)**2>400*(HB/380)**2*(LOWQ?4:1)||sf.n++>(LOWQ?180:90)){sunMoved=false;sf={x:c.x,z:c.z,n:0};shRender(sCam,sRT,U.uSM.value,HB,c,false)}
   const f=walk.on?(shadowPass.v||(shadowPass.v=new THREE.Vector3())).set(Math.sin(look.yaw)*-38+c.x,c.y,Math.cos(look.yaw)*-38+c.z):c;if(shI>0){U.uSM2.value.makeTranslation(20,20,0);return}if((ftA>17.6||LITE)&&(sfN=!sfN))return;shRender(sCam2,sRT2,U.uSM2.value,NH,f,true)};
@@ -5928,7 +5942,7 @@ const QG=(()=>{const FL=TOUCH?.75:[.5,.6,.7,.8][QT],S={lv:0,t0:0,last:0,hold:0,w
     b.addEventListener('click',()=>{const k=get(),n=k===''?'0':k==='3'?'':String(+k+1);try{n?localStorage.setItem('agQ',n):localStorage.removeItem('agQ')}catch(_){}lab()})}}
   return K})();
 const clk=new THREE.Clock();
-ren.setAnimationLoop(()=>{if(fSkip())return;const dt=Math.min(clk.getDelta(),.05)*MOVES.ts(),nowT=performance.now();ftA=ftA*.95+Math.min(nowT-lastT,100)*.05;QG.f(nowT-lastT);lastT=nowT;
+ren.setAnimationLoop(()=>{if(!CELLS.go||fSkip())return;const dt=Math.min(clk.getDelta(),.05)*MOVES.ts(),nowT=performance.now();ftA=ftA*.95+Math.min(nowT-lastT,100)*.05;QG.f(nowT-lastT);lastT=nowT;
   QG.tick(nowT);U.uT.value+=dt;dayTick();seaFollow();moveCars(dt);if(peds)peds(dt);if(trains)trains(dt);if(walk.on)stepWalk(dt);if(NET)NET.step(dt);
   if(tw){let k=Math.min((performance.now()-tw.s)/2000,1);k=sm(k);cam.position.lerpVectors(tw.p0,tw.p,k);ctl.target.lerpVectors(tw.t0,tw.t,k);if(k===1)tw=null}
   if(!walk.on)ctl.update();
@@ -5977,10 +5991,46 @@ const CELLS=(()=>{const L=[],B=[],m4=new THREE.Matrix4(),v=new THREE.Vector3(),V
   const pickV=()=>{if(/[?&]whole\b/.test(location.search))return 0;for(const o of scene.children)if(o.userData.vf&&!Object.values(o.geometry.attributes).some(q=>q.isInstancedBufferAttribute))V.push(o);return V.length};
 const K={go:false,step,L,V,view,full};return K})();
 const perfCull=()=>{let n=0;const seen=new WeakSet();scene.traverse(o=>{if(o.frustumCulled||!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry||!o.geometry.attributes.position)return;const m=o.material;if(!m||Array.isArray(m)||m.vertexShader&&/cameraPosition|\buT\b|swell|uSw/.test(m.vertexShader))return;const g=o.geometry;if(!seen.has(g)){if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere,k=m.vertexShader&&m.vertexShader.includes('position*.01')?.01:1;if(!b||!isFinite(b.radius)||b.radius<0||b.radius*k>900)return;b.center.multiplyScalar(k);b.radius=b.radius*k*1.1+25;seen.add(g)}o.frustumCulled=true;n++});console.log('Out-of-view skipping on for',n,'meshes')};
+// a breath for the browser: paint, input, then carry on (not a timer, those are slowed to 1 s in background tabs)
+const BREATH=(()=>{const c=new MessageChannel(),Q=[];c.port1.onmessage=()=>{const f=Q.shift();if(f)f()};return()=>new Promise(r=>{Q.push(r);c.port2.postMessage(0)})})();
+const WARM=async()=>{const gl=ren.getContext(),AU=gl.ACTIVE_UNIFORMS,PX=gl.getExtension('KHR_parallel_shader_compile'),had=new Set(ren.info.programs),mats=new Set(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+  // people, trees and street things that are only made on the first tick of the city
+  moveCars(0);if(peds)peds(0);if(trains)trains(0);if(treeLOD)treeLOD();if(streetLOD)streetLOD();if(crowd)crowd(0);if(mdPeople)mdPeople(0);if(birds)birds(0,performance.now()/1e3);
+  // send every shader without asking for anything back: three.js reads each one's inputs at once, so it is told there are none for now
+  const own=Object.prototype.hasOwnProperty.call(gl,'getProgramParameter'),gp=gl.getProgramParameter,chk=ren.debug.checkShaderErrors,q0=quad.material,see=o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)mats.add(m)};
+  ren.debug.checkShaderErrors=false;gl.getProgramParameter=function(p,k){return k===AU?0:gp.call(gl,p,k)};
+  try{ren.compile(scene,cam);scene.traverse(see);for(const m of[mBright,mBlur,mFinal]){quad.material=m;ren.compile(qs,qc);mats.add(m)}
+    const ms=HA.meshes.map(m=>m.material);HA.meshes.forEach(m=>{m.material=dMatS});try{ren.compile(hero,cam)}finally{HA.meshes.forEach((m,i)=>{m.material=ms[i]})}mats.add(dMatS)
+    // the shadow pass draws the same things with its own plain shader: one stand-in for each kind of thing
+    const kinds=new Map();let pp=null;scene.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.userData.noCast)return;if(o.material&&o.material.ppl){pp=pp||o;return}const k=[!!o.isInstancedMesh,!!o.instanceColor]+'';if(!kinds.has(k))kinds.set(k,Object.create(o,{material:{value:dMat}}))});
+    ren.compile(Object.create(scene,{traverse:{value:f=>kinds.forEach(f)}}),cam);mats.add(dMat);
+    if(pp){const m=pp.material;pp.material=pplDep();try{ren.compile(pp,cam)}finally{pp.material=m}mats.add(pplDep())}
+  }finally{quad.material=q0;if(own)gl.getProgramParameter=gp;else delete gl.getProgramParameter;ren.debug.checkShaderErrors=chk}
+  const L=ren.info.programs.filter(p=>!had.has(p)),t0=performance.now();
+  if(PX)while(performance.now()-t0<3e4&&L.some(p=>!gl.getProgramParameter(p.program,PX.COMPLETION_STATUS_KHR)))await wait(30);
+  // now fill in the real inputs
+  for(const p of L){const u=p.getUniforms(),n=new u.constructor(gl,p.program);if(!gl.getProgramParameter(p.program,gl.LINK_STATUS))console.error('shader',p.name,gl.getProgramInfoLog(p.program));u.seq=n.seq;u.map=n.map;if(!PX)await BREATH()}
+  for(const m of mats){const q=ren.properties.get(m);if(q.currentProgram&&q.uniforms){const u=q.currentProgram.getUniforms();q.uniformsList=u.constructor.seqWithValue(u.seq,q.uniforms)}}
+  // pictures still on their way get a moment, then everything here goes to the graphics chip in small helpings
+  const M=THREE.DefaultLoadingManager,T=new Set(),t1=performance.now(),add=t=>{if(t&&t.isTexture&&t.version>0&&t.image&&!t.isCubeTexture&&!t.isDataTexture3D&&!t.isDataTexture2DArray&&!t.isDepthTexture)T.add(t)};
+  while(MLOAD.n>0&&performance.now()-t1<2500)await wait(30);
+  for(const m of mats){for(const k in m)if(m[k]&&m[k].isTexture)add(m[k]);const u=ren.properties.get(m).uniforms||m.uniforms;if(u)for(const k in u){const v=u[k]&&u[k].value;if(Array.isArray(v))v.forEach(add);else add(v)}}
+  let t=performance.now();for(const x of T){ren.initTexture(x);if(performance.now()-t>10){await BREATH();t=performance.now()}}
+  // the chip finishes a shader only when something is first drawn with it: draw the smallest thing of each material once, a few at a time, letting the
+  // chip catch up in between, so neither the first frame nor the first look round a corner waits for it (not the whole city: phones lack the memory)
+  const settle=async()=>{const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),t=performance.now();gl.flush();if(!f){await BREATH();return}do await wait(4);while(performance.now()-t<4e3&&gl.getSyncParameter(f,gl.SYNC_STATUS)!==gl.SIGNALED);gl.deleteSync(f)};
+  const one=new Map(),lights=scene.children.filter(o=>o.isLight),size=o=>{const g=o.geometry,q=g.index||g.attributes.position;return(q?q.count:1e9)*(o.isInstancedMesh?Math.max(1,o.count):1)},t2=performance.now();
+  scene.traverse(o=>{if(!(o.isMesh||o.isPoints||o.isLine)||!o.geometry||Array.isArray(o.material)||!o.material||!o.material.visible||o.isInstancedMesh&&!o.count)return;const k=o.material.uuid+!!o.isInstancedMesh+!!o.instanceColor+!!o.isSkinnedMesh,n=size(o),q=one.get(k);if(!q||n<q.n)one.set(k,{o,n})});
+  await settle();ren.setRenderTarget(rtS);let i=0;
+  for(const{o}of one.values()){const v=o.visible,c=o.frustumCulled;o.visible=true;o.frustumCulled=false;
+    try{ren.setRenderTarget(rtS);ren.render(Object.create(scene,{children:{value:lights.concat(o)}}),cam)}finally{o.visible=v;o.frustumCulled=c}
+    if(!(++i%6))await settle()}
+  ren.setRenderTarget(null);await settle();
+  console.log('Warm-up:',L.length,'shaders',Math.round(t1-t0),'ms,',T.size,'pictures',Math.round(t2-t1),'ms,',one.size,'first draws',Math.round(performance.now()-t2),'ms',PX?'':'(one at a time)')};
 const getGLB=u=>(/\.glb\b/.test(u)?gzBuf(u):fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()})).then(b=>new Promise((ok,no)=>new THREE.GLTFLoader().parse(b,'',ok,no)));
 Promise.all([getJSON('data/md.json?v=2'),getImg('data/land.png?v=3'),getGLB('assets/real/hero/hero.glb?v=2'),getGLB('assets/real/veh/vehicles.glb?v=1'),Promise.all([pplLoad(),plantLoad(),getGLB('assets/real/prop/props.glb?v=1').then(g=>g.scene.children.forEach(o=>{if(o.geometry)PROPS[o.name]=o.geometry}))]),getGLB('models/street.gltf.json?v=8'),getGLB('models/roof.gltf.json?v=8'),getJSON('models/md-landmarks.json?v=4'),getJSON('data/shops-core.json?v=1')]).then(([C,img,HG,VG,PG,SG,RG,LJ,SJ])=>{LM3=LJ;SHOPS=SJ;
   msg.textContent='Building the city…';
-  setTimeout(()=>{try{heroLoad(HG);vehLoad(VG);streetLoad(SG);streetLoad(RG);leafInit();streetKit();build(C,img);scene.traverse(m=>{if(m.isInstancedMesh&&m.material.ppl&&!m.instanceColor)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3)});slim();perfCull();CELLS.go=true;try{ren.compile(scene,cam)}catch(e){console.warn('shader warm-up',e)}msg.remove();if(location.hash==='#walk')enterWalk()}catch(e){msg.textContent='Could not build the city: '+e.message}},30)})
+  setTimeout(async()=>{try{heroLoad(HG);vehLoad(VG);await BREATH();streetLoad(SG);streetLoad(RG);await BREATH();leafInit();await BREATH();streetKit();await BREATH();await build(C,img);BUILT();await BREATH();scene.traverse(m=>{if(m.isInstancedMesh&&m.material.ppl&&!m.instanceColor)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3)});slim();perfCull();await BREATH();try{await WARM()}catch(e){console.warn('shader warm-up',e)}CELLS.go=true;await new Promise(r=>{const t=setTimeout(r,1500);requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(t);r()})))});msg.remove();if(location.hash==='#walk')enterWalk()}catch(e){msg.textContent='Could not build the city: '+e.message}},30)})
   .catch(e=>{msg.textContent=e.message});
 }</script>
 <script>
