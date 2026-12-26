@@ -454,7 +454,7 @@ const QT=(()=>{const q=location.search,m=q.match(/[?&]q=([0-3])\b/);if(m)return+
   else if(/Apple M\d+ (Pro|Max|Ultra)/i.test(g))t=3;
   else if(/Mali|Adreno|PowerVR/i.test(g))t=1;
   // learnt on an earlier visit: this computer could not keep up even at the bottom of its tier
-  try{const a=JSON.parse(localStorage.getItem('agQauto')||'null');if(a&&a.g===g&&a.q<t)t=a.q}catch(_){}
+  try{const a=JSON.parse(localStorage.getItem('agQauto2')||'null');if(a&&a.g===g&&a.q<t)t=a.q}catch(_){}
   return t})();
 const MLOAD={n:0};{const M=THREE.DefaultLoadingManager,a=M.itemStart,b=M.itemEnd;M.itemStart=u=>{MLOAD.n++;a.call(M,u)};M.itemEnd=u=>{MLOAD.n--;b.call(M,u)}}
 const LITE=TOUCH||QT<2,SHR=LITE?1024:2048,NH=LITE?50:70;
@@ -5930,9 +5930,9 @@ const QG=(()=>{const FL=TOUCH?.75:[.5,.6,.7,.8][QT],S={lv:0,t0:0,last:0,hold:0,w
   const apply=A=>{const q=A[Math.min(S.lv,A.length-1)];if(Math.abs(rs-q.r)>.004){rs=q.r;fit()}LQ.set(LOWQ||q.lq?1:0);const ng=LOWQ||!q.g?1:0;
     if(ng&&!noGlow){for(const r of[rtA,rtC]){ren.setRenderTarget(r);ren.clear(true,false,false)}ren.setRenderTarget(null)}noGlow=ng};
   // the bottom of this tier was not enough: start one tier lower on the next visit (Auto only)
-  const learn=()=>{if(S.learnt||QK||TOUCH||QT===0)return;S.learnt=true;try{localStorage.setItem('agQauto',JSON.stringify({g:GPUN,q:QT-1}))}catch(_){}console.log('Quality: next start one tier lower')};
+  const learn=()=>{if(S.learnt||QK||TOUCH||QT===0)return;S.learnt=true;try{localStorage.setItem('agQauto2',JSON.stringify({g:GPUN,q:QT-1}))}catch(_){}console.log('Quality: next start one tier lower')};
   const K={get lv(){return S.lv},cpu(ms){S.cpu=S.cpu*.95+Math.min(ms,60)*.05},f(dt){if(dt>250)return;S.n++;S.sum+=dt;if(dt>21)S.slow++},
-    tick(now){if(!CELLS.go||document.hidden){S.t0=0;S.n=S.sum=S.slow=0;return}if(!S.t0){S.t0=now;S.last=now;S.n=S.sum=S.slow=0;return}if(now-S.t0<2500||now-S.last<1500||S.n<20)return;S.last=now;
+    tick(now){if(!CELLS.go||document.hidden||self.IDLE&&self.IDLE.on/* standing still runs at 30 fps on purpose */){S.t0=0;S.n=S.sum=S.slow=0;return}if(!S.t0){S.t0=now;S.last=now;S.n=S.sum=S.slow=0;return}if(now-S.t0<2500||now-S.last<1500||S.n<20)return;S.last=now;
       // this window of frames: mean time and share of frames that missed 60 fps (one hitch alone moves nothing)
       const A=ladder(),n=A.length-1,f=S.sum/S.n,sl=S.slow/S.n,cpuB=S.cpu>Math.max(10,f*.75);S.n=S.sum=S.slow=0;if(S.lv>n)S.lv=n;
       // a step up is on trial for a few seconds: undone if the stutter comes back, and the next try waits twice as long
