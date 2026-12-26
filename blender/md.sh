@@ -9,3 +9,4 @@ python3 blender/patch_act.py
 python3 blender/patch_wankhede.py
 python3 blender/patch_edge.py
 python3 blender/patch_smooth.py
+python3 blender/patch_tris.py
