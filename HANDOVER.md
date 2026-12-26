@@ -65,6 +65,13 @@ Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for 
 - Bugs fixed on the way: a possible crash on the first frame (a seated group with no speaker), a hero mesh the browser refused to draw into the shadow map every frame, and the sea-wall crows, which were never drawn on any device.
 - Not tried on a real phone or a Windows laptop yet: open the page with `?fps`.
 
+## Triangles (26 Dec, `blender/patch_tris.py`, runs last in `md.sh`)
+- The whole sea wall's tetrapods were drawn every frame, seen or not, in the picture and again in the near shadow map. Chunks out of view are now skipped. Same picture.
+- Roof start at noon, tier 2: 7.6 to 5.8 million triangles a frame. On an M4 the frame time did not change measurably; weaker graphics chips not measured.
+- Where the frame goes (M4, frame cap off, noon, 1440x900 window): about 18 ms at 2x pixels, 14 at 1.5x, 10.5 at 1x. Nearly all of it is drawing the city; the after-effects are about 1.3 ms. No single material stands out, and drawing front to back did not help. The next real gain is fewer pixels or cheaper surface shaders.
+- When comparing runs, fix the clock (`?t=12`): the near shadow pass is off at night, which changes everything.
+- Known gap: if one file fails to download, the loading screen stays up for good (no retry, no message).
+
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
 - Her fuller build and navy bikini.
