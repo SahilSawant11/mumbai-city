@@ -458,7 +458,13 @@ const QT=(()=>{const q=location.search,m=q.match(/[?&]q=([0-3])\b/);if(m)return+
   return t})();
 const MLOAD={n:0};{const M=THREE.DefaultLoadingManager,a=M.itemStart,b=M.itemEnd;M.itemStart=u=>{MLOAD.n++;a.call(M,u)};M.itemEnd=u=>{MLOAD.n--;b.call(M,u)}}
 const LITE=TOUCH||QT<2,SHR=LITE?1024:2048,NH=LITE?50:70;
-const gzBuf=u=>{const[a,b]=u.split('?'),raw=()=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()});if(typeof DecompressionStream==='undefined')return raw();return fetch(a+'.gz'+(b?'?'+b:'')).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(z=>{const v=new Uint8Array(z,0,2);return v[0]===31&&v[1]===139?new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():z}).catch(raw)};
+const RTRY=4,rWait=i=>new Promise(r=>setTimeout(r,500*2**i));let netBad=false;
+const netGet=async(u,read=r=>r.arrayBuffer())=>{for(let i=0;;i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),3e4);
+  try{const r=await fetch(u,{signal:ac.signal});clearTimeout(t);if(!r.ok){const e=Error(u+' '+r.status);e.st=r.status;throw e}return await read(r)}
+  catch(e){clearTimeout(t);const gone=e.st&&e.st<500&&e.st!==408&&e.st!==429;if(gone||i>=RTRY){if(!gone)e.net=true;throw e}await rWait(i)}}};
+const netImg=async u=>{for(let i=0;;i++){try{return await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=()=>no(Error('picture '+u));m.src=u})}catch(e){if(i>=RTRY)throw e;await rWait(i)}}};
+{const LD=THREE.ImageLoader.prototype.load;THREE.ImageLoader.prototype.load=function(u,ok,pr,er){if(/^(data|blob):/.test(u))return LD.call(this,u,ok,pr,er);let i=0;const go=()=>LD.call(this,u,ok,pr,e=>{if(i<RTRY)rWait(i++).then(go);else if(er)er(e)});return go()}}
+const gzBuf=u=>{const[a,b]=u.split('?'),raw=()=>netGet(u);if(typeof DecompressionStream==='undefined')return raw();return netGet(a+'.gz'+(b?'?'+b:'')).then(z=>{const v=new Uint8Array(z,0,2);return v[0]===31&&v[1]===139?new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():z}).catch(e=>{if(e&&e.net)throw e;return raw()})};
 // phones: once a picture is on the GPU, drop the decoded copy kept in page memory
 if(LITE){const LD=THREE.TextureLoader.prototype.load,DOT=document.createElement('canvas');DOT.width=DOT.height=1;
   THREE.TextureLoader.prototype.load=function(u,ok,pr,er){const t=LD.call(this,u,ok,pr,er);t.onUpdate=()=>{t.image=DOT;t.onUpdate=null};return t}}
@@ -705,13 +711,13 @@ dayTick(true);
 const along=(l,step,fn)=>{for(let i=0;i<l.length-2;i+=2){const ax=l[i],az=l[i+1],bx=l[i+2],bz=l[i+3],len=Math.hypot(bx-ax,bz-az);if(!len)continue;
   const n=Math.max(1,Math.round(len/step));for(let k=0;k<n;k++){const t=k/n;fn(ax+(bx-ax)*t,az+(bz-az)*t,(bx-ax)/len,(bz-az)/len)}}};
 
-const getJSON=async url=>{const r=await fetch(url);if(!r.ok)throw Error('Could not load the map data.');
+const getJSON=url=>netGet(url,async r=>{
   if(!r.body)return r.json();
   const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
   for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
-    msg.textContent=`Loading Marine Drive… ${(got/1e6).toFixed(1)}${tot?' of '+(tot/1e6).toFixed(1):''} MB`}
-  return JSON.parse(await new Blob(parts).text())};
-const getImg=url=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('Could not load the coastline.'));i.src=url});
+    if(!netBad)msg.textContent=`Loading Marine Drive… ${(got/1e6).toFixed(1)}${tot?' of '+(tot/1e6).toFixed(1):''} MB`}
+  return JSON.parse(await new Blob(parts).text())});
+const getImg=netImg;
 
 const details=[],PROPS={};let LM3={},walkMat=null,crowd=null;const XP=[];let bandra=null,colaba=null,cwDrop=null,boats=null,kit=null,world0=null;const PLAZA=[1449,5262,1449,5319,1487,5313,1496,5315,1521,5345,1529,5344,1540,5331.5,1550,5330.5,1562,5314,1568,5308,1543,5275,1566,5212,1530,5209.5,1513,5206,1499,5190,1480,5194,1498,5220,1475,5229,1464,5238];let termini=null,people=null,beach=null,bodyY=1e9;const extra=[];let trains=null,trainAt=null,trainNear=null,trainCall=null,stationBuild=null,stationAt={},treeLOD=null,streetLOD=null,cars=[],carPts=null,carLines=[],world=null,carBody=null,carCab=null,peds=null;
 const co=new THREE.Object3D(),SZ=[[1.55,.8,3.1,1.4,.6,1.9],[1.7,.8,4.3,1.3,.6,1.6],[2.6,2.7,10.9,0,0,0],[1.72,.8,4.45,1.4,.6,2.1],[1.5,.95,3.45,1.4,.75,2.6],[1.82,.7,4.6,1.4,.5,1.8],[1.75,.7,4.75,1.4,.55,2.2],[1.88,.72,4.52,1.3,.45,1.9],[1.98,1.0,5.6,1.6,.55,2.3],[1.94,1.18,4.62,1.75,.72,3.0]],VK=['Car','Taxi','Bus','Sedan','Suv','Coupe','Lux','Vayu','Shahi','Sahyadri'],VM=[],VH=[],VCAP=140,VHC=36,vN=[0,0,0,0,0,0,0,0,0,0],vH=[0,0,0,0,0,0,0,0,0,0],vc=new THREE.Color();
@@ -762,7 +768,7 @@ const CLP={idle:0,walk:1,sit:2,run:3,stroll:4,walkchat:5,walktext:6,walkphone:7,
 const PPK=Array.from({length:14},(_,i)=>'P'+i),PPF=PPK.map(k=>k+'Far'),PPM={},PPU={tV:{value:null},tF:{value:(()=>{const t=new THREE.DataTexture(new Int16Array(4),1,1,THREE.RGBAIntegerFormat,THREE.ShortType);t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t})()},uF0:{value:100000},tR:{value:null},nb:{value:1},uCl:{value:Array.from({length:26},()=>new THREE.Vector3(0,1,1))}};let PPD=null,PPJ=null;
 const FCL={fguard:[346,8,1.25],fwalk:[354,16,0],fpunch:[370,12,0],fhit:[382,10,0],fdown:[392,4,.6],getb:[396,30,0],getf:[426,40,0]};// getting up (blender/people_getup.py): clip, frames, seconds at full health; where the clip ends from the lying feet [x, z, turn]
 var CROWD_GETUP={ok:0,back:[23,30,2.6,.062,-.024,-.164],front:[24,40,3.4,.135,.528,-2.651]};
-const pplLoad=()=>Promise.all([fetch('assets/real/people/people.json?v=3').then(r=>r.json()),gzBuf('assets/real/people/people.bin?v=3'),gzBuf('assets/real/people/fight.bin?v=1').catch(()=>null),gzBuf('assets/real/people/getup.bin?v=1').catch(()=>null)]).then(([J,B,FB,GB])=>{if(FB&&GB){const u=new Uint8Array(FB.byteLength+GB.byteLength);u.set(new Uint8Array(FB));u.set(new Uint8Array(GB),FB.byteLength);FB=u.buffer;CROWD_GETUP.ok=1}{const f0=Math.floor(J.w*J.h/(J.nb*2));if(FB&&f0===FCL.fguard[0]){const f=new Int16Array(FB),h=Math.ceil(f.length/4/J.w),d=new Int16Array(J.w*h*4);d.set(f);const t=new THREE.DataTexture(d,J.w,h,THREE.RGBAIntegerFormat,THREE.ShortType);t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;PPU.tF.value=t;PPU.uF0.value=f0;RAG.frames={A:f,nb:J.nb,f0};J={...J,clips:{...J.clips,...FCL}}}else{const c=J.clips;J={...J,clips:{...c,fguard:c.idle,fwalk:c.walk,fpunch:c.talk,fhit:c.look,fdown:c.idle,getb:c.idle,getf:c.idle}}}if(!CROWD_GETUP.ok){const c=J.clips;J.clips={...c,getb:c.idle,getf:c.idle}}}PPJ=J;let o=0;const n=J.w*J.h*4,v=new Int16Array(B,0,n);o=n*2;
+const pplLoad=()=>Promise.all([netGet('assets/real/people/people.json?v=3',r=>r.json()),gzBuf('assets/real/people/people.bin?v=3'),gzBuf('assets/real/people/fight.bin?v=1').catch(()=>null),gzBuf('assets/real/people/getup.bin?v=1').catch(()=>null)]).then(([J,B,FB,GB])=>{if(FB&&GB){const u=new Uint8Array(FB.byteLength+GB.byteLength);u.set(new Uint8Array(FB));u.set(new Uint8Array(GB),FB.byteLength);FB=u.buffer;CROWD_GETUP.ok=1}{const f0=Math.floor(J.w*J.h/(J.nb*2));if(FB&&f0===FCL.fguard[0]){const f=new Int16Array(FB),h=Math.ceil(f.length/4/J.w),d=new Int16Array(J.w*h*4);d.set(f);const t=new THREE.DataTexture(d,J.w,h,THREE.RGBAIntegerFormat,THREE.ShortType);t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;PPU.tF.value=t;PPU.uF0.value=f0;RAG.frames={A:f,nb:J.nb,f0};J={...J,clips:{...J.clips,...FCL}}}else{const c=J.clips;J={...J,clips:{...c,fguard:c.idle,fwalk:c.walk,fpunch:c.talk,fhit:c.look,fdown:c.idle,getb:c.idle,getf:c.idle}}}if(!CROWD_GETUP.ok){const c=J.clips;J.clips={...c,getb:c.idle,getf:c.idle}}}PPJ=J;let o=0;const n=J.w*J.h*4,v=new Int16Array(B,0,n);o=n*2;
  const t=new THREE.DataTexture(v,J.w,J.h,THREE.RGBAIntegerFormat,THREE.ShortType);t.internalFormat='RGBA16I';t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;PPU.tV.value=t;PPU.nb.value=J.nb;Object.values(J.clips).forEach((c,i)=>PPU.uCl.value[i].set(c[0],c[1],c[2]));
  const rd=(T,k)=>{const a=new T(B.slice(o,o+J.nv*k*T.BYTES_PER_ELEMENT));o+=J.nv*k*T.BYTES_PER_ELEMENT;return a},rp=rd(Int16Array,3),uv=rd(Uint16Array,2),bi=rd(Uint16Array,4),nr=rd(Int8Array,4),bw=rd(Uint8Array,4),ix=new Uint16Array(B.slice(o));let io=0;
  J.parts.forEach(q=>{const g=new THREE.BufferGeometry(),P=new Float32Array(q.nv*3),cut=(A,k)=>A.slice(k*q.base,k*(q.base+q.nv));for(let i=0;i<P.length;i++)P[i]=rp[3*q.base+i]/32767*4;
@@ -1314,7 +1320,7 @@ const leafMt=k=>leafMt[k]||(leafMt[k]=new THREE.ShaderMaterial({uniforms:U,side:
  c+=lf*uSunCol*pow(max(dot(normalize(S+V),N),0.),22.)*.10*sh*ao;c=LIN(c);
  if(lf>.5){c+=d*uAmb*.045*mix(.5,1.,ao)+LIN(d)*vec3(1.,.62,.30)*smoothstep(.2,.9,uNight)*(.04+.13*vn(vW.xz*.09+3.))*mix(.5,1.,ao);c=mix(vec3(dot(c,vec3(.25,.65,.10))),c,.94);}
  gl_FragColor=vec4(c,1.+lf);}`}));
-const PLJ={g:null},plantLoad=()=>Promise.all([fetch('assets/real/plants.json').then(r=>r.json()),gzBuf('assets/real/plants.bin')]).then(x=>{PLJ.g=x});
+const PLJ={g:null},plantLoad=()=>Promise.all([netGet('assets/real/plants.json',r=>r.json()),gzBuf('assets/real/plants.bin')]).then(x=>{PLJ.g=x});
 const hedgeL=[];let leafInit=null,hedgeLOD=()=>{};
 {const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 class Geo {
@@ -2397,7 +2403,7 @@ uniform vec4 uRa[8],uRb[8];
    LO=false;
    // lanes: worn paving under everything in the block
    for(let x=BR[0];x<BR[2];x+=10)for(let z=BR[1];z<BR[3];z+=10){at(x,z);const g=dbAt(x+5,z+5);if(g===4||g===9)continue;flat([x,z,x,z+10,x+10,z+10,x+10,z],hgt(x+5,z+5)+.507,g===2?0:((x*7+z*3)/10|0)%5?0:1,9,[.62,.58,.60])}
-   const im=n=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='textures/'+n+(LITE?'-phone':'')+'.jpg?v=1'}),blank=new THREE.DataTexture2DArray(new Uint8Array([150,130,120,0]),1,1,1);blank.format=THREE.RGBAFormat;blank.needsUpdate=true;const tu={tA:{value:blank},tB:{value:blank},uReady:{value:0}};
+   const im=n=>netImg('textures/'+n+(LITE?'-phone':'')+'.jpg?v=1').catch(()=>null),blank=new THREE.DataTexture2DArray(new Uint8Array([150,130,120,0]),1,1,1);blank.format=THREE.RGBAFormat;blank.needsUpdate=true;const tu={tA:{value:blank},tB:{value:blank},uReady:{value:0}};
    const bMat=new THREE.ShaderMaterial({uniforms:{...U,...tu},side:THREE.DoubleSide,extensions:{derivatives:true},vertexShader:`attribute vec4 aT,aC,aE;varying vec3 vW,vN,vC,vE;varying vec2 vQ;varying vec4 vT;void main(){vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;vN=normal;vC=aC.rgb*.01;vE=aE.xyz*.01;vQ=uv;vT=vec4(aT.xy,aT.z*.01,0.);gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:`precision highp sampler2DArray;uniform sampler2DArray tA,tB;uniform vec3 uSun,uSunCol,uAmb,uFog,uZen,uHor;uniform float uNight,uFogD,uT,uReady;varying vec3 vW,vN,vC,vE;varying vec2 vQ;varying vec4 vT;${FOG}${NOISE}${SKYB}${SHF}
     float softS(vec3 w,vec2 jt){vec3 q=(uSM*vec4(w,1.)).xyz*.5+.5;if(q.x<.02||q.x>.98||q.y<.02||q.y>.98)return 1.;q.xy+=jt/${SHR}.;float s=0.;for(int i=0;i<${LITE?8:16};i++){float a=float(i)*2.39996,r=sqrt(float(i)+.5)*${LITE?'1.2':'.85'};vec2 p=q.xy*${SHR}.+vec2(cos(a),sin(a))*r-.5,f=fract(p);vec2 b=(floor(p)+.5)/${SHR}.;float x0=mix(step(q.z-.0007,texture2D(uSh,b).x),step(q.z-.0007,texture2D(uSh,b+vec2(1.,0.)/${SHR}.).x),f.x);s+=x0;}s/=${LITE?8:16}.;return mix(s,1.,smoothstep(.42,.48,max(abs(q.x-.5),abs(q.y-.5))));}
@@ -6027,11 +6033,11 @@ const WARM=async()=>{const gl=ren.getContext(),AU=gl.ACTIVE_UNIFORMS,PX=gl.getEx
     if(!(++i%6))await settle()}
   ren.setRenderTarget(null);await settle();
   console.log('Warm-up:',L.length,'shaders',Math.round(t1-t0),'ms,',T.size,'pictures',Math.round(t2-t1),'ms,',one.size,'first draws',Math.round(performance.now()-t2),'ms',PX?'':'(one at a time)')};
-const getGLB=u=>(/\.glb\b/.test(u)?gzBuf(u):fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()})).then(b=>new Promise((ok,no)=>new THREE.GLTFLoader().parse(b,'',ok,no)));
+const getGLB=u=>(/\.glb\b/.test(u)?gzBuf(u):netGet(u)).then(b=>new Promise((ok,no)=>new THREE.GLTFLoader().parse(b,'',ok,no)));
 Promise.all([getJSON('data/md.json?v=2'),getImg('data/land.png?v=3'),getGLB('assets/real/hero/hero.glb?v=2'),getGLB('assets/real/veh/vehicles.glb?v=1'),Promise.all([pplLoad(),plantLoad(),getGLB('assets/real/prop/props.glb?v=1').then(g=>g.scene.children.forEach(o=>{if(o.geometry)PROPS[o.name]=o.geometry}))]),getGLB('models/street.gltf.json?v=8'),getGLB('models/roof.gltf.json?v=8'),getJSON('models/md-landmarks.json?v=4'),getJSON('data/shops-core.json?v=1')]).then(([C,img,HG,VG,PG,SG,RG,LJ,SJ])=>{LM3=LJ;SHOPS=SJ;
   msg.textContent='Building the city…';
   setTimeout(async()=>{try{heroLoad(HG);vehLoad(VG);await BREATH();streetLoad(SG);streetLoad(RG);await BREATH();leafInit();await BREATH();streetKit();await BREATH();await build(C,img);BUILT();await BREATH();scene.traverse(m=>{if(m.isInstancedMesh&&m.material.ppl&&!m.instanceColor)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3)});slim();perfCull();await BREATH();try{await WARM()}catch(e){console.warn('shader warm-up',e)}CELLS.go=true;await new Promise(r=>{const t=setTimeout(r,1500);requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(t);r()})))});msg.remove();if(location.hash==='#walk')enterWalk()}catch(e){msg.textContent='Could not build the city: '+e.message}},30)})
-  .catch(e=>{msg.textContent=e.message});
+  .catch(e=>{netBad=true;console.error(e);msg.textContent='Could not download the city. Check your connection, then reload the page.'});
 }</script>
 <script>
 // ---- the controls card (blender/real_tut.js, added by blender/patch_tut.py): everything a new player needs, on one card.
