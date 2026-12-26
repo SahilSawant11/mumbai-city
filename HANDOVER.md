@@ -75,6 +75,11 @@ Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for 
 - One failed file used to leave the loading screen spinning for good. Every file is now tried up to five times (7.5 s of waits in all), pictures too; if it still fails, the loading wall says "Could not download the city. Check your connection, then reload the page."
 - Tested with a server that drops connections: every file dropped four times still loads (18 s), one dead file shows the message, one dead texture does not stop the game.
 
+## Surface shaders (26 Dec, `blender/patch_shade.py`, runs last in `md.sh`)
+- Walls, sea, road, far city and landmarks skip work whose result is multiplied by zero. Same picture: a frozen frame drawn both ways matched on every pixel (roof, looking left, street; noon and night on High, noon and 7 pm on Medium, noon on Low).
+- Worth about 1% of the city's draw time on an M4. Weaker graphics chips not measured.
+- Where the city's draw time goes at the 1.5x cap (M4, 6 pm, roof): 9 ms, of which about 6 is the same at any resolution (geometry and setup). Flat grey surfaces would only save 3.4 ms, so shaders are not the next target. Geometry is, street view: walls 1.1 ms, trees 0.6, cars 0.5, tetrapods 0.4.
+
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
 - Her fuller build and navy bikini.
