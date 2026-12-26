@@ -70,7 +70,10 @@ Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for 
 - Roof start at noon, tier 2: 7.6 to 5.8 million triangles a frame. On an M4 the frame time did not change measurably; weaker graphics chips not measured.
 - Where the frame goes (M4, frame cap off, noon, 1440x900 window): about 18 ms at 2x pixels, 14 at 1.5x, 10.5 at 1x. Nearly all of it is drawing the city; the after-effects are about 1.3 ms. No single material stands out, and drawing front to back did not help. The next real gain is fewer pixels or cheaper surface shaders.
 - When comparing runs, fix the clock (`?t=12`): the near shadow pass is off at night, which changes everything.
-- Known gap: if one file fails to download, the loading screen stays up for good (no retry, no message).
+
+## Dropped downloads (26 Dec, `blender/patch_retry.py`, runs last in `md.sh`)
+- One failed file used to leave the loading screen spinning for good. Every file is now tried up to five times (7.5 s of waits in all), pictures too; if it still fails, the loading wall says "Could not download the city. Check your connection, then reload the page."
+- Tested with a server that drops connections: every file dropped four times still loads (18 s), one dead file shows the message, one dead texture does not stop the game.
 
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
