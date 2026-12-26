@@ -95,6 +95,12 @@ Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for 
 - Stars (reflected in the sea at night) now use a sin-free hash.
 - Automatic quality thins crowd and traffic sooner when the processor is the limit (script over half the frame and over 12 ms).
 
+## Phone triangle budget, sea crests (26 Dec, `blender/patch_phone.py`, runs last in `md.sh`; phones / light build only)
+- Second Android (Adreno 618): 8 to 18 fps, 3 to 5.7 M triangles. The city was built in Node with three.js (harness kept outside the repo) to count triangles per object from a phone at street level. Picture only, before shadows: promenade 4.20 M to 3.35 M, Nariman Point 3.49 M to 2.12 M, Churchgate 4.10 M to 3.36 M; draws up by 16 to 36 (smaller map squares).
+- What looks different on phones: detailed rain and gulmohar trees to 140 m (was 230), denser ones to 45 m (was 70), never the 99,000-triangle closest version; round tree tops 80 triangles (was 180) and their far shape from 200 m. Far parked cars, scooters, bikes, carts and benches to just over half the distance, half as many. Pigeons and crows simpler unless one is within ~11 m. Median hedges to 80 m (was 130), leafy close up to 18 m. Small repeated things in 600 m map squares.
+- Sea crests: softer swell shading on phones that fades sooner; on every device the sea gets a third of the comic colour banding.
+- Computers keep everything as before (apart from the sea banding).
+
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
 - Her fuller build and navy bikini.
