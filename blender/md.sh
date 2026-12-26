@@ -11,3 +11,4 @@ python3 blender/patch_edge.py
 python3 blender/patch_smooth.py
 python3 blender/patch_tris.py
 python3 blender/patch_retry.py
+python3 blender/patch_shade.py
