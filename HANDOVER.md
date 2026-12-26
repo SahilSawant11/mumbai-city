@@ -56,6 +56,15 @@ Nothing open on GitHub as of 24 Dec, 10:50 PM IST. Everything from tonight (PRs 
 - Flags: `?q=0..3` forces a tier, `?low`, `?lite` (medium), `?high` (ultra). `?fps` shows tier, step, resolution, glow and crowd share.
 - Not measured on a real GPU yet (the cloud machine has none): check `?fps` on the Windows laptop, a Mac, an iPhone and an Android.
 
+## Smooth loading and lighter frames (25 Dec, `blender/patch_smooth.py`, runs last in `md.sh`)
+Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for a phone or an ordinary laptop. Same picture before and after.
+- Longest freeze while loading: 7.9 s to 1.8 s (phone build), 9.5 s to 1.9 s (full build). Total loading time is about the same on a repeat visit, and about 2.5 s shorter on a first one (M4: 9.6 s to about 7 s): shaders now compile side by side.
+- Every shader, picture and material is used once under the loading screen, so pressing Play no longer hitches (151 ms to 18 ms on the M4) and the automatic quality no longer drops because of loading.
+- three.js r128 is served from `assets/lib/three-r128-fast.js` (made by `blender/three_fast.py`) with one fix: instanced batches kept rebuilding their vertex layout, 3,300 calls a frame, now about 700.
+- Leaves: one ground look-up each per frame instead of up to four (eight on slow devices).
+- Bugs fixed on the way: a possible crash on the first frame (a seated group with no speaker), a hero mesh the browser refused to draw into the shadow map every frame, and the sea-wall crows, which were never drawn on any device.
+- Not tried on a real phone or a Windows laptop yet: open the page with `?fps`.
+
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
 - Her fuller build and navy bikini.

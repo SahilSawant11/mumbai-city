@@ -62,7 +62,7 @@ r"""    // ---- living roadside (blender/patch_road.py): crows on the sea wall, 
     const nearSeg=(d0,d1)=>{const c=hero.position;let j=0,b=1e18;for(let k=0;k<PI2.length;k++){const p=WL[PI2[k]],d=(p.x-c.x)**2+(p.z-c.z)**2;if(d<b){b=d;j=k}}const o=Math.round((d0+Math.random()*(d1-d0))/segL)*(Math.random()<.5?-1:1);return PI2[Math.max(0,Math.min(PI2.length-1,j+o))]};
     const perch=(d0,d1,hid)=>{const c=hero.position;if(PI2.length)for(let k=0;k<14;k++){const i=nearSeg(d0,d1),[x,z]=wallAt(i,Math.random(),-.8+Math.random()*1.9),d=Math.hypot(x-c.x,z-c.z);if(d>d0&&d<d1&&(!hid||lifeOut(x,z,70)))return{i,x,z}}return null};
     const KC=new THREE.InstancedMesh(PROPS.Pigeon,bm('Pigeon',3),RD.c),KF=new THREE.InstancedMesh(PROPS.Crow,bm('Crow',1),RD.c),CW=[];
-    [KC,KF].forEach(m=>{m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.userData.noCast=true;m.count=0;scene.add(m);details.push(m);m.setColorAt(0,cc.setRGB(1,1,1))});
+    [KC,KF].forEach(m=>{m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.userData.noCast=true;scene.add(m);details.push(m);m.setColorAt(0,cc.setRGB(1,1,1));m.count=0});
     for(let k=0;k<RD.c;k++)CW.push({s:2,i:0,x:0,y:0,z:0,a:0,t:0,u:1,m:0,vx:0,vy:0,vz:0,tx:0,tz:0,d:0,ft:0,roost:false});
     const crowTick=(dt,c,h,spd)=>{const n=Math.round(RD.c*crowsOut(h)),sc=spd>5?9:4.5;let a=0,b=0;
       CW.forEach((w,k)=>{const want=k<n;
