@@ -15,3 +15,4 @@ python3 blender/patch_shade.py
 python3 blender/patch_peak.py
 python3 blender/patch_geo.py
 python3 blender/patch_phone.py
+python3 blender/patch_weak.py

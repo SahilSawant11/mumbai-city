@@ -101,6 +101,15 @@ Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for 
 - Sea crests: softer swell shading on phones that fades sooner; on every device the sea gets a third of the comic colour banding.
 - Computers keep everything as before (apart from the sea banding).
 
+## Close-up detail only close by, less per-frame busywork (26 Dec, `blender/patch_weak.py`, runs last in `md.sh`; light build only)
+- The light build is every phone plus computers on the low tiers (`LITE=TOUCH||QT<2`). High-tier computers are unchanged.
+- Full-detail versions only close by: Marine Drive building fronts within 55-62 m (was 95-105), traffic 20 m (38), parked and Marine Drive cars 18-22 m (34-45), scooters/bikes/carts/benches 15 m (26), stalls and props 28 m (48), promenade palms 30 m (70), denser trees 22 m (45).
+- Promenade hedges: coarser leafy box, 400 leaf tufts (was 900), plain hedge from 40 m. Tetrapods: plain from 60 m with four-sided legs, and out of both shadow maps (the LOD wrapper had made them cast).
+- Small repeated boxes (AC units, window boxes, slabs) are cut into map squares on the light build too (threshold 40k triangles a batch, was 100k): 426 squares from 8 batches.
+- Wind physics: 120 leaves (340), 10 footballs (26), 200 dust specks (420); a leaf re-reads the ground after moving 25 cm, a pigeon after 30 cm.
+- Measured in the Node harness (phone, 5 pm): main picture 3.52M to 3.08M triangles on the promenade, 2.26M to 1.93M at Nariman Point, 3.43M to 2.85M at Churchgate; close-up shadow pass 1.10M to 0.74M; game script per frame 6.3 to 3.2 ms (desktop CPU, rendering stubbed).
+- Harness tip: pass the time as `QS='?t=17'` (with the `?`), or shadows switch off when the fast day cycle reaches night.
+
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
 - Her fuller build and navy bikini.
