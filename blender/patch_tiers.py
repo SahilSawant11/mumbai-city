@@ -52,7 +52,7 @@ R("console.log('Quality:',LOWQ?'weak-phone mode':LITE?'phone':'full');",
   "console.log('Quality: tier',QT,['low','medium','high','ultra'][QT],LOWQ?'(weak mode)':'',LITE?'light build':'full build','|',GPUN||'phone');")
 # pixel ratio cap per tier; the governor scales below it
 R("ren.setPixelRatio(LOWQ?1:LITE?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,2));",
-  "const PRC=LOWQ?1:TOUCH?(QT>2?2:1.5):[1,1,1.75,2][QT],PR0f=()=>Math.min(devicePixelRatio||1,PRC);ren.setPixelRatio(PR0f());")
+  "const PRC=LOWQ?1:TOUCH?(QT>2?2:1.5):[1,1,1.5,2][QT],PR0f=()=>Math.min(devicePixelRatio||1,PRC);ren.setPixelRatio(PR0f());")
 R("if(LOWQ){LIFE.p*=.6;LIFE.w*=.6;LIFE.c*=.6;LIFE.jog*=.6}",
   "{const k=(LOWQ?.6:1)*(self.QLIFE||1);LIFE.p*=k;LIFE.w*=k;LIFE.c*=k;LIFE.jog*=k}")
 R("const fSkip=()=>LITE&&performance.now()-lastT<","const fSkip=()=>(LITE||QT<3)&&performance.now()-lastT<")
