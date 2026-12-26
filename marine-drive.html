@@ -560,6 +560,7 @@ uniform float uDay;
 #define UMORN
 uniform float uMorn;
 #endif
+float hq3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 vec3 skyB(vec3 d,vec3 sun,float n){float y=max(d.y,0.),w=pow(max(dot(normalize(d.xz+1e-5),normalize(sun.xz)),0.),1.6);
 vec3 lo=mix(vec3(1.00,.54,.62),vec3(1.42,.78,.44),w),mi=mix(vec3(.76,.48,.64),vec3(1.12,.56,.52),w),hi=mix(vec3(.48,.40,.68),vec3(.60,.42,.66),w*.8),tp=vec3(.22,.23,.46);
 lo=mix(lo,mix(vec3(1.12,.80,.76),vec3(1.38,.88,.62),w),uMorn);mi=mix(mi,mix(vec3(.82,.68,.82),vec3(1.06,.76,.72),w),uMorn);hi=mix(hi,vec3(.56,.56,.80),uMorn);tp=mix(tp,vec3(.32,.38,.66),uMorn);
@@ -584,7 +585,7 @@ vec3 dy=mix(c,mix(c,vec3(1.02,1.02,1.),.75),m*.8),nc=c+vec3(.10,.08,.16)*cv;
 c=mix(c,mix(mix(dsk,dy,uDay),nc,smoothstep(.05,1.,uNight)),uPOn);
 float sd=smoothstep(.9972,.9977,s);c+=dk*(mix(vec3(1.3,.6,.4)*.45,vec3(.30,.26,.18)*.7,uDay)*pow(s,12.)+mix(vec3(1.5,.9,.55),vec3(1.2,1.1,.9),uDay)*pow(s,60.)*.6+vec3(1.6,.95,.45)*pow(s,300.)*.8);
 c=mix(c,mix(vec3(3.,2.6,1.9),vec3(3.2,3.,2.6),uDay),sd*dk*(1.-cv*.8));
-vec3 q=floor(d*400.);c+=step(.9982,fract(sin(dot(q,vec3(12.9,78.2,37.7)))*43758.5))*smoothstep(.35,1.,uNight)*smoothstep(.05,.3,y)*(1.-cv)*.9;
+vec3 q=floor(d*400.);c+=step(.9982,hq3(q))*smoothstep(.35,1.,uNight)*smoothstep(.05,.3,y)*(1.-cv)*.9;
 float mo=max(dot(d,normalize(vec3(.62,.32,.2))),0.);c+=(vec3(.95,.93,1.)*(smoothstep(.9993,.9995,mo)*1.7+pow(mo,80.)*.16)+vec3(.50,.45,.75)*pow(mo,12.)*.08)*smoothstep(.3,.9,uNight);
 c=pow(max(c,vec3(0.)),vec3(2.2));
 gl_FragColor=vec4(c,1.);}`}));
@@ -635,7 +636,7 @@ for(int i=0;i<8;i++){float an=float(i)*.7854+.4,r=mod(float(i),2.)<.5?5.:11.;sh=
  fm+=smoothstep(.8,1.,hn)*smoothstep(.55,1.,uWnd.z)*smoothstep(.55,.8,m2)*fd*.8;
  vec3 fc=uAmb*.95+uSunCol*.55*clamp(uSun.y*2.+.15,0.,1.)+vec3(1.,.62,.28)*.06*uNight;c=mix(c,fc,clamp(fm,0.,1.)*.88*(1.-.75*mdK(vW.xz)));}c*=1.-.18*mdK(vW.xz);
 #endif
-gl_FragColor=vec4(LIN(c),1.);}`;
+gl_FragColor=vec4(LIN(c),2.);}`;
 const seaBig=new THREE.Mesh(new THREE.PlaneGeometry(120000,120000,40,40).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:U,vertexShader:VS,fragmentShader:SEAF}));
 seaBig.userData.noCast=true;scene.add(seaBig);
 // the wave patch: a grid packed tight near the middle (about 0.3 m) and loose at the edge, where the swell has died away
@@ -5949,7 +5950,7 @@ const QG=(()=>{const FL=TOUCH?.75:[.5,.6,.7,.8][QT],S={lv:0,t0:0,last:0,hold:0,w
   const K={get lv(){return S.lv},cpu(ms){S.cpu=S.cpu*.95+Math.min(ms,60)*.05},f(dt){if(dt>250)return;S.n++;S.sum+=dt;if(dt>21)S.slow++},
     tick(now){if(!CELLS.go||document.hidden||self.IDLE&&self.IDLE.on/* standing still runs at 30 fps on purpose */){S.t0=0;S.n=S.sum=S.slow=0;return}if(!S.t0){S.t0=now;S.last=now;S.n=S.sum=S.slow=0;return}if(now-S.t0<2500||now-S.last<1500||S.n<20)return;S.last=now;
       // this window of frames: mean time and share of frames that missed 60 fps (one hitch alone moves nothing)
-      const A=ladder(),n=A.length-1,f=S.sum/S.n,sl=S.slow/S.n,cpuB=S.cpu>Math.max(10,f*.75);S.n=S.sum=S.slow=0;if(S.lv>n)S.lv=n;
+      const A=ladder(),n=A.length-1,f=S.sum/S.n,sl=S.slow/S.n,cpuB=S.cpu>Math.max(12,f*.5);S.n=S.sum=S.slow=0;if(S.lv>n)S.lv=n;
       // a step up is on trial for a few seconds: undone if the stutter comes back, and the next try waits twice as long
       if(S.probe){if(f>17.9&&sl>.08||f>19){if(S.probe.life)self.QLIFE=S.probe.life;else{S.lv=S.probe.lv;apply(A)}S.wait=Math.min(S.wait*2,3e5);S.hold=now+S.wait;S.probe=null;return}if(now-S.probe.t<4500)return;S.probe=null;S.wait=15e3}
       if(f>18.3&&sl>.12||f>21){if(cpuB&&self.QLIFE>.55){self.QLIFE=Math.max(.5,self.QLIFE-.15);S.hold=now+S.wait;return}
@@ -5975,6 +5976,29 @@ ren.setAnimationLoop(()=>{if(!CELLS.go||fSkip())return;const dt=Math.min(clk.get
 
 let SHOPS=[],SHOPSET=[];const slim=()=>{scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry||!o.geometry.attributes.position)return;const g=o.geometry,p=g.attributes.position;if(p.count<3000||p.isInterleavedBufferAttribute)return;
   if(!g.boundingSphere)g.computeBoundingSphere();const drop=function(){this.array=new this.array.constructor(0)};for(const k in g.attributes){const a=g.attributes[k];if(a.usage===THREE.StaticDrawUsage&&!a.isInstancedBufferAttribute)a.onUpload(drop)}if(g.index&&p.count>3000)g.index.onUpload(drop)})};
+// big single meshes cut into map tiles, so the parts out of view are skipped (blender/patch_geo.py). ?whole turns it off.
+const TILES=(()=>{const L=[];
+  const cut=o=>{const g=o.geometry,I=g.index,P=g.attributes.position;if(!I||!P||P.isInterleavedBufferAttribute)return 0;const n=I.count/3|0,A=I.array,Q=P.array;
+    let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<P.count;i++){const x=Q[i*3],z=Q[i*3+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+    const sz=Math.max(300,Math.sqrt(Math.max(1,(x1-x0)*(z1-z0))/24)),nx=Math.max(1,Math.ceil((x1-x0)/sz)),H=new Map();
+    for(let t=0;t<n;t++){const a=A[t*3]*3,b=A[t*3+1]*3,c=A[t*3+2]*3,k=Math.min(nx-1,Math.floor(((Q[a]+Q[b]+Q[c])/3-x0)/sz))+nx*Math.floor(((Q[a+2]+Q[b+2]+Q[c+2])/3-z0)/sz);let q=H.get(k);if(!q)H.set(k,q=[]);q.push(t)}
+    if(H.size<3)return 0;const e={o,g,I,P,C:[],dr:g.drawRange.count};
+    for(const T of H.values()){const ix=new(P.count>65535?Uint32Array:Uint16Array)(T.length*3);let a=1e9,b=1e9,c=1e9,d=-1e9,f=-1e9,h=-1e9;
+      for(let j=0;j<T.length;j++)for(let k=0;k<3;k++){const v=A[T[j]*3+k],p=v*3;ix[j*3+k]=v;if(Q[p]<a)a=Q[p];if(Q[p]>d)d=Q[p];if(Q[p+1]<b)b=Q[p+1];if(Q[p+1]>f)f=Q[p+1];if(Q[p+2]<c)c=Q[p+2];if(Q[p+2]>h)h=Q[p+2]}
+      const tg=new THREE.BufferGeometry();for(const k in g.attributes)tg.setAttribute(k,g.attributes[k]);tg.setIndex(new THREE.BufferAttribute(ix,1));
+      tg.boundingSphere=new THREE.Sphere(new THREE.Vector3((a+d)/2,(b+f)/2,(c+h)/2),Math.hypot(d-a,f-b,h-c)/2+40);
+      const m=new THREE.Mesh(tg,o.material);m.renderOrder=o.renderOrder;m.frustumCulled=true;m.matrixAutoUpdate=false;m.userData.tile=1;o.add(m);e.C.push(m)}
+    o.layers.set(31);o.updateMatrixWorld(true);L.push(e);return H.size};
+  const init=()=>{if(/[?&]whole\b/.test(location.search))return;let a=0,b=0;
+    for(const o of scene.children.slice()){if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.userData.tile||Array.isArray(o.material)||o.hasOwnProperty('onBeforeRender'))continue;const g=o.geometry;
+      if(!g||!g.index||g.groups.length||g.morphAttributes&&Object.keys(g.morphAttributes).length||g.drawRange.start||g.drawRange.count!==Infinity&&g.drawRange.count<g.index.count)continue;
+      if(g.index.count/3<50000)continue;if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere.radius<600)continue;
+      const vs=o.material&&o.material.vertexShader||'';if(/uSeaC|cameraPosition/.test(vs))continue;const k=cut(o);if(k){a++;b+=k}}
+    console.log('City tiles:',b,'from',a,'meshes')};
+  // the parent changed what it draws: drop the tiles and draw it whole again
+  const step=()=>{for(let i=L.length;i--;){const e=L[i],o=e.o;if(o.geometry!==e.g||e.g.index!==e.I||e.g.attributes.position!==e.P||e.g.drawRange.count!==e.dr||Array.isArray(o.material)){for(const m of e.C){o.remove(m);m.geometry.dispose()}o.layers.set(0);L.splice(i,1);continue}
+    for(const m of e.C)if(m.material!==o.material){m.material=o.material}}};
+  return{init,step,L}})();
 const CELLS=(()=>{const L=[],B=[],m4=new THREE.Matrix4(),v=new THREE.Vector3(),V=[],fru=new THREE.Frustum(),sp=new THREE.Sphere();let fr=0;
   const share=(g,far)=>{const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);if(g.index)o.setIndex(g.index);o.boundingSphere=far||new THREE.Sphere();return o};
   // copy places and colours from the source, and find how far the square reaches
@@ -5994,7 +6018,7 @@ const CELLS=(()=>{const L=[],B=[],m4=new THREE.Matrix4(),v=new THREE.Vector3(),V
       if(Object.values(g.attributes).some(q=>q.isInstancedBufferAttribute||q.isInterleavedBufferAttribute))continue;const t=(g.index?g.index.count:g.attributes.position.count)/3;if(t*o.count<1e5&&!g.userData.far)continue;/* small batches cost less whole than as many draws */
       const k=cut(o,t>1000?180:t>100?700:1200,g.userData.far);if(k){a++;b+=k}}
     console.log('Map squares:',b,'from',a,'batches')};
-  let on=false;const step=()=>{if(!on){if(!K.go)return;on=true;init()}/* on the first frame of the built city: the trees are only placed by then */const c=cam.position;
+  let on=false;const step=()=>{if(!on){if(!K.go)return;on=true;init();try{TILES.init()}catch(e){console.warn('city tiles',e)}}TILES.step();/* on the first frame of the built city: the trees are only placed by then */const c=cam.position;
     const KD=Math.max(200,(typeof rtS!=='undefined'?rtS.height:innerHeight)/(2*Math.tan(cam.fov*Math.PI/360)));
     for(let i=L.length;i--;){const e=L[i],o=e.src;if(o.count!==e.n){for(const q of e.C){o.remove(q.m);q.g.dispose();if(q.f)q.f.dispose()}o.layers.set(0);L.splice(i,1);continue}
       const w=o.instanceMatrix.version,u=o.instanceColor?o.instanceColor.version:0;if(w!==e.v||u!==e.cv){e.v=w;e.cv=u;for(const q of e.C)fill(e,q)}

@@ -88,6 +88,13 @@ Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for 
 - The big sun shadow map (whole city from the sun) was redrawn in one frame every ~1.5 s, on each small sun move and every 20 m: a regular stutter on slower devices. It is now drawn over 4 frames into a spare map, heaviest pieces spread evenly, and swapped in when complete (`FAR` in the page). Same shadows, up to 4 frames later.
 - Not seen on a real Android yet: check the sea at dusk and with `?fps`.
 
+## City tiles, sea ink, stars (26 Dec, `blender/patch_geo.py`, runs last in `md.sh`)
+- Sahil's Android (Mali-G68, 26 Dec, live main after PR 72): 28 fps, 5.1 M triangles, 445 draws, script 19.5 ms, already at the lowest resolution step, so triangles and the processor were the limit, not pixels. (It showed tier 2 because Graphics was set to High in the pause menu; phones still get the light build.)
+- Big single meshes (all buildings in one mesh, Art Deco kit, roads, landmark blocks) were drawn whole in the picture and in both shadow maps. Each is now cut into ~24 map tiles sharing the vertex data, and only tiles in view are drawn. Tested on a city-sized mesh: every triangle in exactly one tile, a ground-level view draws ~56% of it, the near shadow map 4 tiles of 28. If the parent's geometry is replaced the tiles are dropped and it draws whole again. `?whole` turns tiles off.
+- Sea lines: the comic ink (found from depth) outlined the creases between rows of the near wave patch, whose rows get metres wide at its edge (72 rows on phones). The sea now opts out of ink (alpha 2 in the HDR picture). Needs the half-float picture, which Chrome on recent phones has.
+- Stars (reflected in the sea at night) now use a sin-free hash.
+- Automatic quality thins crowd and traffic sooner when the processor is the limit (script over half the frame and over 12 ms).
+
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
 - Her fuller build and navy bikini.
