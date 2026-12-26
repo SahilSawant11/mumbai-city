@@ -81,6 +81,12 @@ Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for 
 - Worth about 1% of the city's draw time on an M4. Weaker graphics chips not measured.
 - Where the city's draw time goes at the 1.5x cap (M4, 6 pm, roof): 9 ms, of which about 6 is the same at any resolution (geometry and setup). Flat grey surfaces would only save 3.4 ms, so shaders are not the next target. Geometry is, street view: walls 1.1 ms, trees 0.6, cars 0.5, tetrapods 0.4.
 
+## Sea stripes on phones, sub-pixel squares (26 Dec, `blender/patch_peak.py`, runs last in `md.sh`)
+- Horizontal stripes on the sea on Android: the shaders' noise used `fract(sin(x)*43758.5)` with x in the hundreds of thousands out on the water, and many phone GPUs compute sin() of big numbers roughly, so rows of noise repeat. Now a sin-free hash (Hoskins hash12), a little cheaper too. Same kind of noise; the exact random pattern differs.
+- The far sea was one 120 km quad (two triangles); now a 40 x 40 grid so its world position interpolates cleanly on phones.
+- Map squares of repeated things are skipped when their biggest piece would be under 2 px tall at the current resolution.
+- Not seen on a real Android yet: check the sea at dusk and with `?fps`.
+
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
 - Her fuller build and navy bikini.
