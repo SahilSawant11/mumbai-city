@@ -5814,8 +5814,23 @@ const shRender=(cm,rt,M,half,c,small)=>{const t=2*half/SHR;
   const cms=scene.children.filter(o=>o.userData.cm);for(const m of cms){m.scale.setScalar(.01);m.updateMatrixWorld()}
   scene.overrideMaterial=dMat;ren.setRenderTarget(rt);if(small)CELLS.view(cm);ren.render(scene,cm);if(small)CELLS.full();for(const m of cms){m.scale.setScalar(1);m.updateMatrixWorld()}scene.overrideMaterial=null;for(const o of hid)o.visible=true;if(small){const ac=ren.autoClear;ren.autoClear=false;for(const o of pl)if(o.visible&&o.count){const m=o.material;o.material=pplDep();ren.render(o,cm);o.material=m}ren.autoClear=ac}
   if(small&&walk.on&&HA.meshes.length){const ms=HA.meshes.map(m=>m.material),ac=ren.autoClear;HA.meshes.forEach(m=>{m.material=dMatS});const no=[];hero.traverseVisible(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)){const l=ren.properties.get(o.material).uniformsList;if(l&&l.some(u=>u.id==='uSh'||u.id==='uSh2'))no.push(o)}});for(const o of no)o.visible=false;ren.autoClear=false;ren.render(hero,cm);ren.autoClear=ac;for(const o of no)o.visible=true;HA.meshes.forEach((m,i)=>{m.material=ms[i]})}if(small&&NET)NET.shadow(cm);};
+// the big sun shadow map, drawn over 4 frames into a spare map and swapped in when complete (blender/patch_peak.py)
+const FAR=(()=>{const B=new THREE.WebGLRenderTarget(SHR,SHR,{depthBuffer:true,depthTexture:new THREE.DepthTexture(SHR,SHR,THREE.UnsignedIntType)}),M=new THREE.Matrix4(),W=new WeakMap(),v=new THREE.Vector3(),F={on:false,k:0,K:1,G:null,front:sRT,back:B,first:true};
+  const tc=o=>{let n=W.get(o);if(n!=null)return n;n=0;o.traverse(m=>{const g=m.geometry;if(g&&g.attributes&&g.attributes.position)n+=((g.index?g.index.count:g.attributes.position.count)/3)*(m.isInstancedMesh?Math.max(1,m.count):1)});W.set(o,n=Math.max(n,1));return n};
+  const skip=o=>o.isPoints||o.userData.noCast||o===hero||(o.material&&o.material.ppl);
+  F.start=(half,c)=>{const cm=sCam,t=2*half/SHR;cm.position.set(0,0,0).addScaledVector(U.uSun.value,cm.userData.D||2000);cm.lookAt(0,0,0);cm.updateMatrixWorld();v.set(c.x,0,c.z).applyMatrix4(cm.matrixWorldInverse);v.x=Math.round(v.x/t)*t;v.y=Math.round(v.y/t)*t;v.z=0;
+    v.applyMatrix4(cm.matrixWorld);cm.position.copy(v);cm.updateMatrixWorld();M.multiplyMatrices(cm.projectionMatrix,cm.matrixWorldInverse);
+    const K=F.first?1:4,bins=[];for(let i=0;i<K;i++)bins.push({n:0,s:new Set()});
+    for(const[n,o]of scene.children.filter(o=>o.visible&&!skip(o)).map(o=>[tc(o),o]).sort((a,b)=>b[0]-a[0])){let b=bins[0];for(const q of bins)if(q.n<b.n)b=q;b.n+=n;b.s.add(o)}
+    F.G=bins;F.K=K;F.k=0;F.on=true;F.first=false};
+  F.step=()=>{if(!F.on)return;const G=F.G[F.k].s,hid=[],cms=[];for(const o of scene.children)if(o.visible&&!G.has(o)){o.visible=false;hid.push(o)}
+    for(const o of G)if(o.userData.cm){o.scale.setScalar(.01);o.updateMatrixWorld();cms.push(o)}
+    const ac=ren.autoClear;ren.autoClear=F.k===0;scene.overrideMaterial=dMat;ren.setRenderTarget(F.back);ren.render(scene,sCam);scene.overrideMaterial=null;ren.autoClear=ac;
+    for(const o of cms){o.scale.setScalar(1);o.updateMatrixWorld()}for(const o of hid)o.visible=true;
+    if(++F.k>=F.K){F.on=false;const f=F.front;F.front=F.back;F.back=f;U.uSh.value=F.front.depthTexture;U.uSM.value.copy(M)}};
+  return F})();
 const SHL=[380,760,1520,2400],SHU=[260,520,1100];let shI=0;
-const shadowPass=()=>{const c=walk.on?hero.position:ctl.target,hh=walk.on?cam.position.y:cam.position.distanceTo(c);while(shI<3&&hh>SHU[shI])shI++;while(shI>0&&hh<SHU[shI-1]*.8)shI--;const HB=SHL[shI];if(HB!==sCam.userData.H){sCam.userData.H=HB;sCam.userData.D=2000+HB;sCam.left=sCam.bottom=-HB;sCam.right=sCam.top=HB;sCam.far=4000+2*HB;sCam.updateProjectionMatrix();sunMoved=true}if(sunMoved||(c.x-sf.x)**2+(c.z-sf.z)**2>400*(HB/380)**2*(LOWQ?4:1)||sf.n++>(LOWQ?180:90)){sunMoved=false;sf={x:c.x,z:c.z,n:0};shRender(sCam,sRT,U.uSM.value,HB,c,false)}
+const shadowPass=()=>{const c=walk.on?hero.position:ctl.target,hh=walk.on?cam.position.y:cam.position.distanceTo(c);while(shI<3&&hh>SHU[shI])shI++;while(shI>0&&hh<SHU[shI-1]*.8)shI--;const HB=SHL[shI];if(HB!==sCam.userData.H&&!FAR.on){sCam.userData.H=HB;sCam.userData.D=2000+HB;sCam.left=sCam.bottom=-HB;sCam.right=sCam.top=HB;sCam.far=4000+2*HB;sCam.updateProjectionMatrix();sunMoved=true}if(!FAR.on&&(sunMoved||(c.x-sf.x)**2+(c.z-sf.z)**2>400*(HB/380)**2*(LOWQ?4:1)||sf.n++>(LOWQ?180:90))){sunMoved=false;sf={x:c.x,z:c.z,n:0};FAR.start(HB,c)}FAR.step();
   const f=walk.on?(shadowPass.v||(shadowPass.v=new THREE.Vector3())).set(Math.sin(look.yaw)*-38+c.x,c.y,Math.cos(look.yaw)*-38+c.z):c;if(shI>0){U.uSM2.value.makeTranslation(20,20,0);return}if((ftA>17.6||LITE)&&(sfN=!sfN))return;shRender(sCam2,sRT2,U.uSM2.value,NH,f,true)};
 const tmpV=new THREE.Vector3(),v3b=new THREE.Vector3();
 const post=()=>{if(EARTH.pre()){EARTH.draw();return}mdLOD();hedgeLOD();CELLS.step();if(U.uNight.value<.85)shadowPass();ren.setRenderTarget(rtS);CELLS.view();ren.render(scene,cam);CELLS.full();

@@ -85,6 +85,7 @@ Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for 
 - Horizontal stripes on the sea on Android: the shaders' noise used `fract(sin(x)*43758.5)` with x in the hundreds of thousands out on the water, and many phone GPUs compute sin() of big numbers roughly, so rows of noise repeat. Now a sin-free hash (Hoskins hash12), a little cheaper too. Same kind of noise; the exact random pattern differs.
 - The far sea was one 120 km quad (two triangles); now a 40 x 40 grid so its world position interpolates cleanly on phones.
 - Map squares of repeated things are skipped when their biggest piece would be under 2 px tall at the current resolution.
+- The big sun shadow map (whole city from the sun) was redrawn in one frame every ~1.5 s, on each small sun move and every 20 m: a regular stutter on slower devices. It is now drawn over 4 frames into a spare map, heaviest pieces spread evenly, and swapped in when complete (`FAR` in the page). Same shadows, up to 4 frames later.
 - Not seen on a real Android yet: check the sea at dusk and with `?fps`.
 
 ## Waiting on Sahil's pick (option pages, side by side)
