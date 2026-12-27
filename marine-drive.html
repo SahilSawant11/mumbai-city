@@ -448,7 +448,7 @@ const GPUN=(()=>{if(TOUCH)return'';try{const c=document.createElement('canvas'),
 const QT=(()=>{const q=location.search,m=q.match(/[?&]q=([0-3])\b/);if(m)return+m[1];if(/[?&]low\b/.test(q))return 0;if(/[?&]lite\b/.test(q))return 1;if(/[?&](high|ultra)\b/.test(q))return 3;if(QK)return+QK;if(TOUCH)return 1;
   const g=GPUN;let t=2;
   if(/SwiftShader|llvmpipe|softpipe|Software|Basic Render|GDI Generic/i.test(g))t=0;
-  else if(/Intel/i.test(g))t=/Arc.*A\d{3}/i.test(g)?3:/Iris.*Xe|Arc|Intel\(R\) Graphics\b/i.test(g)?2:1;
+  else if(/Intel/i.test(g))t=/Arc.*A\d{3}/i.test(g)?3:/Iris.*Xe|Arc|Intel\(R\) Graphics\b/i.test(g)?2:/\bU?HD Graphics\b(?! 7\d\d)/i.test(g)?0:1;
   else if(/NVIDIA|GeForce|Quadro|RTX|GTX/i.test(g))t=/\bMX ?\d|\bGT ?\d{3,4}\b|[89]\d0MX?\b|[789]\d0M\b/i.test(g)?2:3;
   else if(/AMD|Radeon|ATI/i.test(g))t=/\bRX ?\d{3,4}|Radeon Pro|Vega (56|64)|Radeon VII|\bR9 /i.test(g)?3:/\b[6-9][89]0M\b/i.test(g)?2:1;
   else if(/Apple M\d+ (Pro|Max|Ultra)/i.test(g))t=3;
@@ -519,7 +519,7 @@ float bumpG(sampler2D t,vec2 p,vec3 sun,float k){vec2 m=(texture2D(t,p).xy*2.-1.
 vec3 bumpW(sampler2D t,vec2 p,vec3 n,float k){vec2 m=(texture2D(t,p).xy*2.-1.)*k;vec3 T=vec3(n.z,0.,-n.x);return normalize(n+T*m.x+vec3(0.,m.y,0.));}
 `;
 const SHF=`uniform sampler2D uSh,uSh2;uniform mat4 uSM,uSM2;float shF(vec3 w){vec3 a=(uSM2*vec4(w,1.)).xyz*.5+.5;float eg=max(abs(a.x-.5),abs(a.y-.5))*2.,ns=1.,fs=1.;
-if(eg<.99){ns=0.;vec2 t=a.xy*${SHR}.-.5,f=fract(t),b=(floor(t)+.5)/${SHR}.;for(int i=0;i<4;i++)for(int j=0;j<4;j++){float wx=i==0?1.-f.x:i==3?f.x:1.,wy=j==0?1.-f.y:j==3?f.y:1.;ns+=wx*wy*step(a.z-.0006,texture2D(uSh2,b+vec2(float(i)-1.,float(j)-1.)/${SHR}.).x);}ns/=9.;if(eg<.86)return ns;}
+if(eg<.99){ns=0.;vec2 t=a.xy*${SHR}.-.5,f=fract(t),b=(floor(t)+.5)/${SHR}.;for(int i=0;i<${LITE?3:4};i++)for(int j=0;j<${LITE?3:4};j++){float wx=i==0?1.-f.x:i==${LITE?2:3}?f.x:1.,wy=j==0?1.-f.y:j==${LITE?2:3}?f.y:1.;ns+=wx*wy*step(a.z-.0006,texture2D(uSh2,b+vec2(float(i)-1.,float(j)-1.)/${SHR}.).x);}ns/=${LITE?4:9}.;if(eg<.86)return ns;}
 vec3 q=(uSM*vec4(w,1.)).xyz*.5+.5;if(q.x>.01&&q.x<.99&&q.y>.01&&q.y<.99&&q.z<1.){fs=0.;vec2 t=q.xy*${SHR}.-.5,f=fract(t),b=(floor(t)+.5)/${SHR}.;for(int i=0;i<3;i++)for(int j=0;j<3;j++){float wx=i==0?1.-f.x:i==2?f.x:1.,wy=j==0?1.-f.y:j==2?f.y:1.;fs+=wx*wy*step(q.z-.0005,texture2D(uSh,b+vec2(float(i)-1.,float(j)-1.)/${SHR}.).x);}fs=mix(fs*.25,1.,smoothstep(.85,.98,max(abs(q.x-.5),abs(q.y-.5))*2.));}
 return mix(ns,fs,smoothstep(.86,.98,eg));}`;
 // people, vehicles, trees and stalls receive the same shadows
@@ -5834,7 +5834,7 @@ const SHL=[380,760,1520,2400],SHU=[260,520,1100];let shI=0;
 const shadowPass=()=>{const c=walk.on?hero.position:ctl.target,hh=walk.on?cam.position.y:cam.position.distanceTo(c);while(shI<3&&hh>SHU[shI])shI++;while(shI>0&&hh<SHU[shI-1]*.8)shI--;const HB=SHL[shI];if(HB!==sCam.userData.H&&!FAR.on){sCam.userData.H=HB;sCam.userData.D=2000+HB;sCam.left=sCam.bottom=-HB;sCam.right=sCam.top=HB;sCam.far=4000+2*HB;sCam.updateProjectionMatrix();sunMoved=true}if(!FAR.on&&(sunMoved||(c.x-sf.x)**2+(c.z-sf.z)**2>400*(HB/380)**2*(LOWQ?4:1)||sf.n++>(LOWQ?180:90))){sunMoved=false;sf={x:c.x,z:c.z,n:0};FAR.start(HB,c)}FAR.step();
   const f=walk.on?(shadowPass.v||(shadowPass.v=new THREE.Vector3())).set(Math.sin(look.yaw)*-38+c.x,c.y,Math.cos(look.yaw)*-38+c.z):c;if(shI>0){U.uSM2.value.makeTranslation(20,20,0);return}if((ftA>17.6||LITE)&&(sfN=!sfN))return;shRender(sCam2,sRT2,U.uSM2.value,NH,f,true)};
 const tmpV=new THREE.Vector3(),v3b=new THREE.Vector3();
-const post=()=>{if(EARTH.pre()){EARTH.draw();return}mdLOD();hedgeLOD();CELLS.step();if(U.uNight.value<.85)shadowPass();ren.setRenderTarget(rtS);CELLS.view();ren.render(scene,cam);CELLS.full();
+const post=()=>{if(EARTH.pre()){EARTH.draw();return}mdLOD();hedgeLOD();CELLS.step();if(U.uNight.value<.85){if(post.nt){post.nt=0;sunMoved=true}shadowPass()}else if(!post.nt){post.nt=1;U.uSM.value.makeTranslation(1e6,1e6,0);U.uSM2.value.makeTranslation(1e6,1e6,0)}ren.setRenderTarget(rtS);CELLS.view();ren.render(scene,cam);CELLS.full();
   mFinal.uniforms.uSp.value=walk.on&&walk.fly?Math.max(0,Math.min(1,(walk.v.length()-34)/40)):0;{const u=mFinal.uniforms;u.uPV.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);{const m=cam.matrixWorld.elements,e=cam.projectionMatrix.elements,a=1/e[0],b=1/e[5];u.uIV.value.set(m[0]*a,m[4]*b,-m[8],0,m[1]*a,m[5]*b,-m[9],0,m[2]*a,m[6]*b,-m[10],0,0,0,0,1)}u.uCam.value.copy(cam.position);u.uFoc.value=rtS.height*.5*cam.projectionMatrix.elements[5]}{const n=self.DRIVE&&DRIVE.pov?.06:walk.on&&cam.position.y<14?.4:2;if(cam.near!==n){cam.near=n;cam.updateProjectionMatrix()}}{const q=mBright.uniforms.uSS.value,v=tmpV.copy(U.uSun.value).normalize().multiplyScalar(2e4).add(cam.position).project(cam),f=v3b.setFromMatrixColumn(cam.matrixWorld,2).dot(U.uSun.value)<0;q.set(v.x*.5+.5,v.y*.5+.5,f?Math.max(0,1-U.uNight.value*2.2)*Math.max(0,1-Math.max(0,Math.max(Math.abs(v.x),Math.abs(v.y))-1)/1.2):0,cam.aspect)}mFinal.uniforms.uN.value=cam.near;mFinal.uniforms.uF.value=cam.far;
   if(!noGlow){quad.material=mBright;ren.setRenderTarget(rtA);ren.render(qs,qc);
   for(const k of LITE?[1.5]:[1,2]){mBlur.uniforms.tI.value=rtA.texture;mBlur.uniforms.uDir.value.set(k/bw,0);quad.material=mBlur;ren.setRenderTarget(rtB);ren.render(qs,qc);
@@ -5939,7 +5939,7 @@ void main(){
    document.readyState==='loading'?addEventListener('DOMContentLoaded',add):add()}
   return{pre,draw,get far(){return Z.d}}})();
 // ---- automatic quality: one governor for every tier, aiming at 60 fps (blender/patch_tiers.py)
-const QG=(()=>{const FL=TOUCH?.75:[.5,.6,.7,.8][QT],S={lv:0,t0:0,last:0,hold:0,wait:15e3,probe:null,bad:0,cpu:4,learnt:false,n:0,sum:0,slow:0};
+const QG=(()=>{const FL=TOUCH?.75:[.42,.5,.7,.8][QT],S={lv:0,t0:0,last:0,hold:0,wait:15e3,probe:null,bad:0,cpu:4,learnt:false,n:0,sum:0,slow:0};
   // best first: resolution steps, cheaper corner shading and reflections, more resolution steps, then no glow
   const ladder=()=>{const fl=Math.min(1,FL/PR0f()),mid=Math.max(fl,.75),A=[];let r=1;while(r>mid+.005){A.push({r,lq:0,g:1});r=Math.max(mid,r*.88)}A.push({r:mid,lq:0,g:1},{r:mid,lq:1,g:1});
     while(r>fl+.005){r=Math.max(fl,r*.88);A.push({r,lq:1,g:1})}A.push({r:fl,lq:1,g:0});return A};

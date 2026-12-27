@@ -110,6 +110,13 @@ Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for 
 - Measured in the Node harness (phone, 5 pm): main picture 3.52M to 3.08M triangles on the promenade, 2.26M to 1.93M at Nariman Point, 3.43M to 2.85M at Churchgate; close-up shadow pass 1.10M to 0.74M; game script per frame 6.3 to 3.2 ms (desktop CPU, rendering stubbed).
 - Harness tip: pass the time as `QS='?t=17'` (with the `?`), or shadows switch off when the fast day cycle reaches night.
 
+## Weak Intel graphics, nights (27 Dec, `blender/patch_low.py`, runs last in `md.sh`)
+- Sahil's friend's laptop, Intel UHD 630 / Direct3D 11: 11 fps, 88 ms frame (script 19 ms), 1152x648 at scale 0.60, 3.58M triangles, night, camera among leaves. Graphics-bound, mostly per pixel.
+- Intel HD / UHD graphics (not UHD 7xx, Iris, Arc) start on Low (tier 0) instead of Medium; the learnt-tier fallback already did this on a second visit.
+- Resolution floors at the bottom of a tier: Low 42% (was 50%), Medium 50% (was 60%). Phones keep 75%.
+- Night (uNight >= .85): shadow maps were already not redrawn, but every pixel still read the stale ones. Now both shadow matrices point far away for the night (shF and softS return 1 without reading), and dusk forces a fresh far map (`post.nt`, `sunMoved`). All devices.
+- Light build: close-up shadow PCF 3x3 (9 reads, was 4x4 = 16).
+
 ## Waiting on Sahil's pick (option pages, side by side)
 - Hero and heroine faces.
 - Her fuller build and navy bikini.
