@@ -21,3 +21,4 @@ python3 blender/patch_icon.py
 python3 blender/patch_join.py
 python3 blender/patch_switch.py
 python3 blender/patch_credit.py
+python3 blender/patch_spray.py
