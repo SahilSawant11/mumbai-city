@@ -3821,7 +3821,9 @@ const FIT=(()=>{
   const glsl=s=>s.replace('#include <common>','#include <common>\n'+decl).replace('#include <map_fragment>','#include <map_fragment>\n'+body).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>'+rough);
   // a copy of a body material (the arms in the driver's seat) takes the outfit's colours too
   const look=(m,from)=>{const a=u(m),b=u(from);for(const k in b)a[k].value.copy(b[k].value)};
-  return{look,list,get:id=>by.get(id),u,set,dress,wear,wing,glsl}})();
+  const pre=id=>{const f=pick(id);return pkGeo(f.pack).then(G=>{const T=[];for(const pt of['body','head'])if(G[pt])T.push(pkTex(pt==='body'?f.skin:f.pack,pt+'_c'),pkTex(f.pack,pt+'_n'));if(G.hair)T.push(pkTex(f.pack,'hair_c'));
+    const t0=performance.now();return new Promise(ok=>{const go=()=>T.every(t=>t.image&&t.version>0)||performance.now()-t0>6000?ok():setTimeout(go,50);go()})})};
+  return{look,list,get:id=>by.get(id),u,set,dress,wear,wing,glsl,pre}})();
 self.FIT=FIT;
 const heroSkin=n=>{const tx=f=>{const t=new THREE.TextureLoader().load('assets/real/hero/'+f+'.webp?v=1');t.flipY=false;t.anisotropy=8;return t},m=new THREE.MeshStandardMaterial({map:tx(n+'_c'),normalMap:tx(n+'_n'),normalScale:new THREE.Vector2(.9,-.9),skinning:true,side:THREE.FrontSide,roughness:n==='head'?.62:.86,metalness:0,color:0xe6e6ea});
   m.onBeforeCompile=function(q){Object.assign(q.uniforms,FIT.u(this));q.fragmentShader=FIT.glsl(q.fragmentShader);shStd(q);q.uniforms.uZen=U.uZen;q.uniforms.uNight=U.uNight;q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWs,vBp;uniform vec3 uZen;uniform float uNight;'+SHF).replace('#include <map_fragment>','#include <map_fragment>\nfloat hl=dot(diffuseColor.rgb,vec3(.3,.59,.11));').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -4925,6 +4927,19 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const room=(Q.get('room')||'').slice(0,24),P=new Map(),G=new THREE.Group(),buf=new ArrayBuffer(SIZE),dv=new DataView(buf),v1=new THREE.Vector3(),v2=new THREE.Vector3(),UPv=new THREE.Vector3(0,1,0);
   G.userData.noCast=true;scene.add(G);
   const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};self.NETTX=tx;
+  // one character at a time, so a second one never borrows a shader the first is still preparing
+  const later=ms=>new Promise(r=>setTimeout(r,ms));let queue=Promise.resolve();
+  const ready=async root=>{const gl=ren.getContext(),AU=gl.ACTIVE_UNIFORMS,PX=gl.getExtension('KHR_parallel_shader_compile'),had=new Set(ren.info.programs),mats=new Set(),
+      lights=scene.children.filter(o=>o.isLight),px=Object.create(scene,{traverseVisible:{value:f=>lights.forEach(f)},traverse:{value:f=>root.traverse(f)}}),
+      own=Object.prototype.hasOwnProperty.call(gl,'getProgramParameter'),gp=gl.getProgramParameter,chk=ren.debug.checkShaderErrors;
+    // send the shaders without reading them back (three.js would wait for each), as the start-up warm-up does
+    ren.debug.checkShaderErrors=false;gl.getProgramParameter=function(p,k){return k===AU?0:gp.call(gl,p,k)};
+    try{ren.compile(px,cam);root.traverse(o=>{if(o.material&&!Array.isArray(o.material))mats.add(o.material)})}finally{if(own)gl.getProgramParameter=gp;else delete gl.getProgramParameter;ren.debug.checkShaderErrors=chk}
+    const L=ren.info.programs.filter(p=>!had.has(p)),t0=performance.now();
+    if(PX)while(performance.now()-t0<1e4&&L.some(p=>!gl.getProgramParameter(p.program,PX.COMPLETION_STATUS_KHR)))await later(30);
+    for(const p of L){const u=p.getUniforms(),n=new u.constructor(gl,p.program);if(!gl.getProgramParameter(p.program,gl.LINK_STATUS))console.error('shader',p.name,gl.getProgramInfoLog(p.program));u.seq=n.seq;u.map=n.map;await BREATH()}
+    for(const m of mats){const q=ren.properties.get(m);if(q.currentProgram&&q.uniforms){const u=q.currentProgram.getUniforms();q.uniformsList=u.constructor.seqWithValue(u.seq,q.uniforms)}}
+    let t=performance.now();for(const m of mats)for(const k in m){const x=m[k];if(x&&x.isTexture&&x.version>0&&x.image&&!x.isDataTexture){ren.initTexture(x);if(performance.now()-t>8){await BREATH();t=performance.now()}}}};
   const url=()=>{const u=new URL(base,location.href);if(!/\/ws$/.test(u.pathname))u.pathname=u.pathname.replace(/\/$/,'')+'/ws';if(room)u.searchParams.set('room',room);if(SOCIAL.me.tag)u.searchParams.set('name',SOCIAL.me.tag);return u.href};
   // tell the room who you are: your tag (checked with Supabase when signed in) and, if you chose to, your socials
   const intro=async()=>{{const ck=self.STORE&&STORE.key();if(ck)tx({t:'creator',key:ck})}tx({t:'profile',s:SOCIAL.me.share?SOCIAL.me.s:{},o:FIT.mine?FIT.mine():'',w:FIT.wings?FIT.wings():''});if(SOCIAL.me.v){const t=await SOCIAL.token();if(t)tx({t:'auth',token:t})}else tx({t:'name',name:SOCIAL.me.tag})};
@@ -4971,7 +4986,8 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     const mixer=new THREE.AnimationMixer(sc),acts={};HA.G.animations.forEach(c=>{const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Idle'?1:0);acts[c.name]=a});
     const t=sprite(),bb=sprite();
     const r=new THREE.Mesh(rope.geometry,rope.material);r.visible=false;G.add(root,r);
-    sc.userData.acts=acts;FIT.dress(mats,p.o,sc,p.w);const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r};p.av=av;tag(p);if(p.said&&performance.now()/1000<p.said.until)bubble(bb,p.said.text);return av};
+    sc.userData.acts=acts;FIT.dress(mats,p.o,sc,p.w);const av={root,pv,sc,mixer,acts,mats,meshes,hand,tag:t,bub:bb,rope:r,ok:false};
+    const pk=FIT.pre(p.o).catch(()=>{});queue=queue.then(()=>pk).then(()=>later(0)).then(()=>ready(root)).catch(e=>console.warn('player warm-up',e)).then(()=>{av.ok=true});p.av=av;tag(p);if(p.said&&performance.now()/1000<p.said.until)bubble(bb,p.said.text);return av};
   const drop=id=>{const p=P.get(id);if(!p)return;if(p.av){const a=p.av;G.remove(a.root,a.rope);OV.remove(a.tag,a.bub);a.mats.forEach(m=>m.dispose());[a.tag,a.bub].forEach(s=>{s.material.map&&s.material.map.dispose();s.material.dispose()});a.mixer.stopAllAction()}P.delete(id)};
   const add=(id,nm,v,s)=>{let p=P.get(id);if(!p){p={id,name:nm||'Player '+id,v:!!v,s:s&&typeof s==='object'?s:{},col:COL[id%COL.length],snaps:[],last:0,av:null,cur:null,d2:0,said:null};P.set(id,p)}
     else if(nm&&(nm!==p.name||!!v!==p.v)){p.name=nm;p.v=!!v;if(p.av)tag(p)}return p};
@@ -5048,7 +5064,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
     if(!t0)t0=now;const aw=away(now);self.NET_AWAY=aw;if(ws&&aw)roomLeave();if(!ws&&!aw&&!document.hidden&&now>=retryAt&&(!lite||now-t0>6000))connect();
     if(ws&&ws.readyState===1&&walk.on&&HA.m&&now-sendT>=200){sendT=now;pack();if(!sameAsLast()||now-lastSent>=1000){lastSent=now;lastB.set(new Uint8Array(buf));ws.send(buf)}}
     near.length=0;for(const p of P.values()){if(!p.snaps.length||now/1000-p.last>3||SOCIAL.blocked(p.id)){hide(p);continue}sample(p,rt);p.d2=(p.cur.x-c.x)**2+(p.cur.z-c.z)**2;if(p.d2<FAR*FAR)near.push(p);else hide(p)}
-    near.sort((a,b)=>a.d2-b.d2);near.forEach((p,i)=>{if(i>=MAXA||(!p.av&&(lite&&now-lastAv<1500||!(lastAv=now,mkAv(p))))){hide(p);return}pose(p,Math.min(dt,.1),now/1000)});
+    near.sort((a,b)=>a.d2-b.d2);near.forEach((p,i)=>{if(i>=MAXA||(!p.av&&(lite&&now-lastAv<1500||!(lastAv=now,mkAv(p))))||!p.av.ok){hide(p);return}pose(p,Math.min(dt,.1),now/1000)});
     // your own bubble, above your hero
     const h=hero.position;label(null,mine.b,h.x,h.y+2.45,h.z,walk.on&&now/1000<mine.until,1);powStep(Math.min(dt,.1));
     const n=ws&&me?P.size+1:0;SOCIAL.bar(n?(n===1?'Only you here':n+' players here')+(room?' · '+room:''):'',!!(walk.on&&n))};
