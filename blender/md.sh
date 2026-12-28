@@ -17,4 +17,6 @@ python3 blender/patch_geo.py
 python3 blender/patch_phone.py
 python3 blender/patch_weak.py
 python3 blender/patch_low.py
+python3 blender/patch_icon.py
+python3 blender/patch_join.py
 python3 blender/patch_switch.py

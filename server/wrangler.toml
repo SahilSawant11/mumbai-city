@@ -14,6 +14,8 @@ new_sqlite_classes = ["Room"]
 # Supabase project for signed-in players (Project Settings → API). Both values are public by design.
 # Leave them empty and everyone plays as a guest.
 [vars]
+# Extra game addresses allowed to join rooms, comma-separated (any afterglow…/playafterglow….vercel.app is already allowed in worker.js)
+ORIGINS = ""
 SB_URL = "https://puxwkxnkrwmzkzwxtoed.supabase.co"
 SB_KEY = "sb_publishable_gMCJ60nQT_9-KJCJ6l5tdQ_p45KeaG5"
 # The game's creator: their Supabase user id (Authentication > Users), once sign-in is on. Only they may wear the creator outfits.
