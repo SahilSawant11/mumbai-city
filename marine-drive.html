@@ -309,8 +309,9 @@ body.lk-loading #hud,body.lk-loading #cred{visibility:hidden}
 #lk-load.out{opacity:0;pointer-events:none}
 #lk-load .nm{position:absolute;z-index:1;left:max(48px,env(safe-area-inset-left));top:max(36px,env(safe-area-inset-top));margin:0;font:600 72px/1 var(--fh,Teko,sans-serif);letter-spacing:.04em;color:#f3ece0;text-shadow:0 2px 24px rgba(15,22,38,.7)}
 @media (max-width:700px){#lk-load .nm{left:24px;font-size:54px}}
-#lk-load .wall{position:absolute;inset:0;display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px}
-#lk-load .wall img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;background:#3a4458}
+#lk-load .wall{position:absolute;inset:0;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px}
+#lk-load .wall img{display:block;width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;background:#3a4458;transition:opacity .5s}
+#lk-load .wall img.sw{opacity:0}
 #lk-load .wall img:first-child{grid-row:span 2}
 #lk-load .band{position:absolute;left:0;right:0;bottom:0;padding:90px max(48px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(48px,env(safe-area-inset-left));display:flex;align-items:flex-end;justify-content:space-between;gap:32px;background:linear-gradient(0deg,rgba(15,22,38,.95) 40%,rgba(15,22,38,0))}
 #lk-load .tip{max-width:720px;color:#f3ece0;font:800 21px/1.4 var(--ft,Nunito,sans-serif)}
@@ -320,7 +321,7 @@ body.lk-loading #hud,body.lk-loading #cred{visibility:hidden}
 #lk-load.err .st i{display:none}#lk-load.err .st{max-width:520px;text-transform:none;font:800 17px/1.4 var(--ft,Nunito,sans-serif)}
 @keyframes lkspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#lk-load .st i{animation:none}#lk-load{transition:none}}
-@media (max-width:700px){#lk-load .wall{grid-template-columns:1fr 1fr;grid-template-rows:1.4fr 1fr}#lk-load .wall img:first-child{grid-row:auto;grid-column:span 2}#lk-load .wall img:nth-child(n+4){display:none}
+@media (max-width:700px){#lk-load .wall{grid-template-columns:1fr 1fr;grid-template-rows:1.3fr 1fr 1fr}#lk-load .wall img:first-child{grid-row:auto;grid-column:span 2}#lk-load .wall img:nth-child(n+6){display:none}
  #lk-load .band{flex-direction:column;align-items:flex-start;gap:18px;padding:70px 24px max(28px,env(safe-area-inset-bottom))}#lk-load .tip{font-size:18px}#lk-load .st{text-align:left}}
 /* title: live city, small name, tiles */
 #lk-shade,#lk-info,#lk-tiles{display:none}
@@ -389,11 +390,14 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
   'The crows fly inland to roost at sunset.',
   'Add ?room= and a name to the link to play in your own room with friends.'];
  const L=D.createElement('div');L.id='lk-load';L.setAttribute('role','status');
- const pics=[0,1,2,3,4].sort(()=>Math.random()-.5).slice(0,ph?3:5);
- L.innerHTML='<p class="nm">AFTERGLOW</p><div class="wall">'+pics.map(i=>'<img alt="" decoding="async" fetchpriority="high" src="assets/look/s'+i+'.jpg">').join('')+'</div>'+
+ // NPIC frames in assets/look (s0.jpg ...), all from the game. The wall shows 7 (5 on phones) and swaps one every few seconds.
+ const NPIC=7,all=[...Array(NPIC).keys()].sort(()=>Math.random()-.5),pics=all.slice(0,ph?5:7),rest=all.slice(ph?5:7);
+ L.innerHTML='<p class="nm">AFTERGLOW</p><div class="wall">'+pics.map(i=>'<img alt="" decoding="async" fetchpriority="high" data-i="'+i+'" src="assets/look/s'+i+'.jpg">').join('')+'</div>'+
   '<div class="band"><p class="tip"><b>DID YOU KNOW</b></p><p class="st"><span>Loading the city</span><i aria-hidden="true"></i></p></div>';
  L.querySelector('.tip').append(TIPS[Math.floor(Math.random()*TIPS.length)]);
  B.append(L);B.classList.add('lk-loading');
+ if(rest.length){let n=0;const sw=setInterval(()=>{if(!L.isConnected){clearInterval(sw);return}const im=L.querySelectorAll('.wall img'),k=(n++*3+1)%im.length,el=im[k],nx=rest.shift(),pre=new Image();
+  pre.onload=()=>{el.classList.add('sw');setTimeout(()=>{rest.push(+el.dataset.i);el.dataset.i=nx;el.src=pre.src;el.classList.remove('sw')},500)};pre.src='assets/look/s'+nx+'.jpg'},3200)}
  const st=L.querySelector('.st span'),done=()=>{B.classList.remove('lk-loading');L.classList.add('out');setTimeout(()=>L.remove(),700)};
  addEventListener('DOMContentLoaded',()=>{const iv=setInterval(()=>{const m=D.getElementById('msg');if(!m){clearInterval(iv);done();return}
   const t=(m.textContent||'').trim();
@@ -5057,7 +5061,7 @@ const NET=(()=>{const Q=new URLSearchParams(location.search),base=Q.get('net')||
   const over=()=>{if(!walk.on)return;const ac=ren.autoClear;ren.autoClear=false;ren.render(OV,cam);ren.autoClear=ac};
   return{step,shadow,over,pow,get players(){return P},get id(){return me}}})();
 const walkBtn=$('#walk');
-const SPAWN={x:524.4,z:3385.2,yaw:-2.45};
+const SPAWN={x:216.5,z:4553.4,yaw:-2.68};
 const enterWalk=()=>{if(!world||!CELLS.go)return;walk.on=true;tw=null;
   if(!walk.started){walk.started=true;const p=SPAWN;bodyY=1e9;hero.position.set(p.x,gAt(p.x,p.z),p.z);walk.yaw=p.yaw}
   hero.visible=shadow.visible=true;hero.rotation.y=walk.yaw;
