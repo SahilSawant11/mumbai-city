@@ -1619,7 +1619,7 @@ const streetExtras=({twin,MDR,promP,promW0,isLand,inB,onRoad,solid,WL})=>{const{
       if(ch)LM.instanceMatrix.needsUpdate=true;if(rFirst&&LM.instanceColor)LM.instanceColor.needsUpdate=true};
     // spray (blender/patch_waves.py): each burst is a slot of uniforms, its drops fly in the vertex shader. Watch the swell
     // at a row of points along the wall near you: when a crest passes the outer tetrapods (or, at high water, the wall itself) a burst may go up
-    const NB=LITE?6:10,SPN=LITE?96:200,SBA=[],SBB=[],SB={i:0,ph:new Float32Array(WL.length*2),pd:new Float32Array(WL.length*2),cd:0};
+    const NB=LITE?6:10,SPN=LITE?200:640,SBA=[],SBB=[],SB={i:0,ph:new Float32Array(WL.length*2),pd:new Float32Array(WL.length*2),cd:0};
     for(let k=0;k<NB;k++){SBA.push(new THREE.Vector4(0,-99,0,-99));SBB.push(new THREE.Vector4(1,0,0,0))}
     const SPM=(()=>{const g=new THREE.InstancedBufferGeometry(),q=new THREE.PlaneGeometry(1,1),S=new Float32Array(SPN*4),K2=new Float32Array(SPN);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);
       for(let i=0;i<SPN;i++){for(let j=0;j<4;j++)S[i*4+j]=Math.random();K2[i]=i%NB}g.setAttribute('aS',new THREE.InstancedBufferAttribute(S,4));g.setAttribute('aK',new THREE.InstancedBufferAttribute(K2,1));g.instanceCount=SPN;
@@ -1630,13 +1630,13 @@ void main(){int k=int(aK+.5);vec4 A=uBA[k],B=uBB[k];float age=uT-A.w-aS.w*.18,li
  vec2 n=B.xy,t=vec2(-n.y,n.x);float sp=(2.5+aS.y*5.5)*B.z;
  vec3 v=B.w>.5?vec3(-n.x,0.,-n.y)*(.6+aS.z*1.6)*B.z+vec3(t.x,0.,t.y)*(aS.x-.5)*2.5+vec3(0.,sp*1.15,0.):vec3(n.x,0.,n.y)*(aS.z-.4)*sp*.45+vec3(t.x,0.,t.y)*(aS.x-.5)*sp*.7+vec3(0.,sp,0.);
  vec3 p=A.xyz+vec3(t.x,0.,t.y)*(aS.z-.5)*2.4+v*age+vec3(0.,-4.6*age*age,0.)+vec3(uWnd.x,0.,uWnd.y)*uWnd.z*1.3*age*age;p.y=max(p.y,A.y-.4);
- float sz=(.22+aS.z*.3)*(1.+age*1.8)*(.7+.5*B.z);vA=1.-smoothstep(life*.45,life,age);
- vec4 mv=viewMatrix*vec4(p,1.);mv.xy+=(uv-.5)*sz;gl_Position=projectionMatrix*mv;}`,
+ float sz=(.05+aS.z*aS.z*.14)*(.8+.5*B.z);vA=1.-smoothstep(life*.45,life,age);
+ vec4 mv=viewMatrix*vec4(p,1.);vec2 d=(viewMatrix*vec4(v+vec3(0.,-9.2*age,0.),0.)).xy;float l=max(length(d),.01);d/=l;vec2 u=(uv-.5)*sz;mv.xy+=d*u.x*(1.8+min(l,7.)*.6)+vec2(-d.y,d.x)*u.y*.62;gl_Position=projectionMatrix*mv;}`,
         fragmentShader:`uniform vec3 uAmb,uSunCol,uSun;uniform float uNight;varying vec2 vQ;varying float vA,vR;
-void main(){vec2 q=vQ*2.-1.;float an=atan(q.y,q.x),r=length(q);if(r>.78+.14*sin(an*5.+vR*20.)+.08*sin(an*9.-vR*13.))discard;
- if(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+vR*7.)*43758.5)>vA)discard;
- vec3 c=vec3(.93,.97,1.)*(uAmb*1.05+uSunCol*.6*clamp(uSun.y*2.+.2,0.,1.)+vec3(1.,.62,.28)*.10*uNight)*(.82+.18*(1.-r));gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(2.2)),1.);}`}));
-      m.frustumCulled=false;m.userData.noCast=true;scene.add(m);details.push(m);return m})();
+void main(){vec2 q=vQ*2.-1.;float r=length(q),al=.8*vA*(1.-smoothstep(.25,1.,r+.22*sin(q.x*9.+vR*30.)*abs(q.y)));if(al<.01)discard;
+ vec3 c=vec3(.93,.97,1.)*(uAmb*1.05+uSunCol*.6*clamp(uSun.y*2.+.2,0.,1.)+vec3(1.,.62,.28)*.10*uNight)*(1.02+.16*(1.-r));gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(2.2)),al);}`,
+        transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}));
+      m.frustumCulled=false;m.renderOrder=6;m.userData.noCast=true;scene.add(m);details.push(m);return m})();
     // drops on the screen (CSS, no pictures); in comic mode a SPLASH! burst too
     const SPL=document.createElement('div');SPL.id='splash';SPL.innerHTML='<b><span>SPLASH!</span><small lang="mr">छपाक!</small></b>'+'<i></i>'.repeat(LITE?10:16);document.body.appendChild(SPL);
     const splashFX=()=>{SPL.querySelectorAll('i').forEach(d=>{d.style.cssText=`--x:${(Math.random()*94).toFixed(1)}%;--y:${(Math.random()*78).toFixed(1)}%;--s:${(18+Math.random()*46)|0}px;--d:${(40+Math.random()*130)|0}px;animation-delay:${(Math.random()*.15).toFixed(2)}s`});
