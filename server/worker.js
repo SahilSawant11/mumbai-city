@@ -19,8 +19,9 @@
 // to write public.owned, server/supabase.sql). Keys never go in the page. Premium outfits pass in rooms only for players who own them.
 // Deploy from this folder: npx wrangler deploy
 const MAX = 16, SIZE = 48, PUBLIC_ROOMS = 50, CHAT = 120, PER_IP = 4;
-// pages allowed to connect: the site on Cloudflare (site/wrangler.toml), the Vercel site and its previews, and a local server
-const ORIGIN = /^https:\/\/marine-drive\.zrfrw7zkgh\.workers\.dev$|^https:\/\/marine-drive[a-z0-9-]*\.vercel\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+// pages allowed to connect: the site on Cloudflare (site/wrangler.toml), the Vercel site (any afterglow… or playafterglow… address, and the old marine-drive one)
+// and its previews, and a local server
+const ORIGIN = /^https:\/\/marine-drive\.zrfrw7zkgh\.workers\.dev$|^https:\/\/(play)?afterglow[a-z0-9-]*\.vercel\.app$|^https:\/\/marine-drive[a-z0-9-]*\.vercel\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 // public rooms this copy of the Worker recently found full (each Cloudflare location keeps its own)
 const FULL = new Map();
 const clean = (s, n) => (typeof s === 'string' ? s : '').normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
