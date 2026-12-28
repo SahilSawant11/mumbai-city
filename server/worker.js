@@ -23,6 +23,8 @@ const MAX = 16, SIZE = 48, PUBLIC_ROOMS = 50, CHAT = 120, PER_IP = 4;
 // and its previews, and a local server
 const ORIGIN = /^https:\/\/marine-drive\.zrfrw7zkgh\.workers\.dev$|^https:\/\/(play)?afterglow[a-z0-9-]*\.vercel\.app$|^https:\/\/marine-drive[a-z0-9-]*\.vercel\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 // public rooms this copy of the Worker recently found full (each Cloudflare location keeps its own)
+// more pages allowed to connect: ORIGINS in wrangler.toml, comma-separated full addresses (e.g. https://my-game.vercel.app)
+const allowed = (o, env) => ORIGIN.test(o) || ((env && env.ORIGINS) || '').split(',').map(x => x.trim()).filter(Boolean).includes(o);
 const FULL = new Map();
 const clean = (s, n) => (typeof s === 'string' ? s : '').normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -108,7 +110,7 @@ const grant = async (env, orderId, paymentId) => {
   return w.ok ? { uid, item } : null;
 };
 async function pay(req, env, path) {
-  const origin = req.headers.get('Origin') || '', okOrigin = ORIGIN.test(origin);
+  const origin = req.headers.get('Origin') || '', okOrigin = allowed(origin, env);
   const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
     ...(okOrigin ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', Vary: 'Origin' } : {}) };
   const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: h });
@@ -174,7 +176,7 @@ export default {
     if (url.pathname !== '/ws') return new Response('Mumbai at dusk rooms\n');
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     const origin = req.headers.get('Origin') || '';
-    if (!ORIGIN.test(origin)) return new Response('Not allowed', { status: 403 });
+    if (!allowed(origin, env)) return new Response('Not allowed', { status: 403 });
     const room = clean(url.searchParams.get('room'), 24).toLowerCase().replace(/[^a-z0-9-]/g, '');
     // a named room is shared by everyone with the link; otherwise fill public rooms one after another
     const names = room ? ['r-' + room] : Array.from({ length: PUBLIC_ROOMS }, (_, i) => 'pub-' + i);
