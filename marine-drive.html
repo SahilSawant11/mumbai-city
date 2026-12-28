@@ -382,6 +382,13 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
  html body #pause .sheet label,html body #pause .sheet #fstip{text-align:left}}
 @media (max-height:520px){html body #pause .sheet button:not([hidden]){font-size:28px!important;min-height:38px!important}}
 </style>
+<style>
+#mby{margin:14px 0 0!important}#mby a,#lk-by a{color:rgba(243,236,224,.6);font:800 13px/1.3 var(--ft,Nunito,sans-serif);text-decoration:none;letter-spacing:.02em}
+#mby a:hover,#mby a:focus-visible,#lk-by a:hover,#lk-by a:focus-visible{color:#ff8c2b;text-decoration:underline}
+#lk-by{display:none;position:fixed;z-index:2;right:max(48px,env(safe-area-inset-right));top:calc(max(44px,env(safe-area-inset-top)) + 64px);margin:0;text-align:right}
+body:not(.walking):not(.lk-loading) #lk-by{display:block}
+@media (max-width:700px){#lk-by{right:24px}}
+</style>
 </head><body>
 <script>
 // ---- new look (blender/patch_newlook.py): the loading painting, made first thing so it shows before the city data
@@ -425,8 +432,8 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
 <button id="ask"></button>
 <div id="pause" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="sheet"><header><h2 id="pt">Paused</h2><button id="resume" class="go">Play</button></header>
-<footer><div class="tiles"><button id="store" type="button">Store</button><button id="mmp" type="button">Map</button><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="gfx" type="button">Graphics: Auto</button><button id="prof" type="button">Profile</button><button id="howto" type="button">Controls</button><button id="fs2" type="button">Full screen</button><button id="leave" type="button">Exit</button></div>
-<label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
+<footer><div class="tiles"><button id="store" type="button">Store</button><button id="mmp" type="button">Map</button><button id="mpl" type="button" hidden>Players</button><button id="mch" type="button" hidden>Chat</button><button id="mvo" type="button" hidden>Voice</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="tday" type="button">Time: Moving</button><button id="gfx" type="button">Graphics: Auto</button><button id="prof" type="button">Profile</button><button id="howto" type="button">Controls</button><button id="fs2" type="button">Full screen</button><button id="leave" type="button">Exit</button></div>
+<label>Time <input id="tod2" type="range" min="0" max="24" step="0.05" value="18" aria-label="Time of day"> <output id="clk2">6:00 pm</output></label><label>Clock <select id="tspd"><option value="f">Fast day (24 min)</option><option value="r">Real Mumbai time</option><option value="s">Stopped</option></select></label><p id="mby"><a href="https://www.instagram.com/lauvcraft/" target="_blank" rel="noopener">made by @lauvcraft</a></p><p id="fstip">On iPhone, tap Share, then Add to Home Screen, and open it from there to play full screen.</p></footer></div></div>
 <script src="assets/lib/three-r128-fast.js?v=1"></script>
 <script>{
 const $=s=>document.querySelector(s),msg=$('#msg');
@@ -715,6 +722,11 @@ const dayTick=force=>{const h=hourNow();if(!force&&Math.abs(h-dayH)<.01)return;d
   const nt=performance.now();if(force||nt-dayUI>1e3){dayUI=nt;const f=fmtH(h);$('#clk').value=$('#clk2').value=f;if(nt>dragT){$('#tod').value=$('#tod2').value=h.toFixed(2)}}};
 ['#tod','#tod2'].forEach(q=>$(q).addEventListener('input',e=>{const h=+e.target.value%24;dragT=performance.now()+1500;
   if(TM.m==='s')TM.h=h;else{TM.m='f';TM.off=h-(Date.now()/6e4)%24}$('#tspd').value=TM.m;$('#tod').value=$('#tod2').value=e.target.value;tSave();dayTick(true)}));
+{const TD=[['Dawn',7.3],['Day',12.5],['Dusk',17.9],['Night',21.5]],tb=$('#tday'),
+  nm=()=>{if(TM.m!=='s')return'Moving';let b=TD[0];for(const d of TD)if(Math.abs(d[1]-TM.h)<Math.abs(b[1]-TM.h))b=d;return b[0]},lab=()=>{tb.textContent='Time: '+nm()};
+ lab();tb.addEventListener('click',()=>{const i=TM.m==='s'?TD.findIndex(d=>d[0]===nm()):-1;
+  if(i===TD.length-1){TM.m='f';TM.off=0}else{TM.m='s';TM.h=TD[i+1][1]}$('#tspd').value=TM.m;tSave();dayTick(true);lab()});
+ $('#tspd').addEventListener('change',lab);['#tod','#tod2'].forEach(q=>$(q).addEventListener('input',lab))}
 $('#tspd').value=TM.m;$('#tspd').addEventListener('change',e=>{const h=hourNow();TM.m=e.target.value;if(TM.m==='f')TM.off=0;if(TM.m==='s')TM.h=h;tSave();dayTick(true)});
 dayTick(true);
 
@@ -6530,4 +6542,5 @@ new MutationObserver(()=>{if(open&&!B.classList.contains('walking'))ST.close()})
   .forEach(([c,t,sub,f])=>{const b=D.createElement('button');b.type='button';if(c)b.className=c;b.innerHTML='<b></b><small></small>';b.firstChild.textContent=t;b.lastChild.textContent=sub;b.addEventListener('click',f);T.append(b)});
  B.append(T)}
 </script>
+<p id="lk-by"><a href="https://www.instagram.com/lauvcraft/" target="_blank" rel="noopener">made by @lauvcraft</a></p>
 </body></html>
