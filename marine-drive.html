@@ -306,25 +306,27 @@ body.idle #wpop{display:none}
 /* ---- new look (blender/patch_newlook.py) */
 body #msg{display:none!important}
 body.lk-loading #hud,body.lk-loading #cred{visibility:hidden}
-/* loading: a wall of panels */
-#lk-load{position:fixed;inset:0;z-index:6;background:#0f1626;transition:opacity .6s}
+/* loading: one painting, golden hour to night */
+#lk-load{position:fixed;inset:0;z-index:6;overflow:hidden;background:#0f1626;transition:opacity .6s}
 #lk-load.out{opacity:0;pointer-events:none}
 #lk-load .nm{position:absolute;z-index:1;left:max(48px,env(safe-area-inset-left));top:max(36px,env(safe-area-inset-top));margin:0;font:600 72px/1 var(--fh,Teko,sans-serif);letter-spacing:.04em;color:#f3ece0;text-shadow:0 2px 24px rgba(15,22,38,.7)}
 @media (max-width:700px){#lk-load .nm{left:24px;font-size:54px}}
-#lk-load .wall{position:absolute;inset:0;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px}
-#lk-load .wall img{display:block;width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;background:#3a4458;transition:opacity .5s}
-#lk-load .wall img.sw{opacity:0}
-#lk-load .wall img:first-child{grid-row:span 2}
-#lk-load .band{position:absolute;left:0;right:0;bottom:0;padding:90px max(48px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(48px,env(safe-area-inset-left));display:flex;align-items:flex-end;justify-content:space-between;gap:32px;background:linear-gradient(0deg,rgba(15,22,38,.95) 40%,rgba(15,22,38,0))}
+#lk-load .pic{position:absolute;inset:0;animation:lkdrift 40s ease-out both}
+#lk-load .pic img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.8s ease-in-out}
+#lk-load .pic img:first-child{transition-duration:.5s}
+#lk-load .pic img.on{opacity:1}
+#lk-load .bar{position:absolute;z-index:1;left:0;right:0;bottom:0;height:4px;background:#ff8c2b;transform:scaleX(0);transform-origin:0 50%;transition:transform .9s ease-out}
+#lk-load.err .bar{display:none}
+@keyframes lkdrift{from{transform:scale(1.05)}to{transform:scale(1)}}
+#lk-load .band{position:absolute;left:0;right:0;bottom:0;padding:90px max(48px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(48px,env(safe-area-inset-left));display:flex;align-items:flex-end;justify-content:space-between;gap:32px;background:linear-gradient(0deg,rgba(15,22,38,.82) 0,rgba(15,22,38,0))}
 #lk-load .tip{max-width:720px;color:#f3ece0;font:800 21px/1.4 var(--ft,Nunito,sans-serif)}
 #lk-load .tip b{display:block;margin-bottom:8px;color:#ff8c2b;font:600 24px/1 var(--fh,Teko,sans-serif);letter-spacing:.08em}
 #lk-load .st{display:flex;align-items:center;gap:14px;flex:none;color:#f3ece0;font:600 24px/1 var(--fh,Teko,sans-serif);letter-spacing:.06em;text-transform:uppercase;text-align:right}
 #lk-load .st i{width:30px;height:30px;flex:none;border-radius:50%;border:4px solid rgba(243,236,224,.25);border-top-color:#ff8c2b;animation:lkspin 1s linear infinite}
 #lk-load.err .st i{display:none}#lk-load.err .st{max-width:520px;text-transform:none;font:800 17px/1.4 var(--ft,Nunito,sans-serif)}
 @keyframes lkspin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#lk-load .st i{animation:none}#lk-load{transition:none}}
-@media (max-width:700px){#lk-load .wall{grid-template-columns:1fr 1fr;grid-template-rows:1.3fr 1fr 1fr}#lk-load .wall img:first-child{grid-row:auto;grid-column:span 2}#lk-load .wall img:nth-child(n+6){display:none}
- #lk-load .band{flex-direction:column;align-items:flex-start;gap:18px;padding:70px 24px max(28px,env(safe-area-inset-bottom))}#lk-load .tip{font-size:18px}#lk-load .st{text-align:left}}
+@media (prefers-reduced-motion:reduce){#lk-load .st i,#lk-load .pic{animation:none}#lk-load,#lk-load .pic img,#lk-load .bar{transition:none}}
+@media (max-width:700px){#lk-load .band{flex-direction:column;align-items:flex-start;gap:18px;padding:70px 24px max(28px,env(safe-area-inset-bottom))}#lk-load .tip{font-size:18px}#lk-load .st{text-align:left}}
 /* title: live city, small name, tiles */
 #lk-shade,#lk-info,#lk-tiles{display:none}
 body:not(.walking):not(.lk-loading) #lk-shade,body:not(.walking):not(.lk-loading) #lk-info{display:block}
@@ -382,8 +384,8 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
 </style>
 </head><body>
 <script>
-// ---- new look (blender/patch_newlook.py): the loading wall, made first thing so its pictures load before the city data
-{const D=document,B=D.body,ph=matchMedia('(max-width:700px)').matches;
+// ---- new look (blender/patch_newlook.py): the loading painting, made first thing so it shows before the city data
+{const D=document,B=D.body,ph=matchMedia('(max-aspect-ratio:4/5)').matches;
  const TIPS=['High tide comes at 1 pm and 1 am. Sit on the sea wall then and the spray reaches you.',
   'Stand still for a few seconds and the camera drifts off to show you the city.',
   'Jump twice to fly. Fly high enough and you can zoom out to the whole Earth.',
@@ -392,19 +394,21 @@ html body #pause .sheet button[aria-pressed=true]{color:#ff8c2b!important}
   'The crows fly inland to roost at sunset.',
   'Add ?room= and a name to the link to play in your own room with friends.'];
  const L=D.createElement('div');L.id='lk-load';L.setAttribute('role','status');
- // NPIC frames in assets/look (s0.jpg ...), all from the game. The wall shows 7 (5 on phones) and swaps one every few seconds.
- const NPIC=7,all=[...Array(NPIC).keys()].sort(()=>Math.random()-.5),pics=all.slice(0,ph?5:7),rest=all.slice(ph?5:7);
- L.innerHTML='<p class="nm">AFTERGLOW</p><div class="wall">'+pics.map(i=>'<img alt="" decoding="async" fetchpriority="high" data-i="'+i+'" src="assets/look/s'+i+'.jpg">').join('')+'</div>'+
-  '<div class="band"><p class="tip"><b>DID YOU KNOW</b></p><p class="st"><span>Loading the city</span><i aria-hidden="true"></i></p></div>';
+ // the same view three times: golden hour, blue hour, night. The first shows at once; the others load after it and fade in as the city does.
+ L.innerHTML='<p class="nm">AFTERGLOW</p><div class="pic"></div><div class="band"><p class="tip"><b>DID YOU KNOW</b></p><p class="st"><span>Loading the city</span><i aria-hidden="true"></i></p></div><div class="bar" aria-hidden="true"></div>';
  L.querySelector('.tip').append(TIPS[Math.floor(Math.random()*TIPS.length)]);
  B.append(L);B.classList.add('lk-loading');
- if(rest.length){let n=0;const sw=setInterval(()=>{if(!L.isConnected){clearInterval(sw);return}const im=L.querySelectorAll('.wall img'),k=(n++*3+1)%im.length,el=im[k],nx=rest.shift(),pre=new Image();
-  pre.onload=()=>{el.classList.add('sw');setTimeout(()=>{rest.push(+el.dataset.i);el.dataset.i=nx;el.src=pre.src;el.classList.remove('sw')},500)};pre.src='assets/look/s'+nx+'.jpg'},3200)}
- const st=L.querySelector('.st span'),done=()=>{B.classList.remove('lk-loading');L.classList.add('out');setTimeout(()=>L.remove(),700)};
+ const pic=L.querySelector('.pic'),bar=L.querySelector('.bar'),AT=[0,.42,.74];let k=0,tB=0;
+ const add=i=>{if(i>2||!L.isConnected)return;const m=new Image();m.alt='';m.decoding='async';m.fetchPriority=i?'low':'high';m.onload=()=>{m.ok=1;light();add(i+1)};m.onerror=()=>add(i+1);m.dataset.i=i;m.src='assets/look/load-'+i+(ph?'-phone':'')+'.webp?v=1';pic.append(m)};
+ const light=()=>{for(const m of pic.children)if(m.ok&&k>=AT[m.dataset.i])m.classList.add('on')};
+ // how far along: files that have arrived (60 or so before the building starts) are the first 60%, building is the rest, on its usual time
+ const prog=b=>{const now=performance.now();let q;if(b){tB=tB||now;q=.6+.36*(1-Math.exp(-(now-tB)/3500))}else q=Math.min(.6,.6*performance.getEntriesByType('resource').length/60);if(q>k){k=q;bar.style.transform='scaleX('+k.toFixed(3)+')';light()}};
+ add(0);
+ const st=L.querySelector('.st span'),done=()=>{bar.style.transform='scaleX(1)';B.classList.remove('lk-loading');L.classList.add('out');setTimeout(()=>L.remove(),700)};
  addEventListener('DOMContentLoaded',()=>{const iv=setInterval(()=>{const m=D.getElementById('msg');if(!m){clearInterval(iv);done();return}
   const t=(m.textContent||'').trim();
   if(/^(Could not|This browser)/.test(t)||/rror/.test(t)){L.classList.add('err');st.textContent=t;return}
-  st.textContent=/Building/.test(t)?'Building the city':'Loading the city'},250)})}
+  const b=/Building/.test(t);st.textContent=b?'Building the city':'Loading the city';prog(b)},250)})}
 </script>
 
 <canvas id="c"></canvas>

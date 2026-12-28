@@ -57,6 +57,10 @@ Nothing open on GitHub as of 24 Dec, 10:50 PM IST. Everything from tonight (PRs 
 - Flags: `?q=0..3` forces a tier, `?low`, `?lite` (medium), `?high` (ultra). `?fps` shows tier, step, resolution, glow and crowd share.
 - Not measured on a real GPU yet (the cloud machine has none): check `?fps` on the Windows laptop, a Mac, an iPhone and an Android.
 
+## Loading screen: one painting (28 Dec, `blender/patch_newlook.py`)
+- The picture wall is gone. One full-screen view of the Necklace, shot in the game, goes from golden hour to blue hour to night as the city loads, with a thin progress line. The first 60% of the line counts files, the rest is timed.
+- Pictures: `assets/look/load-0..2.webp` (2560x1440) and `-phone.webp` (1080x2160). `s0.jpg` stays: it is the link preview picture.
+
 ## Smooth loading and lighter frames (25 Dec, `blender/patch_smooth.py`, runs last in `md.sh`)
 Measured in Chrome on an Apple M4, with the processor slowed 4x to stand in for a phone or an ordinary laptop. Same picture before and after.
 - Longest freeze while loading: 7.9 s to 1.8 s (phone build), 9.5 s to 1.9 s (full build). Total loading time is about the same on a repeat visit, and about 2.5 s shorter on a first one (M4: 9.6 s to about 7 s): shaders now compile side by side.
